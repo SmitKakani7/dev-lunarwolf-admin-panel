@@ -1,0 +1,195 @@
+:root {
+  /* ─── Primary Color Palette (Vibrant Electric Blue for Dark Theme) ─── */
+  --primary: #3B82F6;           /* Electric Blue */
+  --primary-dark: #2563EB;      /* Deep blue for active/hover */
+  --primary-border: #3B82F6;    /* Blue for borders */
+  --primary-light: rgba(59, 130, 246, 0.15); /* Translucent blue highlight */
+  --primary-hover: #60A5FA;     /* Light bright blue for hover */
+
+  /* ─── Accent ─── */
+  --accent: #60A5FA;            /* Bright blue accent */
+  --accent-dark: #3B82F6;       
+  --accent-light: rgba(96, 165, 250, 0.15);
+
+  /* ─── Neutral / Background (Pure Deep Charcoal / Pitch Black) ─── */
+  --bg-white: #090a0f;          /* Core page dark background */
+  --bg-light-grey: #111422;     /* Card / module dark background */
+  --sidebar-active-bg: #1e293b; /* Active nav background */
+
+  /* ─── Text ─── */
+  --text-main: #F8FAFC;         /* Crisp off-white */
+  --text-muted: #94A3B8;        /* Medium slate grey for descriptions */
+  --text-secondary: #CBD5E1;
+
+  /* ─── Borders ─── */
+  --border-light: #1E293B;      /* Sleek dark border */
+  --border-subtle: #171d2b;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  font-family: var(--inter-tight);
+  background-color: var(--bg-white);
+  color: var(--text-main);
+  color-scheme: dark;
+}
+
+input,
+::placeholder,
+button,
+textarea,
+select {
+  font-family: var(--inter-tight);
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+p {
+  margin: 0;
+}
+
+p:last-child {
+  margin: 0;
+}
+
+button {
+  outline: none;
+}
+a {
+  text-decoration: none;
+  color: inherit;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+.container-md {
+  max-width: calc(1440px + 40px);
+  padding: 0 20px;
+  margin: 0 auto;
+}
+
+/* Modal overlay styles */
+body.modal-open {
+  overflow: hidden;
+  position: fixed;
+  width: 100%;
+  height: 100%;
+}
+
+/* Ensure modal stays on top of all elements */
+.modalOverlay {
+  position: fixed !important;
+  z-index: 9999 !important;
+  background: rgba(0, 0, 0, 0.75) !important;
+  backdrop-filter: blur(8px) !important;
+}
+
+.modalContent {
+  z-index: 10000 !important;
+  position: relative;
+  background: #111625 !important;
+  border: 1px solid #262d42 !important;
+  color: #F8FAFC !important;
+}
+
+.user-panel-layout {
+  display: flex;
+  height: 100dvh;
+  overflow: hidden;
+  background-color: #090a0f;
+}
+
+.sidebar-panel {
+  width: 280px;
+  flex-shrink: 0;
+  background-color: #0d0f18;
+}
+
+.children-layout {
+  width: calc(100% - 280px);
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  overflow: hidden;
+  background-color: #090a0f;
+}
+
+.page-content {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  background-color: #090a0f;
+  scrollbar-width: thin;
+  scrollbar-color: #2a334a transparent;
+}
+
+.page-content::-webkit-scrollbar {
+  width: 5px;
+}
+
+.page-content::-webkit-scrollbar-thumb {
+  background: #2a334a;
+  border-radius: 4px;
+}
+
+img {
+  user-select: none;
+  -webkit-user-drag: none;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+}
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+/* Firefox */
+input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+.stsearch-box input {
+  box-sizing: border-box;
+  border: none !important;
+  border-radius: 5px;
+  width: 100%;
+  padding: 5px;
+  background: #131722;
+  color: #f8fafc;
+}
+
+.stsearch-box input:focus {
+  outline: none;
+  border: none !important;
+}
+
+.stdropdown-tools svg path {
+  fill: #f8fafc;
+}
+
+.css-1f17qn4-indicatorSeparator,
+.css-t3excq-indicatorSeparator,
+.css-1u2dj3z-indicatorSeparator,
+.css-1s2u09g-indicatorSeparator,
+.css-1hb7zxy-indicatorSeparator,
+[class*="-indicatorSeparator"] {
+  width: 0 !important;
+  display: none !important;
+}
+
+*, *::before, *::after {
+  border-radius: 0 !important;
+}
+
+

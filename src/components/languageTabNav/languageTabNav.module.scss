@@ -1,0 +1,43 @@
+/* Language Sub-Navigation Pills (Reusable Component) */
+.langSubNav {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  width: 100%;
+  background: #131722;
+  border: 1px solid #1e293b;
+  padding: 6px;
+  border-radius: 10px;
+  margin-bottom: 0;
+  grid-column: 1 / -1;
+}
+
+.langPill {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 10px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: #94a3b8;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-align: center;
+
+  &:hover {
+    color: #f8fafc;
+    background: rgba(59, 130, 246, 0.08);
+  }
+
+  &.activeLang {
+    background: #2563eb;
+    color: #ffffff;
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.3);
+  }
+}
+

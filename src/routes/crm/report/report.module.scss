@@ -1,0 +1,383 @@
+.page {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: 20px 28px 40px;
+    background: #090a0f;
+}
+
+/* ── Top bar ─────────────────────────────────────────────────────────── */
+.topBar {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: #111625;
+    border: 1px solid #1e293b;
+    border-radius: 12px;
+    padding: 14px 20px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+.projectPicker {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    label {
+        font-size: 12px;
+        font-weight: 700;
+        color: #94a3b8;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        white-space: nowrap;
+    }
+}
+
+.sel {
+    padding: 8px 12px;
+    border: 1px solid #262d42;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #f8fafc;
+    background: #131722;
+    cursor: pointer;
+    outline: none;
+    min-width: 200px;
+    &:focus {
+        border-color: #3b82f6;
+        background: #131722;
+    }
+
+    option {
+        background: #111625;
+        color: #f8fafc;
+    }
+}
+
+/* ── Section card ────────────────────────────────────────────────────── */
+.sectionCard {
+    background: #111625;
+    border: 1px solid #1e293b;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+.sectionHeader {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 14px 20px;
+    border-bottom: 1px solid #1e293b;
+    background: #131826;
+    font-size: 13px;
+    font-weight: 700;
+    color: #f8fafc;
+    letter-spacing: 0.01em;
+
+    svg {
+        color: #60a5fa;
+        flex-shrink: 0;
+    }
+}
+
+/* ── Metrics grid ────────────────────────────────────────────────────── */
+.metricsGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 14px;
+    padding: 16px;
+}
+
+/* ── Highlight row ───────────────────────────────────────────────────── */
+.highlightRow {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.highlightCard {
+    flex: 1;
+    min-width: 200px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: #111625;
+    border: 1px solid #1e293b;
+    border-radius: 12px;
+    padding: 16px 20px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+.highlightIcon {
+    color: #60a5fa;
+    flex-shrink: 0;
+}
+
+.highlightLabel {
+    font-size: 11px;
+    font-weight: 600;
+    color: #94a3b8;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.highlightValue {
+    font-size: 18px;
+    font-weight: 800;
+    color: #f8fafc;
+    margin: 2px 0;
+}
+
+.highlightSub {
+    font-size: 12px;
+    color: #60a5fa;
+    font-weight: 600;
+}
+
+/* ── Status grid ─────────────────────────────────────────────────────── */
+.statusGrid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 16px;
+}
+
+.statusItem {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.statusCount {
+    font-size: 14px;
+    font-weight: 700;
+    color: #f8fafc;
+    min-width: 20px;
+}
+
+.pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+}
+
+.sNew {
+    background: #1e293b;
+    color: #cbd5e1;
+}
+.sContacted {
+    background: rgba(59, 130, 246, 0.15);
+    color: #60a5fa;
+}
+.sMeeting {
+    background: rgba(6, 182, 212, 0.15);
+    color: #22d3ee;
+}
+.sDemo {
+    background: rgba(139, 92, 246, 0.15);
+    color: #c084fc;
+}
+.sClosing {
+    background: rgba(245, 158, 11, 0.15);
+    color: #fbbf24;
+}
+.sWon {
+    background: rgba(16, 185, 129, 0.15);
+    color: #34d399;
+}
+.sLost {
+    background: rgba(239, 68, 68, 0.15);
+    color: #f87171;
+}
+.sRevisit {
+    background: rgba(16, 185, 129, 0.15);
+    color: #6ee7b7;
+}
+
+/* ── Two-col layout ──────────────────────────────────────────────────── */
+.twoCol {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+
+    @media(max-width: 900px) {
+        grid-template-columns: 1fr;
+    }
+}
+.fourCol {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 1fr;
+    gap: 20px;
+
+    @media(max-width: 900px) {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ── Source list ─────────────────────────────────────────────────────── */
+.sourceList {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px;
+}
+
+.sourceRow {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.sourceName {
+    font-size: 13px;
+    color: #cbd5e1;
+    min-width: 100px;
+    font-weight: 500;
+}
+
+.sourceBar {
+    flex: 1;
+    height: 6px;
+    background: #1e293b;
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.sourceBarFill {
+    height: 100%;
+    background: linear-gradient(90deg, #2563eb, #60a5fa);
+    border-radius: 4px;
+    transition: width 0.5s ease;
+}
+
+.sourceCount {
+    font-size: 13px;
+    font-weight: 700;
+    color: #f8fafc;
+    min-width: 20px;
+    text-align: right;
+}
+
+/* ── Age & follow-up grid ────────────────────────────────────────────── */
+.ageGrid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    padding: 16px;
+}
+
+.ageItem {
+    background: #131722;
+    border: 1px solid #1e293b;
+    border-radius: 10px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.ageLabel {
+    font-size: 11px;
+    font-weight: 600;
+    color: #94a3b8;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.ageValue {
+    font-size: 22px;
+    font-weight: 800;
+    color: #60a5fa;
+}
+
+/* ── Activity list ───────────────────────────────────────────────────── */
+.activityList {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    padding: 8px 0;
+}
+
+.activityRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 16px;
+    border-bottom: 1px solid #1e293b;
+    &:last-child {
+        border-bottom: none;
+    }
+}
+
+.activityName {
+    font-size: 13px;
+    color: #cbd5e1;
+    font-weight: 500;
+    text-transform: capitalize;
+}
+
+.activityBadge {
+    font-size: 13px;
+    font-weight: 700;
+    background: rgba(59, 130, 246, 0.15);
+    color: #60a5fa;
+    padding: 2px 10px;
+    border-radius: 20px;
+}
+
+/* ── Skeleton ────────────────────────────────────────────────────────── */
+@keyframes shimmer {
+    0% {
+        background-position: 200% 0;
+    }
+    100% {
+        background-position: -200% 0;
+    }
+}
+
+.skeletonWrap {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.skMetrics {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 14px;
+}
+
+.skCard {
+    height: 90px;
+    border-radius: 12px;
+    background: linear-gradient(90deg, #1e293b 25%, #2a354d 50%, #1e293b 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.4s infinite;
+}
+
+/* ── Error / empty ───────────────────────────────────────────────────── */
+.errorMsg {
+    background: rgba(239, 68, 68, 0.15);
+    color: #f87171;
+    border: 1px solid rgba(239, 68, 68, 0.3);
+    border-radius: 10px;
+    padding: 12px 16px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.empty {
+    text-align: center;
+    padding: 48px;
+    color: #94a3b8;
+    font-size: 14px;
+}
+

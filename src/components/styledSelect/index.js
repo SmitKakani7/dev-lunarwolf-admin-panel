@@ -1,0 +1,151 @@
+import React from "react";
+import Select from "react-select";
+import styles from "./styledSelect.module.scss";
+
+const StyledSelect = ({
+  options = [],
+  value,
+  onChange,
+  placeholder = "Select option",
+  isDisabled = false,
+  onBlur,
+  error,
+  paddingLeft = "16px",
+  size = "medium",
+  ...props
+}) => {
+  const isSmall = size === "small";
+  const controlHeight = isSmall ? "38px" : "52px";
+  const customFontSize = isSmall ? "14px" : "16px";
+  const customPaddingLeft = isSmall ? "12px" : paddingLeft;
+  const customPaddingRight = isSmall ? "12px" : "16px";
+  const optionPadding = isSmall ? "8px 12px" : "12px 16px";
+
+  const selectStyles = {
+    control: (baseStyles, state) => ({
+      ...baseStyles,
+      minHeight: controlHeight,
+      background: "#131722",
+      border: state.isFocused ? "1px solid var(--primary)" : "1px solid #262d42",
+      fontSize: customFontSize,
+      color: "#f8fafc",
+      paddingLeft: customPaddingLeft,
+      paddingRight: customPaddingRight,
+      outline: "none",
+      boxShadow: state.isFocused ? "0 0 0 3px rgba(59, 130, 246, 0.15)" : "none",
+      transition: ".2s ease-in-out",
+      borderRadius: isSmall ? "8px" : "12px",
+      ...(state.isDisabled && {
+        background: "#0d0f18",
+        cursor: "not-allowed",
+        opacity: 0.6,
+      }),
+    }),
+    valueContainer: (baseStyles) => ({
+      ...baseStyles,
+      padding: isSmall ? "0" : baseStyles.padding,
+      minHeight: isSmall ? "36px" : "50px",
+      maxHeight: "100px",
+      overflowY: "auto",
+    }),
+    indicatorsContainer: (baseStyles) => ({
+      ...baseStyles,
+    }),
+    placeholder: (baseStyles) => ({
+      ...baseStyles,
+      color: "#64748b",
+      fontSize: customFontSize,
+      fontWeight: 400,
+    }),
+    singleValue: (baseStyles) => ({
+      ...baseStyles,
+      color: "#f8fafc",
+      fontSize: customFontSize,
+      fontWeight: 400,
+    }),
+    input: (baseStyles) => ({
+      ...baseStyles,
+      color: "#f8fafc",
+      fontSize: customFontSize,
+      fontWeight: 400,
+    }),
+    menu: (baseStyles) => ({
+      ...baseStyles,
+      background: "#111625",
+      border: "1px solid #262d42",
+      marginTop: "4px",
+      borderRadius: "10px",
+      boxShadow: "0 8px 24px rgba(0, 0, 0, 0.5)",
+      overflow: "hidden",
+    }),
+    menuList: (baseStyles) => ({
+      ...baseStyles,
+      background: "#111625",
+      padding: "4px",
+    }),
+    option: (baseStyles, state) => ({
+      ...baseStyles,
+      background: state.isSelected
+        ? "var(--primary)"
+        : state.isFocused
+        ? "#1e293b"
+        : "transparent",
+      color: state.isSelected ? "#ffffff" : "#f8fafc",
+      fontSize: customFontSize,
+      fontWeight: state.isSelected ? 600 : 400,
+      padding: optionPadding,
+      borderRadius: "6px",
+      cursor: "pointer",
+      "&:active": {
+        background: "rgba(59, 130, 246, 0.3)",
+      },
+    }),
+    indicatorSeparator: (baseStyles) => ({
+      ...baseStyles,
+      backgroundColor: "#262d42",
+    }),
+    dropdownIndicator: (baseStyles) => ({
+      ...baseStyles,
+      color: "#94a3b8",
+      "&:hover": {
+        color: "var(--primary)",
+      },
+      ...(isSmall && {
+        padding: "4px 8px",
+      }),
+    }),
+    clearIndicator: (baseStyles) => ({
+      ...baseStyles,
+      color: "#94a3b8",
+      "&:hover": {
+        color: "var(--primary)",
+      },
+      ...(isSmall && {
+        padding: "4px 8px",
+      }),
+    }),
+    menuPortal: (baseStyles) => ({
+      ...baseStyles,
+      zIndex: 9999,
+    }),
+  };
+
+  return (
+    <div className="styled-select-field">
+      <Select
+        options={options}
+        value={value}
+        onChange={onChange}
+        placeholder={placeholder}
+        isDisabled={isDisabled}
+        onBlur={onBlur}
+        styles={selectStyles}
+        menuPortalTarget={typeof document !== "undefined" ? document.body : null}
+        {...props}
+      />
+      {error && <span className={styles["styled-select-error"]}>{error}</span>}
+    </div>
+  );
+};
+
+export default StyledSelect;

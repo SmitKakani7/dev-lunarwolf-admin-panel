@@ -1,0 +1,86 @@
+@font-face {
+    font-family: "PPPangramSans-Bold";
+    src: url("/assets/font/PPPangramSans-Bold.otf");
+}
+
+@font-face {
+    font-family: "PPPangramSans-Light";
+    src: url("/assets/font/PPPangramSans-Light.otf");
+}
+
+@font-face {
+    font-family: "PPPangramSans-Medium";
+    src: url("/assets/font/PPPangramSans-Medium.otf");
+}
+
+@font-face {
+    font-family: "PPPangramSans-Semibold";
+    src: url("/assets/font/PPPangramSans-Semibold.otf");
+}
+
+
+@mixin font-bold {
+    font-family: "PPPangramSans-Bold";
+}
+
+@mixin font-semibold {
+    font-family: "PPPangramSans-Semibold";
+}
+
+@mixin font-medium {
+    font-family: "PPPangramSans-Medium";
+}
+
+
+
+@mixin gradient-text {
+    color: #323232;
+}
+
+@mixin border {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 24px;
+    border-radius: inherit;
+    padding: 1px;
+    /* border width */
+    background: linear-gradient(180deg, #666666 0%, #000000 100%);
+    -webkit-mask:
+        linear-gradient(#fff 0 0) content-box,
+        linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+    transition: .3s ease-in-out;
+
+    @media (max-width:1600px) {
+        border-radius: 18px;
+    }
+}
+
+@mixin gold-border {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    /* border width */
+
+    background: linear-gradient(180deg,
+            #F9F490 0%,
+            #000000 100%);
+
+    -webkit-mask:
+        linear-gradient(#fff 0 0) content-box,
+        linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+
+    pointer-events: none;
+    transition: 0.3s ease-in-out;
+
+    @media (max-width: 1600px) {
+        border-radius: 18px;
+    }
+}

@@ -1,0 +1,235 @@
+@use "../../scss/main.scss" as *;
+@use "../../scss/breakpoints/breakpoints.scss" as *;
+@use "../../scss/font/font.scss" as *;
+
+.loginpageWrapper {
+  position: relative;
+  min-height: 100dvh;
+  padding: 40px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-attachment: fixed;
+  background: #090a0f;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+  }
+
+  >* {
+    position: relative;
+    z-index: 1;
+  }
+
+  .loginbox {
+    max-width: 500px;
+    border-radius: 24px;
+    border: 1px solid #1e293b;
+    background: #111625;
+    backdrop-filter: blur(12px);
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+    padding: 0 24px 24px 24px;
+    width: 100%;
+    overflow: hidden;
+  }
+
+  .box {
+    .topColorBand {
+      height: 200px;
+      position: relative;
+      display: flex;
+      align-items: last baseline;
+      justify-content: center;
+
+      // ellipse blue blur
+      &::before {
+        content: "";
+        position: absolute;
+        top: -120px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 320px;
+        height: 140px;
+        border-radius: 50%;
+        background: linear-gradient(180deg,
+            rgba(59, 130, 246, 0.4) 0%,
+            #2563EB 50%,
+            transparent 100%);
+        filter: blur(80px);
+        z-index: 0;
+      }
+
+      .gridImage {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        opacity: 0.15;
+        pointer-events: none;
+      }
+
+      img:not(.gridImage),
+      span {
+        position: relative;
+        z-index: 1;
+      }
+    }
+  }
+
+  .bottomSpacing {
+    padding: 0 0 24px 0;
+  }
+
+  .loginButton {
+    width: 100%;
+    padding: 24px 0 0 0;
+
+    button {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 20px;
+      color: #FFF;
+      border-radius: 12px;
+      font-size: 16px;
+      justify-content: center;
+      font-family: var(--inter-tight);
+      font-style: normal;
+      font-weight: 600;
+      cursor: pointer;
+      line-height: normal;
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+      border: none;
+      width: 100%;
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
+      transition: all 0.2s ease;
+
+      span {
+        color: #fff;
+      }
+
+      &:hover:not(:disabled) {
+        transform: translateY(-1px);
+        box-shadow: 0 6px 20px rgba(37, 99, 235, 0.45);
+        filter: brightness(1.08);
+      }
+
+      &:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+
+      img {
+        display: block;
+        z-index: 9;
+        position: relative;
+      }
+    }
+  }
+
+  .checkboxText {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    label {
+      color: #cbd5e1;
+      font-size: 14px;
+      font-style: normal;
+      font-weight: 400;
+      line-height: normal;
+      cursor: pointer;
+    }
+
+    input[type="checkbox"] {
+      -webkit-appearance: none;
+      appearance: none;
+      border: 1px solid #262d42;
+      border-radius: 4px;
+      width: 16px;
+      height: 16px;
+      margin: 0;
+      padding: 0;
+      cursor: pointer;
+      position: relative;
+      background-color: #131722;
+      transition: 0.2s all ease-in-out;
+
+      &:checked {
+        background-color: var(--primary);
+        border-color: var(--primary);
+      }
+
+      &:checked::after {
+        content: '';
+        position: absolute;
+        top: 1px;
+        left: 4px;
+        width: 4px;
+        height: 8px;
+        border: solid white;
+        border-width: 0 2px 2px 0;
+        transform: rotate(45deg);
+      }
+    }
+  }
+
+  .contnet {
+    display: flex;
+    align-items: center;
+    flex-direction: column;
+    justify-content: center;
+    padding: 25px 0 25px 0;
+
+    h1 {
+      color: #f8fafc;
+      font-size: 24px;
+      font-style: normal;
+      font-weight: 700;
+      line-height: normal;
+      margin: 0;
+      @include font-bold;
+    }
+  }
+
+  .passwordInputWrapper {
+    position: relative;
+    width: 100%;
+
+    .eyeButton {
+      position: absolute;
+      right: 16px;
+      top: 55px;
+      transform: translateY(-50%);
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      z-index: 10;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0.6;
+      transition: opacity 0.2s;
+
+      &:hover {
+        opacity: 1;
+      }
+
+      img {
+        display: block;
+        filter: brightness(0) invert(1);
+      }
+    }
+
+    .passwordInput {
+      padding-right: 50px !important;
+    }
+  }
+}

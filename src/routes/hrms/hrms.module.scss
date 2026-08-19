@@ -1,0 +1,1663 @@
+@use '../../scss/font/font.scss' as *;
+
+.page {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 12px;
+    background: #090a0f;
+}
+
+.calendarTabWrapper {
+    max-width: 1000px;
+    width: 100%;
+    margin: 0 auto;
+
+    .configCard {
+        background: #111625;
+        border: 1px solid #1e293b;
+        border-radius: 12px;
+        padding: 12px 16px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        box-sizing: border-box;
+    }
+}
+
+.calendarTabContent {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+}
+
+.singleConfigContent {
+    max-width: 520px;
+    width: 100%;
+    margin: 0 auto;
+
+}
+
+/* ── Clock strip ─────────────────────────────────────────────────────── */
+.clockStrip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    background: #111625;
+    border: 1px solid #1e293b;
+    border-radius: 12px;
+    padding: 12px 20px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+.clockInfo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-size: 13px;
+    color: #94a3b8;
+
+    b {
+        color: #f8fafc;
+        font-weight: 700;
+    }
+}
+
+.clockLabel {
+    font-weight: 700;
+    color: #f8fafc;
+}
+
+.clockBtns {
+    display: flex;
+    gap: 8px;
+}
+
+/* ── Tabs ────────────────────────────────────────────────────────────── */
+.tabBar {
+    display: flex;
+    gap: 4px;
+    border-bottom: 2px solid #1e293b;
+    flex-wrap: wrap;
+}
+
+.tabBtn {
+    padding: 9px 18px;
+    border: none;
+    background: none;
+    font-size: 13px;
+    font-weight: 600;
+    color: #94a3b8;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -2px;
+    border-radius: 8px 8px 0 0;
+    transition: color 0.15s, background 0.15s;
+
+    &:hover {
+        color: #60a5fa;
+        background: rgba(59, 130, 246, 0.08);
+    }
+}
+
+.tabActive {
+    color: #60a5fa;
+    border-bottom-color: var(--primary);
+    background: rgba(59, 130, 246, 0.12);
+}
+
+.tabBody {
+    background: #111625;
+    border: 1px solid #1e293b;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+/* ── Dashboard metrics ───────────────────────────────────────────────── */
+.dashSection {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.metrics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 14px;
+}
+
+/* ── Filter card ─────────────────────────────────────────────────────── */
+.filterCard {
+    background: #111625;
+    border: 1px solid #1e293b;
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 16px;
+}
+
+.filterRow {
+    display: flex;
+    align-items: flex-end;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.filterGroup {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+
+    label {
+        font-size: 11px;
+        font-weight: 700;
+        color: #94a3b8;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+}
+
+.filterActions {
+    display: flex;
+    gap: 8px;
+    align-items: flex-end;
+}
+
+.mlAuto {
+    margin-left: auto;
+}
+
+/* ── Shared select ───────────────────────────────────────────────────── */
+.sel {
+    box-sizing: border-box;
+    height: 36px;
+    padding: 0 32px 0 12px;
+    border: 1px solid #262d42;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    color: #f8fafc;
+    background-color: #131722;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2394a3b8' stroke-width='2.5'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19.5 8.25l-7.5 7.5-7.5-7.5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    background-size: 12px;
+    appearance: none;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    cursor: pointer;
+    outline: none;
+    min-width: 130px;
+    transition: all 0.15s ease;
+    vertical-align: middle;
+
+    &:hover {
+        border-color: rgba(59, 130, 246, 0.4);
+        background-color: #1a2030;
+    }
+
+    &:focus {
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
+    }
+
+    option {
+        background-color: #111625;
+        color: #f8fafc;
+    }
+}
+
+.selForm {
+    @extend .sel;
+    height: 40px;
+    font-size: 14px;
+    color: #f8fafc;
+    width: 100%;
+}
+
+/* ── Badges ──────────────────────────────────────────────────────────── */
+.badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+}
+
+.badgeApproved {
+    background: rgba(16, 185, 129, 0.15);
+    color: #34d399;
+}
+
+.badgePending {
+    background: rgba(245, 158, 11, 0.15);
+    color: #fbbf24;
+}
+
+.badgeRejected {
+    background: rgba(239, 68, 68, 0.15);
+    color: #f87171;
+}
+
+/* ── Buttons ─────────────────────────────────────────────────────────── */
+.btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 36px;
+    padding: 8px 14px;
+    border: none;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.15s, filter 0.15s;
+    white-space: nowrap;
+
+    &:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+
+    &:not(:disabled):hover {
+        filter: brightness(1.1);
+    }
+}
+
+.primary {
+    background: #2563eb;
+    color: #fff;
+}
+
+.success {
+    background: rgba(16, 185, 129, 0.15);
+    color: #34d399;
+    border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+.danger {
+    background: rgba(239, 68, 68, 0.15);
+    color: #f87171;
+    border: 1px solid rgba(239, 68, 68, 0.3);
+}
+
+.ghost {
+    background: #1e293b;
+    color: #cbd5e1;
+    border: 1px solid #262d42;
+}
+
+.sm {
+    padding: 5px 10px;
+    font-size: 11px;
+}
+
+.actionBtns {
+    display: flex;
+    gap: 6px;
+}
+
+.trunc {
+    max-width: 180px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: block;
+}
+
+/* ── Salary ──────────────────────────────────────────────────────────── */
+.salSection {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.calcCard {
+    background: #111625;
+    border: 1px solid #1e293b;
+    border-radius: 12px;
+    padding: 16px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+
+    h4 {
+        margin: 0;
+        font-size: 14px;
+        font-weight: 700;
+        color: #f8fafc;
+    }
+}
+
+.calcRow {
+    display: flex;
+    align-items: flex-end;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.salCard {
+    border: 1px solid #1e293b;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #111625;
+}
+
+.salHead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 20px;
+    background: #131826;
+    border-bottom: 1px solid #1e293b;
+}
+
+.salTitle {
+    font-size: 14px;
+    font-weight: 700;
+    color: #f8fafc;
+}
+
+.salTotal {
+    font-size: 22px;
+    font-weight: 800;
+    color: #60a5fa;
+}
+
+.salGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+}
+
+.salItem {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 12px 16px;
+    border-right: 1px solid #1e293b;
+    border-bottom: 1px solid #1e293b;
+
+    span {
+        font-size: 11px;
+        font-weight: 600;
+        color: #94a3b8;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+    }
+
+    strong {
+        font-size: 15px;
+        font-weight: 700;
+        color: #f8fafc;
+    }
+}
+
+/* Premium Admin Salary Custom Layout Styles */
+.salCardFlat {
+    background: #111625;
+    border: 1px solid #1e293b;
+    border-radius: 12px;
+    margin-top: 20px;
+}
+
+.salHeaderFlat {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: #60a5fa;
+    padding: 24px;
+    border-radius: 0;
+}
+
+.salPeriodBlock {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.salTitleBig {
+    font-size: 22px;
+    font-weight: 800;
+    margin: 0;
+    color: #60a5fa;
+    letter-spacing: -0.5px;
+}
+
+.salLabelMuted {
+    font-size: 10px;
+    font-weight: 700;
+    color: #93c5fd;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+}
+
+.salAmountBlock {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+}
+
+.salAmountBig {
+    font-size: 28px;
+    font-weight: 900;
+    color: #60a5fa;
+    letter-spacing: -0.5px;
+}
+
+.salRowSplit {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+    border-top: 1px solid #1e293b;
+
+    @media(max-width: 768px) {
+        grid-template-columns: 1fr;
+    }
+}
+
+.salColLeft {
+    padding: 24px;
+    border-right: 1px solid #1e293b;
+
+    @media(max-width: 768px) {
+        border-right: none;
+        border-bottom: 1px solid #1e293b;
+    }
+}
+
+.salColRight {
+    padding: 24px;
+}
+
+.salSectionTitle {
+    font-size: 13px;
+    font-weight: 800;
+    color: #f8fafc;
+    margin: 0 0 16px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border-bottom: 1px solid #1e293b;
+    padding-bottom: 8px;
+}
+
+.salDetailTable {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+
+    tr {
+        border-bottom: 1px dashed #262d42;
+
+        &:last-child {
+            border-bottom: none;
+        }
+    }
+
+    td {
+        padding: 10px 0;
+        color: #cbd5e1;
+        font-weight: 500;
+
+        &.txtRight {
+            text-align: right;
+            color: #f8fafc;
+            font-weight: 700;
+        }
+    }
+}
+
+.salTotalRow {
+    border-top: 2px solid #1e293b !important;
+    background: #131722;
+
+    td {
+        padding: 12px 8px !important;
+        font-weight: 700 !important;
+        color: #f8fafc !important;
+    }
+}
+
+/* ── Config ──────────────────────────────────────────────────────────── */
+.configSection {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.configCard {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+
+    h4 {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 700;
+        color: #f8fafc;
+    }
+}
+
+.configGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 14px;
+    align-items: end;
+
+    .formGroup {
+        width: 100%;
+        flex-shrink: 0;
+    }
+}
+
+.formGroup {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+
+    label {
+        font-size: 11px;
+        font-weight: 700;
+        color: #94a3b8;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+}
+
+.input {
+    height: 40px;
+    padding: 9px 12px;
+    border: 1px solid #262d42;
+    border-radius: 8px;
+    font-size: 14px;
+    color: #f8fafc;
+    background: #131722;
+    outline: none;
+    font-family: inherit;
+    transition: border-color 0.15s;
+    box-sizing: border-box;
+
+    &:focus {
+        border-color: #3b82f6;
+    }
+}
+
+/* ── Leave modal ─────────────────────────────────────────────────────── */
+.overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.75);
+    backdrop-filter: blur(8px);
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+}
+
+.modal {
+    background: #111625;
+    border: 1px solid #262d42;
+    border-radius: 16px;
+    width: 100%;
+    max-width: 460px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+    overflow: hidden;
+}
+
+.modalHead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    border-bottom: 1px solid #1e293b;
+
+    h3 {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 700;
+        color: #f8fafc;
+    }
+}
+
+.modalClose {
+    width: 28px;
+    height: 28px;
+    border: 1px solid #262d42;
+    background: #131722;
+    border-radius: 6px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #94a3b8;
+
+    &:hover {
+        background: #1e293b;
+        color: #f8fafc;
+    }
+}
+
+.modalForm {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 20px;
+}
+
+.modalFoot {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+/* ── Misc ─────────────────────────────────────────────────────────────── */
+.muted {
+    font-size: 13px;
+    color: #94a3b8;
+}
+
+.hint {
+    font-size: 13px;
+    color: #94a3b8;
+    background: #131722;
+    border: 1px solid #1e293b;
+    border-radius: 8px;
+    padding: 10px 14px;
+    margin-bottom: 12px;
+}
+
+/* ── User option in StyledSelect ─────────────────────────────────────── */
+.userOpt {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.userOptAvatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: rgba(59, 130, 246, 0.15);
+    color: #60a5fa;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+    flex-shrink: 0;
+}
+
+.userOptName {
+    font-size: 13px;
+    font-weight: 600;
+    color: #f8fafc;
+}
+
+.userOptEmail {
+    font-size: 11px;
+    color: #94a3b8;
+}
+
+.content {
+    background: #111625;
+    border: 1px solid #1e293b;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+/* ── Skeleton helpers ────────────────────────────────────────────────── */
+@keyframes shimmer {
+    0% {
+        background-position: 200% 0;
+    }
+
+    100% {
+        background-position: -200% 0;
+    }
+}
+
+.skBase {
+    background: linear-gradient(90deg, #1e293b 25%, #2a354d 50%, #1e293b 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.4s infinite;
+    border-radius: 6px;
+}
+
+.metricsSkeleton {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 14px;
+}
+
+.metricSkCard {
+    height: 90px;
+    @extend .skBase;
+}
+
+.clockSkeleton {
+    height: 18px;
+    width: 180px;
+    @extend .skBase;
+}
+
+.salarySkeleton {
+    border: 1px solid #1e293b;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #111625;
+}
+
+.salarySkHead {
+    height: 52px;
+    @extend .skBase;
+}
+
+.salarySkGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+    gap: 0;
+}
+
+.salarySkItem {
+    padding: 12px 16px;
+    border-right: 1px solid #1e293b;
+    border-bottom: 1px solid #1e293b;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.skLine {
+    @extend .skBase;
+}
+
+.formSkeleton {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 14px;
+}
+
+.formSkField {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.skLabel {
+    height: 11px;
+    width: 60%;
+    @extend .skBase;
+}
+
+.skInput {
+    height: 38px;
+    @extend .skBase;
+}
+
+/* ── Config card header ─────────────────────────────────────────────── */
+.configCardHeader {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid #1e293b;
+    margin-bottom: 20px;
+}
+
+.calendarHeader {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid #1e293b;
+    margin-bottom: 20px;
+}
+
+.configAvatar {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: rgba(59, 130, 246, 0.15);
+    color: #60a5fa;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    font-weight: 700;
+    flex-shrink: 0;
+}
+
+.configName {
+    font-size: 16px;
+    font-weight: 700;
+    color: #f8fafc;
+}
+
+.configEmail {
+    font-size: 12px;
+    color: #94a3b8;
+    margin-top: 2px;
+}
+
+/* Input with prefix */
+.inputWrap {
+    position: relative;
+    display: flex;
+    width: 100%;
+    align-items: center;
+}
+
+.inputPrefix {
+    position: absolute;
+    left: 12px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #94a3b8;
+    pointer-events: none;
+    z-index: 1;
+}
+
+.inputHasPrefix {
+    padding-left: 28px !important;
+    width: 100%;
+}
+
+/* Current config info strip */
+.configCurrentGrid {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    background: #131722;
+    border: 1px solid #1e293b;
+    border-radius: 10px;
+    padding: 14px 18px;
+    margin-top: 4px;
+}
+
+.configCurrentItem {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    flex: 1;
+    min-width: 140px;
+
+    span {
+        font-size: 11px;
+        font-weight: 600;
+        color: #94a3b8;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+
+    strong {
+        font-size: 15px;
+        font-weight: 700;
+        color: #60a5fa;
+    }
+}
+
+.configActions {
+    display: flex;
+    justify-content: flex-end;
+    padding-top: 8px;
+    border-top: 1px solid #1e293b;
+    margin-top: 8px;
+}
+
+/* Button spinner */
+.btnSpinner {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    border: 2px solid rgba(255, 255, 255, 0.4);
+    border-top-color: #fff;
+    border-radius: 50% !important;
+    animation: spin 0.7s linear infinite;
+    flex-shrink: 0;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* ── Attendance expandable table ─────────────────────────────────────── */
+.attTable {
+    overflow-x: auto;
+    border-radius: 12px;
+    border: 1px solid #1e293b;
+    background: #111625;
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+    }
+
+    thead tr {
+        background: #131826;
+
+        th {
+            padding: 10px 14px;
+            text-align: left;
+            font-size: 12px;
+            font-weight: 700;
+            color: #93C5FD;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            border-bottom: 1px solid #1e293b;
+            white-space: nowrap;
+        }
+    }
+
+    tbody tr td {
+        padding: 10px 14px;
+        border-bottom: 1px solid #1e293b;
+        color: #cbd5e1;
+        vertical-align: middle;
+    }
+
+    tbody tr:last-child td {
+        border-bottom: none;
+    }
+}
+
+.attRowExpandable {
+    cursor: pointer;
+
+    &:hover td {
+        background: rgba(59, 130, 246, 0.08);
+    }
+}
+
+.attSessionRow td {
+    background: #131722 !important;
+    padding-top: 7px !important;
+    padding-bottom: 7px !important;
+    font-size: 12px;
+    color: #94a3b8 !important;
+}
+
+.sessionBadge {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    background: rgba(59, 130, 246, 0.15);
+    color: #60a5fa;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 4px;
+    box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.3);
+}
+
+.sessionIdx {
+    font-size: 11px;
+    font-weight: 700;
+    color: #94a3b8;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.fieldLabelCommon {
+    color: #f8fafc;
+    font-size: 16px;
+    font-style: normal;
+    font-weight: 500;
+    line-height: normal;
+    @include font-medium;
+    padding: 0 0 10px;
+    display: block;
+}
+
+.selectFormCommon {
+    height: 52px;
+    padding: 0 32px 0 16px;
+    border: 1px solid #262d42;
+    border-radius: 16px;
+    font-size: 16px;
+    @include font-medium;
+    width: 100%;
+    appearance: none;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    background-color: #131722;
+    color: #f8fafc;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2394a3b8' stroke-width='2.5'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19.5 8.25l-7.5 7.5-7.5-7.5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 16px center;
+    background-size: 12px;
+    outline: none;
+    box-sizing: border-box;
+    transition: all 0.15s ease;
+
+    &:hover {
+        border-color: rgba(59, 130, 246, 0.4);
+    }
+
+    &:focus {
+        border-color: #3b82f6;
+    }
+}
+
+.modalFormGrid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px 20px;
+    padding: 20px;
+
+    @media (max-width: 580px) {
+        grid-template-columns: 1fr;
+        gap: 14px;
+    }
+
+    label,
+    .fieldLabelCommon {
+        color: #f8fafc !important;
+        font-size: 16px !important;
+        font-style: normal !important;
+        font-weight: 500 !important;
+        line-height: normal !important;
+        text-transform: none !important;
+        letter-spacing: normal !important;
+        @include font-medium;
+        padding: 0 0 10px !important;
+        display: block !important;
+    }
+
+    textarea {
+        height: 154px !important;
+    }
+}
+
+.paginationWrapper {
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px solid #1e293b;
+}
+
+/* ── Global Calendar Configuration styles ────────────────────────────────── */
+.globalConfigContainer {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+.globalSettingsGrid {
+    display: flex;
+    gap: 24px;
+    align-items: stretch;
+    flex-wrap: wrap;
+}
+
+.weekdayGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: 12px;
+    padding: 8px 0;
+}
+
+.weekdayLabel {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    color: #cbd5e1;
+    cursor: pointer;
+    user-select: none;
+}
+
+.weekdayCheckbox {
+    width: 16px;
+    height: 16px;
+    accent-color: #3b82f6;
+    cursor: pointer;
+}
+
+.calPickerRow {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 16px;
+}
+
+.addDateRow {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    background: #131722;
+    padding: 16px;
+    border-radius: 8px;
+    border: 1px solid #1e293b;
+    margin-bottom: 20px;
+}
+
+.dateAddBtns {
+    display: flex;
+    gap: 8px;
+    margin-top: 4px;
+}
+
+.customDatesDisplay {
+    display: flex;
+    gap: 20px;
+    margin-bottom: 24px;
+
+    @media (max-width: 640px) {
+        flex-direction: column;
+        gap: 16px;
+    }
+}
+
+.dateColumn {
+    flex: 1;
+
+    h5 {
+        margin: 0 0 8px 0;
+        font-size: 12px;
+        font-weight: 700;
+        color: #94a3b8;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+}
+
+.mutedDate {
+    font-size: 13px;
+    color: #64748b;
+}
+
+.dateTags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.dateTag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 600;
+    border: 1px solid transparent;
+
+    button {
+        background: none;
+        border: none;
+        cursor: pointer;
+        font-weight: 700;
+        padding: 0;
+        font-size: 14px;
+        line-height: 1;
+        transition: opacity 0.1s;
+
+        &:hover {
+            opacity: 0.7;
+        }
+    }
+}
+
+.holidayTag {
+    background: rgba(239, 68, 68, 0.15);
+    color: #f87171;
+    border-color: rgba(239, 68, 68, 0.3);
+
+    button {
+        color: #f87171;
+    }
+}
+
+.workTag {
+    background: rgba(16, 185, 129, 0.15);
+    color: #34d399;
+    border-color: rgba(16, 185, 129, 0.3);
+
+    button {
+        color: #34d399;
+    }
+}
+
+/* ── New Premium Calendar UI Styles ────────────────────────────────── */
+
+.weekdayRow {
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+    padding: 2px 0;
+}
+
+.weekdayCircle {
+    position: relative;
+    width: 46px;
+    height: 46px;
+    border-radius: 50% !important;
+    border: 2px solid #262d42;
+    background: #131722;
+    color: #cbd5e1;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+
+    &:hover {
+        transform: scale(1.08);
+        border-color: #3b82f6;
+        box-shadow: 0 4px 12px rgba(59, 130, 246, 0.25);
+    }
+
+    &.checked {
+        background: linear-gradient(135deg, #2563eb, #7c3aed);
+        color: #fff;
+        border-color: transparent;
+        box-shadow: 0 4px 14px rgba(124, 58, 237, 0.4);
+
+        &:hover {
+            box-shadow: 0 6px 18px rgba(124, 58, 237, 0.55);
+        }
+    }
+}
+
+.weekdayLabelText {
+    font-size: 12px;
+    text-transform: capitalize;
+}
+
+.checkmark {
+    font-size: 10px;
+    position: absolute;
+    bottom: 2px;
+    font-weight: bold;
+    opacity: 0.9;
+}
+
+.calendarGridContainer {
+    width: 100%;
+    background: #111625;
+    border: 1px solid #1e293b;
+    border-radius: 12px;
+    padding: 10px 12px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    margin-bottom: 12px;
+    box-sizing: border-box;
+}
+
+.calendarGridHeader {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    border-bottom: 1px solid #1e293b;
+    padding-bottom: 6px;
+    margin-bottom: 8px;
+    text-align: center;
+}
+
+.gridHeaderCell {
+    font-size: 11px;
+    font-weight: 700;
+    color: #94a3b8;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.calendarGridDays {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 6px;
+}
+
+.calendarDayCell {
+    aspect-ratio: 1.45;
+    border: 1px solid #1e293b;
+    border-radius: 6px;
+    padding: 4px 6px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    cursor: pointer;
+    transition: all 0.2s ease-in-out;
+    position: relative;
+    overflow: hidden;
+
+    &:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+        border-color: #3b82f6;
+    }
+}
+
+.dayNumber {
+    font-size: 12px;
+    font-weight: 700;
+    color: #f8fafc;
+}
+
+.cellBadge {
+    align-self: flex-start;
+    font-size: 8px;
+    font-weight: 600;
+    padding: 1px 4px;
+    border-radius: 3px;
+    white-space: nowrap;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+}
+
+/* Day statuses - Soft HSL tailors */
+.cellRegular {
+    background: #131722;
+    border-color: #1e293b;
+
+    &:hover {
+        border-color: #3b82f6;
+    }
+}
+
+.cellDefaultOff {
+    background: #0f172a;
+    border-color: #1e293b;
+
+    .dayNumber {
+        color: #94a3b8;
+    }
+
+    .cellBadge {
+        background: #1e293b;
+        color: #94a3b8;
+    }
+}
+
+.cellHoliday {
+    background: rgba(239, 68, 68, 0.12);
+    border-color: rgba(239, 68, 68, 0.3);
+
+    .dayNumber {
+        color: #f87171;
+    }
+
+    .cellBadge {
+        background: rgba(239, 68, 68, 0.2);
+        color: #f87171;
+    }
+}
+
+.cellWork {
+    background: rgba(16, 185, 129, 0.12);
+    border-color: rgba(16, 185, 129, 0.3);
+
+    .dayNumber {
+        color: #34d399;
+    }
+
+    .cellBadge {
+        background: rgba(16, 185, 129, 0.2);
+        color: #34d399;
+    }
+}
+
+.cellInactive {
+    background: #090a0f;
+    border-color: #1e293b;
+    opacity: 0.35;
+    pointer-events: none;
+    cursor: default;
+
+    .dayNumber {
+        color: #64748b;
+    }
+}
+
+/* Status selection modal/popover */
+.statusModal {
+    background: #111625;
+    border: 1px solid #262d42;
+    border-radius: 16px;
+    width: 100%;
+    max-width: 440px;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.6);
+    overflow: hidden;
+    animation: modalEnter 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes modalEnter {
+    from {
+        opacity: 0;
+        transform: scale(0.95) translateY(10px);
+    }
+
+    to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+}
+
+.statusModalBody {
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.dateLabelBlock {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    background: #131722;
+    border-radius: 8px;
+    border: 1px solid #1e293b;
+}
+
+.dateIcon {
+    color: #60a5fa;
+}
+
+.dateText {
+    font-size: 15px;
+    font-weight: 700;
+    color: #f8fafc;
+}
+
+.dayOfWeek {
+    font-size: 12px;
+    color: #94a3b8;
+    text-transform: capitalize;
+}
+
+.statusOptionsGrid {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.statusOptionCard {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 12px;
+    background: #131722;
+    border: 1px solid #1e293b;
+    border-radius: 10px;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.2s ease;
+
+    &:hover {
+        border-color: #3b82f6;
+        background: #1a2030;
+        transform: translateY(-1px);
+    }
+}
+
+.optionCircle {
+    width: 12px;
+    height: 12px;
+    border-radius: 50% !important;
+    border: 2px solid #64748b;
+    background: transparent;
+    flex-shrink: 0;
+}
+
+.circleHoliday {
+    border-color: #ef4444;
+}
+
+.circleWork {
+    border-color: #10b981;
+}
+
+.optionInfo {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.optionTitle {
+    font-size: 13px;
+    font-weight: 700;
+    color: #f8fafc;
+}
+
+.optionDesc {
+    font-size: 11px;
+    color: #94a3b8;
+}
+
+/* Active selector card styles */
+.activeDefault {
+    border-color: #3b82f6 !important;
+    background: rgba(59, 130, 246, 0.15) !important;
+
+    .optionCircle {
+        border-color: #3b82f6 !important;
+        background: #3b82f6 !important;
+    }
+}
+
+.activeHoliday {
+    border-color: #ef4444 !important;
+    background: rgba(239, 68, 68, 0.15) !important;
+
+    .optionCircle {
+        background: #ef4444 !important;
+    }
+}
+
+.activeWork {
+    border-color: #10b981 !important;
+    background: rgba(16, 185, 129, 0.15) !important;
+
+    .optionCircle {
+        background: #10b981 !important;
+    }
+}
+
+.largeModal {
+    max-width: 960px !important;
+    width: 90% !important;
+}
+
+.modalBodyScrollable {
+    padding: 24px;
+    max-height: 80vh;
+    overflow-y: auto;
+}
+
+.modalSalary {
+    max-width: 400px !important;
+}
+
+.modalUserRow {
+    display: flex;
+    gap: 12px;
+    padding: 20px;
+    align-items: center;
+}
+
+.modalAvatar {
+    width: 36px;
+    height: 36px;
+    font-size: 14px;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: rgba(59, 130, 246, 0.15);
+    color: #60a5fa;
+    font-weight: 700;
+}
+
+.modalUserName {
+    font-weight: 600;
+    font-size: 14px;
+    color: #f8fafc;
+}
+
+.modalUserEmail {
+    font-size: 12px;
+    color: #94a3b8;
+}
+
+.modalFormGroup {
+    margin-bottom: 16px;
+}
+
+.modalLabel {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    color: #94a3b8;
+}
+
+.modalInputWrap {
+    display: flex;
+    position: relative;
+    align-items: center;
+}
+
+.modalInputPrefix {
+    position: absolute;
+    left: 12px;
+    display: flex;
+    align-items: center;
+    color: #94a3b8;
+}
+
+.modalInput {
+    width: 100%;
+    padding: 10px 12px 10px 32px;
+    border: 1px solid #262d42;
+    background: #131722;
+    color: #f8fafc;
+    border-radius: 8px;
+    outline: none;
+    font-size: 14px;
+}
+
+.modalFootGap {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.globalConfigContainer {
+    width: 100%;
+}

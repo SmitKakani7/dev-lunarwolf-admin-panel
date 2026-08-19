@@ -1,0 +1,344 @@
+"use client";
+
+import React, { useEffect, useState, useRef, Suspense } from "react";
+import { useRouter, usePathname, useSearchParams } from "next/navigation";
+import styles from "./sidebar.module.scss";
+import classNames from "classnames";
+import CoursesIcon from "@/icons/coursesIcon";
+import DashboardIcon from "@/icons/dashboardIcon";
+import UserIcon from "@/icons/userIcon";
+import UpIcon from "@/icons/upIcon";
+import UsersIcon from "@/icons/usersIcon";
+import UtilityIcon from "@/icons/utilityIcon";
+import CourseCategoriesIcon from "@/icons/courseCategoriesIcon";
+import LogoutIcon from "@/icons/logoutIcon";
+import { Settings, CreditCard, FolderOpen, Radio, Tag, ShieldCheck, Briefcase, Clock, Calendar, DollarSign, ListFilter, KeyRound, Link2, Receipt, Mail, Globe, Building2 } from "lucide-react";
+import { useSelector } from "react-redux";
+import { SYSTEM_PERMISSIONS } from "@/config/permissions";
+
+const Logo = "/assets/logo/logo.svg";
+
+const SETTINGS_SUBMENUS = [
+  { key: "credits", label: "Credits Management", icon: CreditCard, permission: "credits_management" },
+  { key: "dashboard-tabs", label: "Dashboard Tabs", icon: ListFilter, permission: "credits_management" },
+  /* { key: "projects", label: "Projects", icon: FolderOpen, permission: "projects_management" },
+  { key: "sources", label: "Sources", icon: Radio, permission: "sources_management" },
+  { key: "statuses", label: "Lead Status", icon: Tag, permission: "statuses_management" },
+  { key: "roles", label: "Role Management", icon: ShieldCheck, permission: "role_management" },
+  { key: "role-permissions", label: "Role Permissions", icon: Link2, permission: "role_permissions_management" },
+  { key: "languages", label: "Languages", icon: Globe, permission: "languages_management" },
+  { key: "departments", label: "Departments", icon: Building2, permission: "departments_management" }, */
+];
+
+const CRM_SUBMENUS = [
+  { key: "dashboard", label: "Dashboard", icon: DashboardIcon, path: "/crm?tab=dashboard", permission: "crm_dashboard" },
+  { key: "leads", label: "Leads", icon: ListFilter, path: "/crm?tab=leads", permission: "crm_leads" },
+  { key: "report", label: "Reports", icon: FolderOpen, path: "/crm/report", permission: "crm_reports" },
+];
+
+const HRMS_SUBMENUS = [
+  { key: "dashboard", label: "Dashboard", icon: DashboardIcon, permission: "hrms_dashboard" },
+  { key: "attendance", label: "Attendance", icon: Clock, permission: "hrms_attendance" },
+  { key: "leaves", label: "Leave Management", icon: Calendar, permission: "hrms_leaves" },
+  { key: "salary", label: "Salary", icon: DollarSign, permission: "hrms_salary" },
+  { key: "config", label: "Employee Config", icon: Settings, permission: "hrms_config" },
+  { key: "calendar", label: "Organization Calendar", icon: Calendar, permission: "hrms_config" },
+];
+
+const NAV_ITEMS = [
+  { path: "/dashboard", label: "Dashboard", icon: DashboardIcon },
+  { path: "/user", label: "User", icon: UsersIcon },
+  { path: "/subscription-plans", label: "Subscription Plans", icon: CreditCard },
+  { path: "/referrals", label: "Referrals", icon: CoursesIcon },
+  { path: "/brokers", label: "Brokers", icon: Building2 },
+  { path: "/history", label: "History", icon: CourseCategoriesIcon },
+  // { path: "/crm", label: "CRM", icon: UtilityIcon },
+  // { path: "/hrms", label: "HRMS", icon: Briefcase },
+  // { path: "/expenses", label: "Expenses", icon: Receipt },
+  { path: "/newsletter", label: "Newsletter", icon: Mail },
+  { path: "/settings", label: "Settings", icon: Settings },
+];
+
+const ROUTE_PERMISSIONS = {};
+SYSTEM_PERMISSIONS.forEach((parent) => {
+  if (parent.path) {
+    ROUTE_PERMISSIONS[parent.path.toLowerCase().trim()] = parent.name.toLowerCase().trim();
+  }
+});
+
+export default function Sidebar() {
+  return (
+    <Suspense fallback={<div className={styles.sidebar} />}>
+      <SidebarInner />
+    </Suspense>
+  );
+}
+
+function SidebarInner() {
+  const [user, setUser] = useState({});
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const [showLogoutModal, setShowLogoutModal] = useState(false);
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const modalRef = useRef(null);
+  const dropdownRef = useRef(null);
+
+  const authState = useSelector((state) => state.auth);
+  const reduxPermissions = authState?.permissions;
+
+
+
+  // Read permissions synchronously from localStorage as fallback so we never
+  // flash the wrong nav on first render / page refresh
+  const permissions = reduxPermissions ?? (() => {
+    if (typeof window === "undefined") return null;
+    try { return JSON.parse(localStorage.getItem("permissions") || "null"); } catch { return null; }
+  })();
+
+  // Don't render nav until we know the user's permissions
+  const permissionsReady = permissions !== null;
+
+  const reduxUser = authState?.user;
+  const userRole = (reduxUser?.roles?.name || authState?.allRoles?.[reduxUser?.role_id] || "").toLowerCase().trim();
+  const hasNoRestrictions = userRole === "admin";
+  const isHrmsManager = permissionsReady && (
+    hasNoRestrictions ||
+    permissions.includes("manage_attendance") ||
+    permissions.includes("manage_leaves") ||
+    permissions.includes("manage_salary")
+  );
+
+  const visibleNavItems = permissionsReady
+    ? NAV_ITEMS.filter(({ path }) => {
+        if (hasNoRestrictions) return true;
+        const requiredPerm = ROUTE_PERMISSIONS[path.toLowerCase().trim()];
+        if (!requiredPerm) return true; // public path
+        return permissions.includes(requiredPerm);
+      })
+    : []; // render nothing until permissions are known
+
+  const activeTab = searchParams.get("tab") || (pathname.startsWith("/settings") ? "credits" : pathname.startsWith("/hrms") ? "dashboard" : "");
+  const isSettingsActive = pathname.startsWith("/settings");
+  const isHrmsActive = pathname.startsWith("/hrms");
+  const isCrmActive = pathname.startsWith("/crm");
+
+  // active key for CRM: tab param or "report" if on /crm/report
+  const crmActiveKey = pathname.startsWith("/crm/report") ? "report" : (searchParams.get("tab") || "dashboard");
+
+  // Lock body scroll when modal open
+  useEffect(() => {
+    document.body.style.overflow = showLogoutModal ? "hidden" : "";
+    return () => { document.body.style.overflow = ""; };
+  }, [showLogoutModal]);
+
+  // Close modal on outside click
+  useEffect(() => {
+    const handler = (e) => {
+      if (modalRef.current && !modalRef.current.contains(e.target)) {
+        setShowLogoutModal(false);
+      }
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, []);
+
+  // Close dropdown on outside click
+  useEffect(() => {
+    const handler = (e) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
+        setIsDropdownOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, []);
+
+  // Load user from localStorage
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      const stored = localStorage.getItem("user");
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        setUser({
+          name: parsed.first_name && parsed.last_name
+            ? `${parsed.first_name} ${parsed.last_name}`
+            : parsed.name || parsed.email || "User",
+          role: parsed.role?.name || parsed.role || "",
+        });
+      }
+    } catch { }
+  }, []);
+
+  const isActive = (path) =>
+    path === "/" ? pathname === path : pathname.startsWith(path);
+
+  const handleSignOut = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    window.location.href = "/";
+  };
+
+  return (
+    <>
+      <aside className={styles.sidebar}>
+        {/* Logo */}
+        <div className={styles.asideLogo} onClick={() => window.location.reload()}>
+          <div className={styles.logo}>
+            <img src={Logo} alt="Logo" />
+          </div>
+        </div>
+
+        {/* Nav */}
+        <div className={styles.aside}>
+          <div className={styles.asideBody}>
+            {!permissionsReady ? null : visibleNavItems.map(({ path, label, icon: Icon }) => (
+              <div key={path}>
+                <div
+                  className={classNames(styles.menu, { [styles.active]: isActive(path) })}
+                  onClick={() => router.push(path === "/settings" ? `/settings?tab=credits` : path === "/hrms" ? `/hrms?tab=dashboard` : path === "/crm" ? `/crm?tab=dashboard` : path)}
+                >
+                  <div className={styles.iconWrap}>
+                    <Icon />
+                  </div>
+                  <span>{label}</span>
+                </div>
+
+                {/* CRM submenus */}
+                {path === "/crm" && isCrmActive && (
+                  <div className={styles.subMenu}>
+                    {CRM_SUBMENUS.filter((sub) => {
+                      if (hasNoRestrictions) return true;
+                      if (!sub.permission) return true;
+                      return permissions && permissions.includes(sub.permission);
+                    }).map((sub) => {
+                      const SubIcon = sub.icon;
+                      return (
+                        <div
+                          key={sub.key}
+                          className={classNames(styles.subMenuItem, {
+                            [styles.subMenuItemActive]: crmActiveKey === sub.key,
+                          })}
+                          onClick={() => router.push(sub.path)}
+                        >
+                          <div className={styles.iconWrap}><SubIcon size={18} /></div>
+                          <span>{sub.label}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {/* Settings submenus */}
+                {path === "/settings" && isSettingsActive && (
+                  <div className={styles.subMenu}>
+                    {SETTINGS_SUBMENUS.filter((sub) => {
+                      if (hasNoRestrictions) return true;
+                      if (!sub.permission) return true;
+                      return permissions && permissions.includes(sub.permission);
+                    }).map((sub) => {
+                      const SubIcon = sub.icon;
+                      return (
+                        <div
+                          key={sub.key}
+                          className={classNames(styles.subMenuItem, {
+                            [styles.subMenuItemActive]: activeTab === sub.key,
+                          })}
+                          onClick={() => router.push(`/settings?tab=${sub.key}`)}
+                        >
+                          <div className={styles.iconWrap}>
+                            <SubIcon size={18} />
+                          </div>
+                          <span>{sub.label}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {/* HRMS submenus */}
+                {path === "/hrms" && isHrmsActive && (
+                  <div className={styles.subMenu}>
+                    {HRMS_SUBMENUS.filter((sub) => {
+                      if (hasNoRestrictions) return true;
+                      if (!sub.permission) return true;
+                      return permissions && permissions.includes(sub.permission);
+                    }).map((sub) => {
+                      const SubIcon = sub.icon;
+                      const label = (sub.key === "attendance" || sub.key === "leaves") && !isHrmsManager
+                        ? `My ${sub.label}`
+                        : sub.label;
+                      return (
+                        <div
+                          key={sub.key}
+                          className={classNames(styles.subMenuItem, {
+                            [styles.subMenuItemActive]: activeTab === sub.key,
+                          })}
+                          onClick={() => router.push(`/hrms?tab=${sub.key}`)}
+                        >
+                          <div className={styles.iconWrap}>
+                            <SubIcon size={18} />
+                          </div>
+                          <span>{label}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+
+          {/* Footer — profile */}
+          <div className={styles.asideFooter} ref={dropdownRef}>
+            {isDropdownOpen && (
+              <div className={styles.profileDropdown}>
+                <div
+                  className={styles.dropdownItem}
+                  onClick={(e) => { e.stopPropagation(); setIsDropdownOpen(false); setShowLogoutModal(true); }}
+                >
+                  <LogoutIcon className={styles.dropdownIcon} />
+                  <span>Logout</span>
+                </div>
+              </div>
+            )}
+            <div
+              className={styles.profileBox}
+              onClick={() => setIsDropdownOpen((v) => !v)}
+            >
+              <div className={styles.profile}>
+                <UserIcon />
+              </div>
+              <div className={styles.textgrid}>
+                <div className={styles.userInfo}>
+                  <span className={styles.userName}>{user.name || "Admin"}</span>
+                  {user.role && <span className={styles.userRole}>{user.role}</span>}
+                </div>
+                <UpIcon className={classNames({ [styles.rotate]: isDropdownOpen })} />
+              </div>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      {/* Logout Modal */}
+      {showLogoutModal && (
+        <div className={styles.modalOverlay}>
+          <div className={styles.modalContent} ref={modalRef}>
+            <h3>Log out?</h3>
+            <p>Are you sure you want to log out?</p>
+            <div className={styles.modalActions}>
+              <button className={styles.cancelButton} onClick={() => setShowLogoutModal(false)}>
+                Cancel
+              </button>
+              <button className={styles.logoutButton} onClick={handleSignOut}>
+                Log out
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}

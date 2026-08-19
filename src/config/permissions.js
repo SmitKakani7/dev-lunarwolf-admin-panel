@@ -1,0 +1,187 @@
+export const SYSTEM_PERMISSIONS = [
+  {
+    name: "dashboard",
+    label: "Dashboard Module",
+    description: "Access to the main Dashboard page and views",
+    path: "/dashboard",
+    children: [
+      { name: "view_admin_dashboard", label: "Admin Dashboard View", description: "Ability to view the main admin system dashboard" },
+      { name: "view_sales_dashboard", label: "Sales Dashboard View", description: "Ability to view the main sales team dashboard" },
+      { name: "view_employee_dashboard", label: "Employee HRMS Dashboard View", description: "Ability to view individual employee HRMS dashboard" }
+    ]
+  },
+  {
+    name: "user",
+    label: "User Management Module",
+    description: "Access to User list page and view users",
+    path: "/user",
+    children: [
+      { name: "create_user", label: "Create User", description: "Ability to add new users/employees" },
+      { name: "edit_user", label: "Edit User", description: "Ability to edit existing user profiles" },
+      { name: "delete_user", label: "Delete User", description: "Ability to delete/deactivate users" },
+      { name: "add_credits", label: "Add Credits", description: "Ability to allocate/distribute credits to users" },
+    ]
+  },
+  {
+    name: "crm",
+    label: "CRM Module",
+    description: "Access to CRM dashboards and leads list",
+    path: "/crm",
+    children: [
+      { name: "crm_dashboard", label: "CRM Dashboard Tab", description: "Ability to view the CRM dashboard tab" },
+      { name: "crm_leads", label: "CRM Leads Tab", description: "Ability to view and filter the CRM leads list" },
+      { name: "crm_reports", label: "CRM Reports Tab", description: "Ability to access the CRM Reports page" },
+      { name: "create_lead", label: "Create Lead", description: "Ability to create new leads" },
+      { name: "edit_lead", label: "Edit Lead", description: "Ability to edit existing leads" },
+      { name: "delete_lead", label: "Delete Lead", description: "Ability to delete crm leads" },
+      { name: "assign_lead", label: "Assign Lead Agent", description: "Ability to reassign lead agent" },
+      { name: "view_all_leads", label: "View All Leads", description: "Access to view all CRM leads instead of only assigned ones" }
+    ]
+  },
+  {
+    name: "hrms",
+    label: "HRMS Module",
+    description: "Access to employee attendance, leaves, and salary",
+    path: "/hrms",
+    children: [
+      { name: "hrms_dashboard", label: "HRMS Dashboard Tab", description: "Access to HRMS analytics dashboard" },
+      { name: "hrms_attendance", label: "Attendance Tab", description: "Ability to view and clock attendance" },
+      { name: "hrms_leaves", label: "Leave Requests Tab", description: "Ability to view and request leaves" },
+      { name: "hrms_salary", label: "Salary Details Tab", description: "Ability to view salary records" },
+      { name: "hrms_config", label: "Employee Config Tab", description: "Ability to configure employee hours/salaries" },
+      { name: "manage_attendance", label: "Manage Employee Attendance", description: "Ability to view other employees' attendance" },
+      { name: "manage_leaves", label: "Manage Employee Leaves", description: "Ability to approve or reject leave requests" },
+      { name: "manage_salary", label: "Manage Employee Salaries", description: "Ability to calculate and adjust employee salaries" }
+    ]
+  },
+  {
+    name: "expenses",
+    label: "Expenses Module",
+    description: "Access to employee and company expenses",
+    path: "/expenses"
+  },
+  {
+    name: "newsletter",
+    label: "Newsletter Module",
+    description: "Access to manage newsletter subscribers",
+    path: "/newsletter"
+  },
+  {
+    name: "history",
+    label: "History Log Module",
+    description: "Access to activity logs and history data",
+    path: "/history"
+  },
+  {
+    name: "referrals",
+    label: "Referrals Module",
+    description: "Access to viewing and searching user referrals",
+    path: "/referrals"
+  },
+  {
+    name: "brokers",
+    label: "Brokers Module",
+    description: "Access to view and manage partner brokers",
+    path: "/brokers"
+  },
+  {
+    name: "setting",
+    label: "Settings Module",
+    description: "Access to core Settings (credits, lookups, projects)",
+    path: "/settings",
+    children: [
+      { name: "credits_management", label: "Credits Management", description: "Access to credits configuration" },
+      { name: "projects_management", label: "Projects Configuration", description: "Access to projects lookup settings" },
+      { name: "sources_management", label: "Lead Sources Configuration", description: "Access to lead sources lookup settings" },
+      { name: "statuses_management", label: "Lead Statuses Configuration", description: "Access to lead statuses lookup settings" },
+      { name: "role_management", label: "Role Management", description: "Access to creating and editing roles" },
+      { name: "permissions_management", label: "System Permissions", description: "Access to system permissions tab" },
+      { name: "role_permissions_management", label: "Assign Role Permissions", description: "Access to assigning permissions to roles" },
+      { name: "languages_management", label: "Languages Configuration", description: "Access to crm languages lookup settings" },
+      { name: "departments_management", label: "Departments Configuration", description: "Access to crm departments lookup settings" }
+    ]
+  }
+];
+
+// Helper to get a flat list of all permission names and descriptions configured in code
+export function getFlatSystemPermissions() {
+  const flat = [];
+  SYSTEM_PERMISSIONS.forEach(parent => {
+    flat.push({ name: parent.name, description: parent.description });
+    if (parent.children) {
+      parent.children.forEach(child => {
+        flat.push({ name: child.name, description: child.description });
+      });
+    }
+  });
+  return flat;
+}
+
+// Dynamically categorize permission name into module structures
+export function getPermissionModule(name) {
+  const n = name.toLowerCase().trim();
+  
+  // Brokers Module
+  if (n === "brokers" || n.startsWith("brokers_") || n.includes("broker")) {
+    return { name: "brokers", label: "Brokers Module", description: "Access to view and manage partner brokers" };
+  }
+
+  // Referrals Module
+  if (n === "referrals" || n.startsWith("referrals_") || n.includes("referral")) {
+    return { name: "referrals", label: "Referrals Module", description: "Access to viewing and searching user referrals" };
+  }
+
+  // CRM Module
+  if (n === "crm" || n.startsWith("crm_") || n.includes("lead")) {
+    return { name: "crm", label: "CRM Module", description: "Access to CRM dashboards and leads list" };
+  }
+  
+  // HRMS Module
+  if (n === "hrms" || n.startsWith("hrms_") || n.includes("attendance") || n.includes("leaves") || n.includes("salary")) {
+    return { name: "hrms", label: "HRMS Module", description: "Access to employee attendance, leaves, and salary" };
+  }
+
+  // Dashboard Module
+  if (n === "dashboard" || n.startsWith("dashboard_") || n.includes("dashboard")) {
+    return { name: "dashboard", label: "Dashboard Module", description: "Access to the main Dashboard page and views" };
+  }
+  
+  // Expenses & Reimbursements Module
+  if (
+    n === "expenses" ||
+    n.startsWith("expenses_") ||
+    n.includes("expense") ||
+    n.includes("reimburse") ||
+    n.includes("reimb")
+  ) {
+    return { name: "expenses", label: "Expenses & Reimbursements Module", description: "Access to company expenses and employee reimbursement requests" };
+  }
+  
+  // Newsletter Module
+  if (n === "newsletter" || n.startsWith("newsletter_") || n.includes("newsletter") || n.includes("subscriber")) {
+    return { name: "newsletter", label: "Newsletter Module", description: "Access to manage newsletter subscribers" };
+  }
+  // User Management Module
+  if (n === "user" || n.includes("user") || n === "add_credits") {
+    return { name: "user", label: "User Management Module", description: "Access to User list page and view users" };
+  }
+  // History Log Module
+  if (n === "history" || n.includes("history") || n.includes("log")) {
+    return { name: "history", label: "History Log Module", description: "Access to activity logs and history data" };
+  }
+  // Settings Module
+  if (n === "setting" || n === "settings" || n.startsWith("setting_") || n.startsWith("settings_") || n.includes("management") || n.includes("config") || n.includes("role") || n.includes("permission")) {
+    return { name: "setting", label: "Settings Module", description: "Access to core Settings (credits, lookups, projects)" };
+  }
+  
+  // Fallback for custom / platform-specific permissions
+  return { name: "other", label: "Other Permissions", description: "Custom and platform-specific permissions" };
+}
+
+// Convert a database permission name into a beautiful Title Case label (First capital letter, others lowercase)
+export function getPermissionLabel(name) {
+  if (!name) return "";
+  const clean = name.replace(/[_-]+/g, " ").trim();
+  return clean.charAt(0).toUpperCase() + clean.slice(1).toLowerCase();
+}
+

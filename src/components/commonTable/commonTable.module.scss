@@ -1,0 +1,52 @@
+.tableWrapper {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--border-light);
+  background: var(--bg-light-grey);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+
+  thead tr {
+    background: linear-gradient(135deg, #131826 0%, #171f33 100%);
+    border-bottom: 1.5px solid var(--border-light);
+  }
+
+  thead th {
+    padding: 18px 16px;
+    text-align: left;
+    font-weight: 600;
+    font-size: 13.5px;
+    letter-spacing: 0.05em;
+    color: #93C5FD;
+    white-space: nowrap;
+  }
+
+  tbody tr {
+    border-bottom: 1px solid var(--border-light);
+    transition: background 0.15s ease;
+
+    &:last-child {
+      border-bottom: none;
+    }
+
+    &:hover {
+      background: rgba(59, 130, 246, 0.08);
+    }
+  }
+
+  tbody td {
+    padding: 14px;
+    color: var(--text-main);
+    font-size: 14px;
+    vertical-align: middle;
+  }
+}
+
+.skeletonTd {
+  padding: 0 !important;
+}
+

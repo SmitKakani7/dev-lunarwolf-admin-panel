@@ -1,0 +1,733 @@
+"use client";
+import React, { useEffect, useState, useCallback } from "react";
+import styles from "./users.module.scss";
+import { useUsers } from "@/hooks/useUsers";
+import CommonTable from "@/components/commonTable";
+import PagePagination from "@/components/pagePagination";
+import DeleteModal from "@/components/deleteModal";
+import Dropdown from "@/components/dropdown";
+import CommonSearch from "@/components/commonSearch";
+import UserDetailModal from "./components/UserDetailModal";
+import AddCreditModal from "./components/AddCreditModal";
+import UpdateStatusModal from "./components/UpdateStatusModal";
+import AssignRoleModal from "./components/AssignRoleModal";
+import EmailVerifyModal from "./components/EmailVerifyModal";
+import { useHeaderContent } from "@/hooks/useHeaderContent";
+import { fetchAllRoles } from "@/api/supabaseRoles";
+import PhoneCallLink from "@/components/PhoneCallLink";
+import StatusBadge from "./components/StatusBadge";
+import { useRouter, useSearchParams } from "next/navigation";
+import { fetchUsersFromSupabase, fetchCreditsByUserIds } from "@/api/supabaseUsers";
+import { groupDataByMonth } from "@/utils/exportHelpers";
+import * as XLSX from "xlsx";
+import { toast } from "sonner";
+
+const DeleteIcon = "/assets/icons/Delete.svg";
+const EyeIcon = "/assets/icons/Eye.svg";
+const EditIcon = "/assets/icons/Edit.svg";
+const PlusIcon = "/assets/icons/plus.svg";
+const RoleIcon = "/assets/icons/Edit.svg";
+const ActiveUserIcon = "/assets/icons/activeUser.svg";
+const InactiveUserIcon = "/assets/icons/InactiveUser.svg";
+const TimeIcon = "/assets/icons/time.svg";
+const EmailIcon = "/assets/icons/email.svg";
+
+const TABLE_COLS = [
+  "Sr No.", 
+  "Name", 
+  "Email", 
+  "Phone", 
+  "Status", 
+  "Remaining Credits", 
+  "Total Credits", 
+  "Used Credits", 
+  "Current Stage",
+  "UTM Source",
+  "UTM Medium",
+  "UTM Campaign",
+  "Joined", 
+  "Actions"
+];
+
+export default function UsersPage() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const urlFilter = searchParams ? (searchParams.get("filter") || searchParams.get("credit_utilization") || "") : "";
+
+  const {
+    users, pagination, loading,
+    getUsers, getUserById, deleteUser,
+    selectedUser, detailLoading, clearSelectedUser,
+    userCredits, creditsLoading, addCredits,
+    toggleUserActive, toggleUserEmailVerified, updateApproval,
+    userCreditMap, assignRole,
+  } = useUsers();
+
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const [creditUtilization, setCreditUtilization] = useState(urlFilter);
+  const [loginBonus, setLoginBonus] = useState("");
+  const [numField, setNumField] = useState("");
+  const [numOperator, setNumOperator] = useState("gt");
+  const [numValue, setNumValue] = useState("");
+  const [utmSource, setUtmSource] = useState("");
+  const [utmMedium, setUtmMedium] = useState("");
+  const [utmCampaign, setUtmCampaign] = useState("");
+
+  useEffect(() => {
+    if (urlFilter) {
+      setCreditUtilization(urlFilter);
+    }
+  }, [urlFilter]);
+
+  const [allRoles, setAllRoles] = useState([]);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleteLoading, setDeleteLoading] = useState(false);
+  const [detailOpen, setDetailOpen] = useState(false);
+  const [creditTarget, setCreditTarget] = useState(null);
+  const [statusTarget, setStatusTarget] = useState(null);
+  const [statusLoading, setStatusLoading] = useState(false);
+  const [roleTarget, setRoleTarget] = useState(null);
+  const [roleLoading, setRoleLoading] = useState(false);
+  const [emailVerifyTarget, setEmailVerifyTarget] = useState(null);
+  const [emailVerifyLoading, setEmailVerifyLoading] = useState(false);
+
+  const handleExportExcel = async () => {
+    const toastId = toast.loading("Preparing Excel export...");
+    try {
+      const res = await fetchUsersFromSupabase({
+        page: 1,
+        limit: 10000,
+        search: search || undefined,
+        credit_utilization: creditUtilization || undefined,
+        login_bonus: loginBonus || undefined,
+        numeric_field: numField || undefined,
+        numeric_operator: numOperator || undefined,
+        numeric_value: numValue !== "" ? numValue : undefined,
+        utm_source: utmSource || undefined,
+        utm_medium: utmMedium || undefined,
+        utm_campaign: utmCampaign || undefined,
+      });
+
+      const allMatchedUsers = res.data || [];
+      if (allMatchedUsers.length === 0) {
+        toast.error("No users found to export.", { id: toastId });
+        return;
+      }
+
+      const ids = allMatchedUsers.map((u) => u.id);
+      const creditRows = await fetchCreditsByUserIds(ids);
+      const creditsMap = {};
+      creditRows.forEach((row) => {
+        creditsMap[row.user_id] = {
+          available: row.available_credits ?? 0,
+          total: row.total_credits ?? 0,
+        };
+      });
+
+      const groupedMonths = groupDataByMonth(allMatchedUsers, (u) => u.created_at);
+      const sheetData = [];
+      let overallSrNo = 1;
+
+      groupedMonths.forEach((group) => {
+        // Add Section Header Row for Month Group
+        sheetData.push({
+          "Sr No.": `--- Month: ${group.name} (${group.items.length} ${group.items.length === 1 ? "User" : "Users"}) ---`,
+          "Month": group.name,
+          "Name": "",
+          "Email": "",
+          "Phone Number": "",
+          "Status": "",
+          "Remaining Credits": "",
+          "Total Credits": "",
+          "Used Credits": "",
+          "Current Stage": "",
+          "UTM Source": "",
+          "UTM Medium": "",
+          "UTM Campaign": "",
+          "Joined Date": "",
+        });
+
+        group.items.forEach((u) => {
+          const credits = creditsMap[u.id] || { available: 0, total: 0 };
+          const isUser = u.roles?.name?.toLowerCase().trim() === "user";
+          sheetData.push({
+            "Sr No.": overallSrNo++,
+            "Month": group.name,
+            "Name": `${u.first_name || ""} ${u.last_name || ""}`.trim() || "—",
+            "Email": u.email || "—",
+            "Phone Number": u.phone_number || "—",
+            "Status": u.is_active ? "Active" : "Inactive",
+            "Remaining Credits": isUser ? credits.available : "—",
+            "Total Credits": isUser ? credits.total : "—",
+            "Used Credits": isUser ? (credits.total - credits.available) : "—",
+            "Current Stage": u.current_stage || "—",
+            "UTM Source": u.utm_source || "—",
+            "UTM Medium": u.utm_medium || "—",
+            "UTM Campaign": u.utm_campaign || "—",
+            "Joined Date": u.created_at ? new Date(u.created_at).toLocaleDateString("en-GB") : "—",
+          });
+        });
+      });
+
+      const worksheet = XLSX.utils.json_to_sheet(sheetData);
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, worksheet, "Users");
+
+      const maxLens = {};
+      sheetData.forEach((row) => {
+        Object.entries(row).forEach(([col, val]) => {
+          const len = String(val).length;
+          maxLens[col] = Math.max(maxLens[col] || col.length, len);
+        });
+      });
+      worksheet["!cols"] = Object.keys(maxLens).map((col) => ({ wch: maxLens[col] + 3 }));
+
+      XLSX.writeFile(workbook, "users-export.xlsx");
+      toast.success("Excel exported successfully!", { id: toastId });
+    } catch (err) {
+      console.error("Excel export error:", err);
+      toast.error("Failed to export Excel.", { id: toastId });
+    }
+  };
+
+  const handleExportPDF = async () => {
+    const toastId = toast.loading("Preparing PDF export...");
+    try {
+      const res = await fetchUsersFromSupabase({
+        page: 1,
+        limit: 10000,
+        search: search || undefined,
+        credit_utilization: creditUtilization || undefined,
+        login_bonus: loginBonus || undefined,
+        numeric_field: numField || undefined,
+        numeric_operator: numOperator || undefined,
+        numeric_value: numValue !== "" ? numValue : undefined,
+        utm_source: utmSource || undefined,
+        utm_medium: utmMedium || undefined,
+        utm_campaign: utmCampaign || undefined,
+      });
+
+      const matched = res.data || [];
+      if (matched.length === 0) {
+        toast.error("No users found to export.", { id: toastId });
+        return;
+      }
+
+      const ids = matched.map((u) => u.id);
+      const creditRows = await fetchCreditsByUserIds(ids);
+      const creditsMap = {};
+      creditRows.forEach((row) => {
+        creditsMap[row.user_id] = {
+          available: row.available_credits ?? 0,
+          total: row.total_credits ?? 0,
+        };
+      });
+
+      const groupedMonths = groupDataByMonth(matched, (u) => u.created_at);
+
+      const { jsPDF } = await import("jspdf");
+      const autoTable = (await import("jspdf-autotable")).default;
+
+      const doc = new jsPDF({ orientation: "landscape" });
+
+      // Title
+      doc.setFontSize(18);
+      doc.setTextColor(30, 58, 138); // #1e3a8a
+      doc.text("User Directory Report (Month-Wise)", 14, 20);
+
+      doc.setFontSize(10);
+      doc.setTextColor(100, 116, 139); // #64748b
+      doc.text(`Generated on ${new Date().toLocaleDateString("en-GB")}`, 14, 26);
+
+      const tableHeaders = [
+        ["Sr No.", "Month", "Name", "Email", "Phone", "Status", "Remaining Credits", "Total Credits", "Used Credits", "Current Stage", "UTM Source", "UTM Medium", "UTM Campaign", "Joined Date"]
+      ];
+
+      const tableRows = [];
+      let overallSrNo = 1;
+
+      groupedMonths.forEach((group) => {
+        // Section Header Row
+        tableRows.push([
+          {
+            content: `Month: ${group.name} (${group.items.length} ${group.items.length === 1 ? "User" : "Users"})`,
+            colSpan: 14,
+            styles: {
+              fillColor: [30, 58, 138],
+              textColor: 255,
+              fontStyle: "bold",
+              fontSize: 10,
+              halign: "left"
+            }
+          }
+        ]);
+
+        group.items.forEach((u) => {
+          const credits = creditsMap[u.id] || { available: 0, total: 0 };
+          const isUser = u.roles?.name?.toLowerCase().trim() === "user";
+          tableRows.push([
+            overallSrNo++,
+            group.name,
+            `${u.first_name || ""} ${u.last_name || ""}`.trim() || "—",
+            u.email || "—",
+            u.phone_number || "—",
+            u.is_active ? "Active" : "Inactive",
+            isUser ? credits.available : "—",
+            isUser ? credits.total : "—",
+            isUser ? (credits.total - credits.available) : "—",
+            u.current_stage || "—",
+            u.utm_source || "—",
+            u.utm_medium || "—",
+            u.utm_campaign || "—",
+            u.created_at ? new Date(u.created_at).toLocaleDateString("en-GB") : "—"
+          ]);
+        });
+      });
+
+      autoTable(doc, {
+        head: tableHeaders,
+        body: tableRows,
+        startY: 32,
+        theme: "striped",
+        headStyles: { fillColor: [30, 58, 138], textColor: 255 },
+        styles: { fontSize: 8, cellPadding: 2, overflow: "linebreak" },
+        columnStyles: {
+          0: { cellWidth: 12 },
+          1: { cellWidth: 24 },
+          5: { fontStyle: "bold" }
+        }
+      });
+
+      doc.save("users-directory-report.pdf");
+      toast.success("PDF exported successfully!", { id: toastId });
+    } catch (err) {
+      console.error("PDF export error:", err);
+      toast.error("Failed to export PDF.", { id: toastId });
+    }
+  };
+
+  useHeaderContent(
+    () => (
+      <CommonSearch
+        placeholder="Search by name, email or phone..."
+        value={search}
+        onChange={(e) => setSearch(e.target.value.trimStart())}
+      />
+    ),
+    [search]
+  );
+
+  // load roles for filter dropdown once
+  useEffect(() => {
+    fetchAllRoles().then(setAllRoles).catch(() => { });
+  }, []);
+
+  const loadUsers = useCallback(() => {
+    getUsers({
+      page,
+      limit: 10,
+      search: search || undefined,
+      credit_utilization: creditUtilization || undefined,
+      login_bonus: loginBonus || undefined,
+      numeric_field: numField || undefined,
+      numeric_operator: numOperator || undefined,
+      numeric_value: numValue !== "" ? numValue : undefined,
+      utm_source: utmSource || undefined,
+      utm_medium: utmMedium || undefined,
+      utm_campaign: utmCampaign || undefined,
+      sort_by: "created_at",
+      sort_order: "desc"
+    });
+  }, [page, search, creditUtilization, loginBonus, numField, numOperator, numValue, utmSource, utmMedium, utmCampaign, getUsers]);
+
+  // Reset to page 1 when any filter changes (except page itself)
+  useEffect(() => {
+    setPage(1);
+  }, [search, creditUtilization, loginBonus, numField, numOperator, numValue, utmSource, utmMedium, utmCampaign]);
+
+  // Debounced loadUsers whenever page or filter values change
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      loadUsers();
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [loadUsers]);
+
+  const handleView = async (id) => {
+    await getUserById(id);
+    setDetailOpen(true);
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (!deleteTarget) return;
+    setDeleteLoading(true);
+    const ok = await deleteUser(deleteTarget.id);
+    setDeleteLoading(false);
+    setDeleteTarget(null);
+    if (ok) {
+      if (users.length === 1 && page > 1) {
+        setPage((p) => Math.max(1, p - 1));
+      } else {
+        loadUsers();
+      }
+    }
+  };
+
+  const handleStatusSubmit = async (newStatus) => {
+    if (!statusTarget) return;
+    setStatusLoading(true);
+    await updateApproval(statusTarget.id, newStatus);
+    setStatusLoading(false);
+    setStatusTarget(null);
+  };
+
+  const handleAction = (key, user) => {
+    if (key === "view") handleView(user.id);
+    if (key === "update_status") setStatusTarget(user);
+    if (key === "history") router.push(`/history?userId=${user.id}`);
+    if (key === "add_credits") setCreditTarget(user);
+    if (key === "assign_role") setRoleTarget(user);
+    if (key === "active_on") toggleUserActive(user.id, false);
+    if (key === "active_off") toggleUserActive(user.id, true);
+    if (key === "verify_email_on" || key === "verify_email_off") setEmailVerifyTarget(user);
+    if (key === "delete") setDeleteTarget(user);
+  };
+
+  const buildActions = (user) => [
+    { key: "view", label: "View", icon: EyeIcon },
+    { key: "update_status", label: "Update Status", icon: EditIcon },
+    // { key: "assign_role", label: "Assign Role", icon: RoleIcon },
+    user.roles?.name?.toLowerCase().trim() === "user" && { key: "history", label: "History", icon: TimeIcon },
+    user.roles?.name?.toLowerCase().trim() === "user" && { key: "add_credits", label: "Add Credits", icon: PlusIcon },
+    {
+      key: user.is_active ? "active_off" : "active_on",
+      label: user.is_active ? "Inactive" : "Active",
+      icon: user.is_active ? InactiveUserIcon : ActiveUserIcon,
+    },
+    {
+      key: user.is_email_verified ? "verify_email_off" : "verify_email_on",
+      label: user.is_email_verified ? "Unverify Email" : "Verify Email",
+      icon: EmailIcon,
+    },
+    { key: "delete", label: "Delete", icon: DeleteIcon, variant: "danger" },
+  ].filter(Boolean);
+
+  return (
+    <div className={styles.usersPage}>
+
+      <div className={styles.filtersBar}>
+        {/* Credit Utilization / Dashboard Metric Select */}
+        <label className={styles.filterLabel}>
+          Credit Utilization / Metric
+          <select
+            className={styles.filterSelect}
+            value={creditUtilization}
+            onChange={(e) => setCreditUtilization(e.target.value)}
+          >
+            <option value="">All Users / Metrics</option>
+            <option value="direct">Direct Registrations</option>
+            <option value="referral">Referral Registrations</option>
+            <option value="utilized">Utilized Credited Users</option>
+            <option value="zero_credit">Zero Credit Users</option>
+            <option value="exhausted">Exhausted Credit Users</option>
+            <option value="newera_popup">Newera Popup Credit Users</option>
+            <option value="has_available">Has Available Credit (Credit &gt; 0)</option>
+            <option value="out_of_credit">Out of Credit (Credit = 0)</option>
+            <option value="fully_utilized">Credit Fully Utilized</option>
+            <option value="partially_utilized">Partially Utilized Credit</option>
+            <option value="unused">Unused Credit (Used = 0)</option>
+          </select>
+        </label>
+
+        {/* Login Bonus Select */}
+        <label className={styles.filterLabel}>
+          Login Bonus Status
+          <select
+            className={styles.filterSelect}
+            value={loginBonus}
+            onChange={(e) => setLoginBonus(e.target.value)}
+          >
+            <option value="">All Users</option>
+            <option value="not_started">Login Bonus Not Started</option>
+            <option value="in_progress">Login Bonus In Progress</option>
+            <option value="fully_used">Login Bonus Fully Used</option>
+          </select>
+        </label>
+
+        {/* Numeric Comparison - Field Select */}
+        <label className={styles.filterLabel}>
+          Numeric Filter
+          <select
+            className={styles.filterSelect}
+            value={numField}
+            onChange={(e) => {
+              setNumField(e.target.value);
+              if (!e.target.value) {
+                setNumOperator("gt");
+                setNumValue("");
+              }
+            }}
+          >
+            <option value="">All Numeric</option>
+            <option value="remaining">Remaining Credit</option>
+            <option value="used">Used Credit</option>
+            <option value="total">Total Credit</option>
+          </select>
+        </label>
+
+        {/* Numeric Operator Select (Visible only if Field is selected) */}
+        {numField && (
+          <label className={styles.filterLabel}>
+            Operator
+            <select
+              className={styles.filterSelect}
+              style={{ minWidth: "80px" }}
+              value={numOperator}
+              onChange={(e) => setNumOperator(e.target.value)}
+            >
+              <option value="gt">Greater Than</option>
+              <option value="gte">Greater Than or Equal</option>
+              <option value="lt">Less Than</option>
+              <option value="lte">Less Than or Equal</option>
+              <option value="eq">Equal To</option>
+            </select>
+          </label>
+        )}
+
+        {/* Numeric Value Input (Visible only if Field is selected) */}
+        {numField && (
+          <label className={styles.filterLabel}>
+            Value
+            <input
+              type="number"
+              className={styles.filterInput}
+              placeholder="e.g. 100"
+              value={numValue}
+              onChange={(e) => setNumValue(e.target.value)}
+            />
+          </label>
+        )}
+
+        {/* UTM Source */}
+        <label className={styles.filterLabel}>
+          UTM Source
+          <input
+            type="text"
+            className={styles.filterInput}
+            style={{ minWidth: "120px", maxWidth: "150px" }}
+            placeholder="e.g. google"
+            value={utmSource}
+            onChange={(e) => setUtmSource(e.target.value)}
+          />
+        </label>
+
+        {/* UTM Medium */}
+        <label className={styles.filterLabel}>
+          UTM Medium
+          <input
+            type="text"
+            className={styles.filterInput}
+            style={{ minWidth: "120px", maxWidth: "150px" }}
+            placeholder="e.g. cpc"
+            value={utmMedium}
+            onChange={(e) => setUtmMedium(e.target.value)}
+          />
+        </label>
+
+        {/* UTM Campaign */}
+        <label className={styles.filterLabel}>
+          UTM Campaign
+          <input
+            type="text"
+            className={styles.filterInput}
+            style={{ minWidth: "120px", maxWidth: "150px" }}
+            placeholder="e.g. promo"
+            value={utmCampaign}
+            onChange={(e) => setUtmCampaign(e.target.value)}
+          />
+        </label>
+
+        {/* Clear Filters Button */}
+        {(creditUtilization || loginBonus || numField || numValue !== "" || utmSource || utmMedium || utmCampaign) && (
+          <button
+            type="button"
+            className={styles.clearBtn}
+            onClick={() => {
+              setCreditUtilization("");
+              setLoginBonus("");
+              setNumField("");
+              setNumOperator("gt");
+              setNumValue("");
+              setUtmSource("");
+              setUtmMedium("");
+              setUtmCampaign("");
+            }}
+          >
+            Clear Filters
+          </button>
+        )}
+
+        {/* Export Action Buttons */}
+        <button
+          type="button"
+          className={styles.clearBtn}
+          style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: "6px", backgroundColor: "#f0fdf4", color: "#16a34a", borderColor: "#bbf7d0" }}
+          onClick={handleExportExcel}
+        >
+          Export Excel
+        </button>
+        <button
+          type="button"
+          className={styles.clearBtn}
+          style={{ display: "flex", alignItems: "center", gap: "6px", backgroundColor: "#f0f9ff", color: "#0369a1", borderColor: "#bae6fd" }}
+          onClick={handleExportPDF}
+        >
+          Export PDF
+        </button>
+      </div>
+
+      <div className={styles.tableArea}>
+        <CommonTable
+          columns={TABLE_COLS}
+          loading={loading}
+          emptyMessage="No users found"
+          emptyDescription="Try adjusting your search."
+          rows={users.map((user, idx) => {
+            const credits = userCreditMap?.[user.id];
+            const isUser = user.roles?.name?.toLowerCase().trim() === "user";
+            return [
+              (page - 1) * 10 + idx + 1,
+              <div className={styles.nameCell} key={user.id}>
+                <div className={styles.avatar}>
+                  {(user.first_name?.[0] || "U").toUpperCase()}
+                </div>
+                <span>{user.first_name} {user.last_name}</span>
+              </div>,
+              <div key={`e-${user.id}`}>
+                <span>{user.email || "—"}</span>
+              </div>,
+              <PhoneCallLink key={`p-${user.id}`} phoneNumber={user.phone_number} />,
+             
+              <StatusBadge key={`s-${user.id}`} active={user.is_active} />,
+              
+              // Remaining Credits
+              <span key={`c-${user.id}`} className={styles.creditCell}>
+                {isUser && credits != null ? credits.available : "—"}
+              </span>,
+
+              // Total Credits
+              <span key={`ct-${user.id}`} className={styles.creditCell} style={{ background: "#f0fdf4", color: "#16a34a" }}>
+                {isUser && credits != null ? credits.total : "—"}
+              </span>,
+
+              // Used Credits
+              <span key={`cu-${user.id}`} className={styles.creditCell} style={{ background: "#fef2f2", color: "#dc2626" }}>
+                {isUser && credits != null ? (credits.total - credits.available) : "—"}
+              </span>,
+
+              user.current_stage || "—",
+              user.utm_source || "—",
+              user.utm_medium || "—",
+              user.utm_campaign || "—",
+
+              user.created_at ? new Date(user.created_at).toLocaleDateString("en-GB") : "—",
+              <Dropdown
+                key={`d-${user.id}`}
+                actions={buildActions(user)}
+                onSelect={(key) => handleAction(key, user)}
+              />,
+            ];
+          })}
+        />
+      </div>
+
+      <div className={styles.paginationWrapper}>
+        {!loading && pagination.total > 10 && (
+          <PagePagination
+            currentPage={page}
+            totalPages={pagination.total_pages || Math.ceil(pagination.total / 10)}
+            itemsPerPage={10}
+            totalItems={pagination.total}
+            onPageChange={setPage}
+          />
+        )}
+      </div>
+
+      {detailOpen && (
+        <UserDetailModal
+          user={selectedUser}
+          userCredits={userCredits}
+          creditsLoading={creditsLoading}
+          onClose={() => { setDetailOpen(false); clearSelectedUser(); }}
+          loading={detailLoading}
+        />
+      )}
+
+      {statusTarget && (
+        <UpdateStatusModal
+          user={statusTarget}
+          onClose={() => setStatusTarget(null)}
+          onSubmit={handleStatusSubmit}
+          isLoading={statusLoading}
+        />
+      )}
+
+      {deleteTarget && (
+        <DeleteModal
+          title="Delete User"
+          description={
+            <p>Are you sure you want to delete <strong>{deleteTarget.first_name} {deleteTarget.last_name}</strong>? This action cannot be undone.</p>
+          }
+          onClose={() => setDeleteTarget(null)}
+          onDelete={handleDeleteConfirm}
+          isLoading={deleteLoading}
+        />
+      )}
+
+      {creditTarget && (
+        <AddCreditModal
+          user={creditTarget}
+          onClose={() => setCreditTarget(null)}
+          onSubmit={async (amount, description) => {
+            const ok = await addCredits(creditTarget.id, amount, description);
+            if (ok) setCreditTarget(null);
+            return ok;
+          }}
+          isLoading={creditsLoading}
+        />
+      )}
+
+      {emailVerifyTarget && (
+        <EmailVerifyModal
+          user={emailVerifyTarget}
+          isLoading={emailVerifyLoading}
+          onClose={() => setEmailVerifyTarget(null)}
+          onConfirm={async () => {
+            setEmailVerifyLoading(true);
+            await toggleUserEmailVerified(emailVerifyTarget.id, !!emailVerifyTarget.is_email_verified);
+            setEmailVerifyLoading(false);
+            setEmailVerifyTarget(null);
+          }}
+        />
+      )}
+
+      {roleTarget && (
+        <AssignRoleModal
+          user={roleTarget}
+          onClose={() => setRoleTarget(null)}
+          onSubmit={async (roleId) => {
+            setRoleLoading(true);
+            const ok = await assignRole(roleTarget.id, roleId);
+            setRoleLoading(false);
+            if (ok) {
+              setRoleTarget(null);
+              loadUsers();
+            }
+          }}
+          isLoading={roleLoading}
+        />
+      )}
+    </div>
+  );
+}

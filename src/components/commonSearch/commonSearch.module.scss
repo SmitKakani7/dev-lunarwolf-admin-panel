@@ -1,0 +1,69 @@
+@use '../../scss/main.scss' as *;
+@use '../../scss/breakpoints/breakpoints.scss' as *;
+@use '../../scss/font/font.scss' as *;
+
+.commonSearch {
+    max-width: 564px;
+    width: 100%;
+    position: relative;
+
+    &.widthfull {
+        max-width: 100%;
+    }
+
+    &.lightbg {
+        input {
+            border: 1px solid #262d42;
+            background: #131722;
+        }
+    }
+
+    input {
+        width: 100%;
+        border-radius: 293.919px;
+        border: 1px solid #262d42;
+        background: #131722;
+        padding-left: 20px;
+        padding-right: 60px;
+        height: 43px;
+        color: #f8fafc;
+        font-size: 14px;
+        font-style: normal;
+        font-weight: 400;
+        line-height: normal;
+        outline: none;
+        transition: border-color 0.2s, box-shadow 0.2s;
+
+        &:focus {
+            border: 1px solid var(--primary);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+        }
+    }
+
+    .icon {
+        width: 34px;
+        height: 34px;
+        border-radius: 293.919px;
+        cursor: pointer;
+        background: transparent;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: absolute;
+        top: 50%;
+        right: 5px;
+        transform: translateY(-50%);
+
+        svg path {
+            stroke: var(--primary);
+        }
+    }
+
+    ::placeholder {
+        color: #64748b;
+        font-size: 14px;
+        font-style: normal;
+        font-weight: 400;
+        line-height: normal;
+    }
+}

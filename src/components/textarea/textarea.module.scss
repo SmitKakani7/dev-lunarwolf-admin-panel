@@ -4,7 +4,7 @@
 
 .textarea {
     label {
-        color: #f8fafc;
+        color: #FFFFFF;
         font-size: 15px;
         font-style: normal;
         font-weight: 600;
@@ -15,10 +15,10 @@
     }
 
     textarea {
-        background: #131722;
+        background: #141414;
         width: 100%;
-        color: #f8fafc;
-        border: 1px solid #262d42;
+        color: #FFFFFF;
+        border: 1px solid #262626;
         border-radius: 12px;
         font-size: 14px;
         font-weight: 400;
@@ -32,8 +32,8 @@
         padding: 16px;
 
         &:focus {
-            border-color: var(--primary);
-            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+            border-color: #E5B80B;
+            box-shadow: 0 0 0 3px rgba(229, 184, 11, 0.2);
         }
     }
 
@@ -46,11 +46,10 @@
     }
 
     ::placeholder {
-        color: #64748b;
+        color: #71717A;
         font-size: 14px;
         font-weight: 400;
         line-height: normal;
         @include font-medium;
     }
 }
-

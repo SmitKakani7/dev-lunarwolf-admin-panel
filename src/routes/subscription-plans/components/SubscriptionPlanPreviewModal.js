@@ -78,15 +78,15 @@ export default function SubscriptionPlanPreviewModal({ plan, onClose }) {
           {/* Rendered Live Web App Plan Card View */}
           <div
             style={{
-              background: plan.is_featured || plan.is_best_value
-                ? "linear-gradient(145deg, #ffffff 0%, #f0f7ff 100%)"
-                : "#ffffff",
+              background: "#141414",
               border: plan.is_featured || plan.is_best_value
-                ? "2px solid #3b82f6"
-                : "1px solid #e2e8f0",
+                ? "1.5px solid #E5B80B"
+                : "1px solid #262626",
               borderRadius: 16,
               padding: 24,
-              boxShadow: "0 10px 25px -5px rgba(59, 130, 246, 0.1)",
+              boxShadow: plan.is_featured || plan.is_best_value
+                ? "0 10px 30px rgba(229, 184, 11, 0.25), 0 0 15px rgba(229, 184, 11, 0.15)"
+                : "0 10px 25px rgba(0, 0, 0, 0.8)",
               position: "relative",
               display: "flex",
               flexDirection: "column",
@@ -106,27 +106,27 @@ export default function SubscriptionPlanPreviewModal({ plan, onClose }) {
               ) : (
                 <span />
               )}
-              <span style={{ fontSize: 11, fontWeight: 600, color: plan.is_active ? "#16a34a" : "#94a3b8" }}>
+              <span style={{ fontSize: 11, fontWeight: 700, color: plan.is_active ? "#34d399" : "#A1A1AA" }}>
                 ● {plan.is_active ? "Active Tier" : "Inactive"}
               </span>
             </div>
 
             {/* Plan Name & Price */}
             <div>
-              <h3 style={{ margin: "0 0 6px", fontSize: 22, fontWeight: 800, color: "#0f172a" }}>
+              <h3 style={{ margin: "0 0 6px", fontSize: 22, fontWeight: 800, color: "#FFFFFF" }}>
                 {langContent.name}
               </h3>
               {langContent.description && (
-                <p style={{ margin: "0 0 14px", fontSize: 13, color: "#64748b", lineHeight: 1.5 }}>
+                <p style={{ margin: "0 0 14px", fontSize: 13, color: "#A1A1AA", lineHeight: 1.5 }}>
                   {langContent.description}
                 </p>
               )}
               <div style={{ display: "flex", alignItems: "baseline", gap: 6 }}>
-                <span style={{ fontSize: 32, fontWeight: 800, color: "#0f172a" }}>
+                <span style={{ fontSize: 32, fontWeight: 900, color: "#E5B80B", textShadow: "0 0 15px rgba(229, 184, 11, 0.3)" }}>
                   {plan.currency || "$"}{plan.price}
                 </span>
                 {langContent.validity && (
-                  <span style={{ fontSize: 13, color: "#64748b", fontWeight: 500 }}>
+                  <span style={{ fontSize: 13, color: "#A1A1AA", fontWeight: 500 }}>
                     / {langContent.validity}
                   </span>
                 )}
@@ -140,30 +140,30 @@ export default function SubscriptionPlanPreviewModal({ plan, onClose }) {
                 alignItems: "center",
                 gap: 8,
                 padding: "8px 14px",
-                background: "rgba(59, 130, 246, 0.08)",
-                border: "1px solid rgba(59, 130, 246, 0.2)",
+                background: "rgba(229, 184, 11, 0.14)",
+                border: "1px solid rgba(229, 184, 11, 0.3)",
                 borderRadius: 10,
-                color: "#2563eb",
+                color: "#E5B80B",
                 fontWeight: 700,
                 fontSize: 14,
                 width: "fit-content",
               }}
             >
-              <Zap size={16} fill="#2563eb" /> {plan.credits} Usage Credits
+              <Zap size={16} fill="#E5B80B" color="#E5B80B" /> {plan.credits} Usage Credits
             </div>
 
-            <hr style={{ border: "none", borderTop: "1px solid #e2e8f0", margin: "4px 0" }} />
+            <hr style={{ border: "none", borderTop: "1px solid #262626", margin: "4px 0" }} />
 
             {/* Feature Bullets */}
             {langContent.features.length > 0 && (
               <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                <h4 style={{ margin: 0, fontSize: 12, fontWeight: 700, textTransform: "uppercase", color: "#94a3b8", letterSpacing: "0.05em" }}>
+                <h4 style={{ margin: 0, fontSize: 12, fontWeight: 700, textTransform: "uppercase", color: "#A1A1AA", letterSpacing: "0.05em" }}>
                   {previewLangTab === "ar" ? "الميزات المضمنة" : previewLangTab === "ph" ? "KASAMANG TAMPOK" : "INCLUDED FEATURES"}
                 </h4>
                 <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 8 }}>
                   {langContent.features.map((feat, idx) => (
-                    <li key={idx} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, color: "#334155" }}>
-                      <div style={{ width: 18, height: 18, borderRadius: "50%", background: "#dcfce7", display: "flex", alignItems: "center", justifyContent: "center", color: "#16a34a", flexShrink: 0 }}>
+                    <li key={idx} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, color: "#D4D4D8" }}>
+                      <div style={{ width: 18, height: 18, borderRadius: "50%", background: "rgba(16, 185, 129, 0.18)", display: "flex", alignItems: "center", justifyContent: "center", color: "#34d399", flexShrink: 0 }}>
                         <Check size={12} strokeWidth={3} />
                       </div>
                       <span>{feat}</span>
@@ -180,10 +180,14 @@ export default function SubscriptionPlanPreviewModal({ plan, onClose }) {
               style={{
                 width: "100%",
                 justifyContent: "center",
-                height: 42,
+                height: 44,
                 fontSize: 14,
                 marginTop: 4,
-                background: plan.is_best_value ? "#2563eb" : "#0f172a",
+                background: "linear-gradient(135deg, #F3C74D 0%, #E5B80B 50%, #C8960C 100%)",
+                color: "#000000",
+                fontWeight: 800,
+                border: "1px solid #F3C74D",
+                boxShadow: "0 4px 14px rgba(229, 184, 11, 0.4)",
               }}
             >
               {previewLangTab === "ar" ? "اختر الخطة" : previewLangTab === "ph" ? "Pumili ng Plan" : "Choose Plan"}
@@ -191,9 +195,9 @@ export default function SubscriptionPlanPreviewModal({ plan, onClose }) {
             </button>
 
             {/* Card Footer Metadata */}
-            <div style={{ fontSize: 11, color: "#94a3b8", display: "flex", justifyContent: "space-between", paddingTop: 4 }}>
+            <div style={{ fontSize: 11, color: "#A1A1AA", display: "flex", justifyContent: "space-between", paddingTop: 4 }}>
               <span>Order #{plan.display_order}</span>
-              <span>ID: <code style={{ background: "#f1f5f9", padding: "1px 4px", borderRadius: 4 }}>{plan.id}</code></span>
+              <span>ID: <code style={{ background: "#1c1c1c", color: "#E5B80B", padding: "1px 6px", borderRadius: 4, border: "1px solid #262626" }}>{plan.id}</code></span>
             </div>
           </div>
         </div>

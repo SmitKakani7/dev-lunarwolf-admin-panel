@@ -1,36 +1,42 @@
 :root {
-  /* ─── Primary Color Palette (Vibrant Electric Blue for Dark Theme) ─── */
-  --primary: #3B82F6;           /* Electric Blue */
-  --primary-dark: #2563EB;      /* Deep blue for active/hover */
-  --primary-border: #3B82F6;    /* Blue for borders */
-  --primary-light: rgba(59, 130, 246, 0.15); /* Translucent blue highlight */
-  --primary-hover: #60A5FA;     /* Light bright blue for hover */
+  /* ─── Primary Color Palette (ChronosX Warm Amber-Gold) ─── */
+  --primary: #E5B80B;           /* Warm Luxury Gold */
+  --primary-dark: #C8960C;      /* Deep burnished gold */
+  --primary-border: #E5B80B;    /* Gold border */
+  --primary-light: rgba(229, 184, 11, 0.14); /* Translucent amber gold */
+  --primary-hover: #F3C74D;     /* Bright gold hover */
+  --primary-btn-text: #000000;  /* Pure black on solid gold */
 
-  /* ─── Accent ─── */
-  --accent: #60A5FA;            /* Bright blue accent */
-  --accent-dark: #3B82F6;       
-  --accent-light: rgba(96, 165, 250, 0.15);
+  /* ─── Accent & Sheen Gradients ─── */
+  --accent: #F3C74D;            
+  --accent-dark: #C8960C;       
+  --accent-light: rgba(229, 184, 11, 0.15);
+  --accent-gradient: linear-gradient(135deg, #F3C74D 0%, #E5B80B 50%, #C8960C 100%);
+  --gold-glow: 0 4px 20px rgba(229, 184, 11, 0.35);
+  --shiny-specular: inset 0 1px 1px rgba(255, 255, 255, 0.6), inset 0 -1px 2px rgba(0, 0, 0, 0.3);
 
-  /* ─── Neutral / Background (Pure Deep Charcoal / Pitch Black) ─── */
-  --bg-white: #090a0f;          /* Core page dark background */
-  --bg-light-grey: #111422;     /* Card / module dark background */
-  --sidebar-active-bg: #1e293b; /* Active nav background */
+  /* ─── Neutral / Background (Obsidian Black) ─── */
+  --bg-white: #050505;          /* Core page background */
+  --bg-light-grey: #0c0c0c;     /* Card surface */
+  --sidebar-active-bg: #141414;
 
   /* ─── Text ─── */
-  --text-main: #F8FAFC;         /* Crisp off-white */
-  --text-muted: #94A3B8;        /* Medium slate grey for descriptions */
-  --text-secondary: #CBD5E1;
+  --text-main: #FFFFFF;         /* Crisp white */
+  --text-muted: #9CA3AF;        /* Neutral silver-grey */
+  --text-secondary: #D1D5DB;
+  --text-gold: #E5B80B;         /* Gold text */
 
   /* ─── Borders ─── */
-  --border-light: #1E293B;      /* Sleek dark border */
-  --border-subtle: #171d2b;
+  --border-light: #1f1f1f;      /* Neutral dark border */
+  --border-subtle: #161616;
+  --border-gold: rgba(229, 184, 11, 0.45);
 }
 
 body {
   margin: 0;
   padding: 0;
   font-family: var(--inter-tight);
-  background-color: var(--bg-white);
+  background-color: #000000;
   color: var(--text-main);
   color-scheme: dark;
 }
@@ -83,33 +89,37 @@ body.modal-open {
   height: 100%;
 }
 
-/* Ensure modal stays on top of all elements */
+/* Ensure modal backdrop is a soft transparent glassmorphic blur */
 .modalOverlay {
   position: fixed !important;
+  inset: 0 !important;
   z-index: 9999 !important;
-  background: rgba(0, 0, 0, 0.75) !important;
-  backdrop-filter: blur(8px) !important;
+  background: rgba(0, 0, 0, 0.55) !important;
+  backdrop-filter: blur(6px) !important;
+  -webkit-backdrop-filter: blur(6px) !important;
 }
 
 .modalContent {
   z-index: 10000 !important;
   position: relative;
-  background: #111625 !important;
-  border: 1px solid #262d42 !important;
-  color: #F8FAFC !important;
+  background: #0d0d0d !important;
+  border: 1px solid #222222 !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.85), 0 0 25px rgba(229, 184, 11, 0.12) !important;
 }
 
 .user-panel-layout {
   display: flex;
   height: 100dvh;
   overflow: hidden;
-  background-color: #090a0f;
+  background-color: #000000;
 }
 
 .sidebar-panel {
   width: 280px;
   flex-shrink: 0;
-  background-color: #0d0f18;
+  background-color: #050505;
+  border-right: 1px solid #1a1a1a;
 }
 
 .children-layout {
@@ -118,7 +128,7 @@ body.modal-open {
   flex-direction: column;
   height: 100dvh;
   overflow: hidden;
-  background-color: #090a0f;
+  background-color: #000000;
 }
 
 .page-content {
@@ -126,9 +136,9 @@ body.modal-open {
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  background-color: #090a0f;
+  background-color: #000000;
   scrollbar-width: thin;
-  scrollbar-color: #2a334a transparent;
+  scrollbar-color: #262626 transparent;
 }
 
 .page-content::-webkit-scrollbar {
@@ -136,7 +146,7 @@ body.modal-open {
 }
 
 .page-content::-webkit-scrollbar-thumb {
-  background: #2a334a;
+  background: #262626;
   border-radius: 4px;
 }
 
@@ -165,8 +175,8 @@ input[type="number"] {
   border-radius: 5px;
   width: 100%;
   padding: 5px;
-  background: #131722;
-  color: #f8fafc;
+  background: #141414;
+  color: #FFFFFF;
 }
 
 .stsearch-box input:focus {
@@ -175,7 +185,7 @@ input[type="number"] {
 }
 
 .stdropdown-tools svg path {
-  fill: #f8fafc;
+  fill: #FFFFFF;
 }
 
 .css-1f17qn4-indicatorSeparator,
@@ -186,10 +196,6 @@ input[type="number"] {
 [class*="-indicatorSeparator"] {
   width: 0 !important;
   display: none !important;
-}
-
-*, *::before, *::after {
-  border-radius: 0 !important;
 }
 
 

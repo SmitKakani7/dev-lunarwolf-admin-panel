@@ -187,10 +187,10 @@ export default function DashboardPage() {
   if (views.length === 0) {
     return (
       <div className={styles.dashboardPage} style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "60vh" }}>
-        <div style={{ textAlign: "center", padding: "40px 20px", background: "#111625", borderRadius: "12px", border: "1px solid #262d42", maxWidth: "440px", boxShadow: "0 4px 20px rgba(0, 0, 0, 0.4)" }}>
+        <div style={{ textAlign: "center", padding: "40px 20px", background: "#0a0a0a", borderRadius: "12px", border: "1px solid #222222", maxWidth: "440px", boxShadow: "0 4px 20px rgba(0, 0, 0, 0.8)" }}>
           <div style={{ color: "#ef4444", fontSize: "40px", marginBottom: "16px" }}>⚠️</div>
-          <h2 style={{ fontSize: "18px", fontWeight: "700", color: "#f8fafc", margin: "0 0 8px 0" }}>Access Denied</h2>
-          <p style={{ fontSize: "14px", color: "#94a3b8", margin: "0", lineHeight: "1.5" }}>
+          <h2 style={{ fontSize: "18px", fontWeight: "700", color: "#FFFFFF", margin: "0 0 8px 0" }}>Access Denied</h2>
+          <p style={{ fontSize: "14px", color: "#A1A1AA", margin: "0", lineHeight: "1.5" }}>
             You do not have permission to view any dashboard views. Please contact your system administrator to assign a dashboard to your role.
           </p>
         </div>
@@ -238,14 +238,14 @@ export default function DashboardPage() {
             onClick={() => window.location.reload()}
             style={{
               marginTop: 18,
-              background: "linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%)",
-              color: "#fff",
-              border: "none",
+              background: "linear-gradient(135deg, #F3C74D 0%, #E5B80B 50%, #C8960C 100%)",
+              color: "#000000",
+              fontWeight: 800,
+              border: "1px solid #F3C74D",
               padding: "10px 24px",
               borderRadius: "10px",
-              fontWeight: 600,
               cursor: "pointer",
-              boxShadow: "0 4px 12px rgba(37, 99, 235, 0.2)"
+              boxShadow: "0 4px 14px rgba(229, 184, 11, 0.4)"
             }}
           >
             Retry Connection
@@ -265,17 +265,17 @@ export default function DashboardPage() {
   const directCount = stats.directRegistrations || 0;
   const referralCount = stats.referralRegistrations || 0;
   const registrationSourceBreakdown = [
-    { name: "Direct", value: directCount, color: "#2563eb" },
-    { name: "Referral", value: referralCount, color: "#b4ccffff" },
+    { name: "Direct", value: directCount, color: "#E5B80B" },
+    { name: "Referral", value: referralCount, color: "#C8960C" },
   ].filter(item => item.value > 0);
   if (registrationSourceBreakdown.length === 0) {
-    registrationSourceBreakdown.push({ name: "No Data", value: 1, color: "#cbd5e1" });
+    registrationSourceBreakdown.push({ name: "No Data", value: 1, color: "#222222" });
   }
   const hasSourceData = directCount > 0 || referralCount > 0;
 
   // Premium colors
   const STATUS_COLORS = {
-    Approved: "#2563EB", // Emerald
+    Approved: "#10b981", // Emerald
     Pending: "#F59E0B",  // Amber
     Rejected: "#EF4444", // Coral Red
   };
@@ -566,9 +566,11 @@ export default function DashboardPage() {
                     outerRadius={75}
                     paddingAngle={3}
                     dataKey="value"
+                    stroke="#000000"
+                    strokeWidth={2.5}
                   >
                     {registrationSourceBreakdown.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.color} />
+                      <Cell key={`cell-${index}`} fill={entry.color} stroke="#000000" strokeWidth={2.5} />
                     ))}
                   </Pie>
                   <Tooltip content={<CustomPieTooltip />} />
@@ -609,21 +611,23 @@ export default function DashboardPage() {
                 <AreaChart data={registrationTrend} margin={{ top: 15, right: 10, left: -25, bottom: 0 }}>
                   <defs>
                     <linearGradient id="colorUsers" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="var(--primary)" stopOpacity={0.35} />
-                      <stop offset="95%" stopColor="var(--primary)" stopOpacity={0} />
+                      <stop offset="5%" stopColor="#E5B80B" stopOpacity={0.45} />
+                      <stop offset="95%" stopColor="#E5B80B" stopOpacity={0} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" vertical={false} />
-                  <XAxis dataKey="date" stroke="#64748b" fontSize={11} tickLine={false} axisLine={false} />
-                  <YAxis stroke="#64748b" fontSize={11} tickLine={false} axisLine={false} allowDecimals={false} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#1f1f1f" vertical={false} />
+                  <XAxis dataKey="date" stroke="#71717A" fontSize={11} tickLine={false} axisLine={false} />
+                  <YAxis stroke="#71717A" fontSize={11} tickLine={false} axisLine={false} allowDecimals={false} />
                   <Tooltip content={<CustomAreaTooltip />} />
                   <Area
                     type="monotone"
                     dataKey="New Users"
-                    stroke="var(--primary)"
+                    stroke="#E5B80B"
                     strokeWidth={2.5}
                     fillOpacity={1}
                     fill="url(#colorUsers)"
+                    dot={{ fill: "#FFFFFF", stroke: "#E5B80B", strokeWidth: 2, r: 4 }}
+                    activeDot={{ fill: "#FFFFFF", stroke: "#E5B80B", strokeWidth: 3, r: 6 }}
                   />
                 </AreaChart>
               </ResponsiveContainer>

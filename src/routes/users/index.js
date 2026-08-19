@@ -21,6 +21,7 @@ import { fetchUsersFromSupabase, fetchCreditsByUserIds } from "@/api/supabaseUse
 import { groupDataByMonth } from "@/utils/exportHelpers";
 import * as XLSX from "xlsx";
 import { toast } from "sonner";
+import { FileSpreadsheet, FileText } from "lucide-react";
 
 const DeleteIcon = "/assets/icons/Delete.svg";
 const EyeIcon = "/assets/icons/Eye.svg";
@@ -571,19 +572,19 @@ export default function UsersPage() {
         {/* Export Action Buttons */}
         <button
           type="button"
-          className={styles.clearBtn}
-          style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: "6px", backgroundColor: "#f0fdf4", color: "#16a34a", borderColor: "#bbf7d0" }}
+          className={styles.exportExcelBtn}
           onClick={handleExportExcel}
         >
-          Export Excel
+          <FileSpreadsheet size={15} />
+          <span>Export Excel</span>
         </button>
         <button
           type="button"
-          className={styles.clearBtn}
-          style={{ display: "flex", alignItems: "center", gap: "6px", backgroundColor: "#f0f9ff", color: "#0369a1", borderColor: "#bae6fd" }}
+          className={styles.exportPdfBtn}
           onClick={handleExportPDF}
         >
-          Export PDF
+          <FileText size={15} />
+          <span>Export PDF</span>
         </button>
       </div>
 
@@ -617,12 +618,12 @@ export default function UsersPage() {
               </span>,
 
               // Total Credits
-              <span key={`ct-${user.id}`} className={styles.creditCell} style={{ background: "#f0fdf4", color: "#16a34a" }}>
+              <span key={`ct-${user.id}`} className={`${styles.creditCell} ${styles.creditTotal}`}>
                 {isUser && credits != null ? credits.total : "—"}
               </span>,
 
               // Used Credits
-              <span key={`cu-${user.id}`} className={styles.creditCell} style={{ background: "#fef2f2", color: "#dc2626" }}>
+              <span key={`cu-${user.id}`} className={`${styles.creditCell} ${styles.creditUsed}`}>
                 {isUser && credits != null ? (credits.total - credits.available) : "—"}
               </span>,
 

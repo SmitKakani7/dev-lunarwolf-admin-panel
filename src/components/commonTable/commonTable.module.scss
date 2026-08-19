@@ -11,17 +11,18 @@
   font-size: 14px;
 
   thead tr {
-    background: linear-gradient(135deg, #131826 0%, #171f33 100%);
-    border-bottom: 1.5px solid var(--border-light);
+    background: #0d0d0d;
+    border-bottom: 1.5px solid #222222;
   }
 
   thead th {
-    padding: 18px 16px;
+    padding: 14px 16px;
     text-align: left;
-    font-weight: 600;
-    font-size: 13.5px;
+    font-weight: 700;
+    font-size: 12px;
     letter-spacing: 0.05em;
-    color: #93C5FD;
+    text-transform: uppercase;
+    color: #9CA3AF;
     white-space: nowrap;
   }
 
@@ -34,7 +35,7 @@
     }
 
     &:hover {
-      background: rgba(59, 130, 246, 0.08);
+      background: rgba(229, 184, 11, 0.06);
     }
   }
 
@@ -49,4 +50,3 @@
 .skeletonTd {
   padding: 0 !important;
 }
-

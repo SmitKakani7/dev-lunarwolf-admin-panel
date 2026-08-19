@@ -1,7 +1,7 @@
 .skeletonItem {
   border-radius: 24px;
-  background: #111625;
-  border: 1px solid #1e293b;
+  background: #0a0a0a;
+  border: 1px solid #1f1f1f;
   position: relative;
   display: flex;
   align-items: center;
@@ -38,7 +38,7 @@
   }
 
   .skeleton {
-    background: linear-gradient(90deg, #1e293b 25%, #2a354d 50%, #1e293b 75%);
+    background: linear-gradient(90deg, #141414 25%, #222222 50%, #141414 75%);
     background-size: 200% 100%;
     animation: loading 1.5s infinite;
     border-radius: 4px;
@@ -53,4 +53,3 @@
     background-position: -200% 0;
   }
 }
-

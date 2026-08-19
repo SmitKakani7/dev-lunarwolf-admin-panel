@@ -13,10 +13,11 @@ import UtilityIcon from "@/icons/utilityIcon";
 import CourseCategoriesIcon from "@/icons/courseCategoriesIcon";
 import LogoutIcon from "@/icons/logoutIcon";
 import { Settings, CreditCard, FolderOpen, Radio, Tag, ShieldCheck, Briefcase, Clock, Calendar, DollarSign, ListFilter, KeyRound, Link2, Receipt, Mail, Globe, Building2 } from "lucide-react";
-import { useSelector } from "react-redux";
+import { useSelector, useDispatch } from "react-redux";
+import { logoutUser } from "@/store/slices/authSlice";
 import { SYSTEM_PERMISSIONS } from "@/config/permissions";
 
-const Logo = "/assets/logo/logo.svg";
+const Logo = "/assets/logo/logo.png";
 
 const SETTINGS_SUBMENUS = [
   { key: "credits", label: "Credits Management", icon: CreditCard, permission: "credits_management" },
@@ -84,6 +85,7 @@ function SidebarInner() {
   const modalRef = useRef(null);
   const dropdownRef = useRef(null);
 
+  const dispatch = useDispatch();
   const authState = useSelector((state) => state.auth);
   const reduxPermissions = authState?.permissions;
 
@@ -175,8 +177,19 @@ function SidebarInner() {
     path === "/" ? pathname === path : pathname.startsWith(path);
 
   const handleSignOut = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
+    setShowLogoutModal(false);
+    setIsDropdownOpen(false);
+    if (typeof window !== "undefined") {
+      localStorage.removeItem("token");
+      localStorage.removeItem("refresh_token");
+      localStorage.removeItem("user");
+      localStorage.removeItem("permissions");
+      localStorage.removeItem("allRoles");
+      document.cookie.split(";").forEach((c) => {
+        document.cookie = c.replace(/^ +/, "").replace(/=.*/, "=;expires=" + new Date().toUTCString() + ";path=/");
+      });
+    }
+    dispatch(logoutUser());
     window.location.href = "/";
   };
 
@@ -200,9 +213,9 @@ function SidebarInner() {
                   onClick={() => router.push(path === "/settings" ? `/settings?tab=credits` : path === "/hrms" ? `/hrms?tab=dashboard` : path === "/crm" ? `/crm?tab=dashboard` : path)}
                 >
                   <div className={styles.iconWrap}>
-                    <Icon />
+                    <Icon size={18} />
                   </div>
-                  <span>{label}</span>
+                  <span className={styles.menuLabel}>{label}</span>
                 </div>
 
                 {/* CRM submenus */}

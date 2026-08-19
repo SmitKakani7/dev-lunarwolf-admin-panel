@@ -5,14 +5,14 @@ import styles from "./login.module.scss";
 import Input from "@/components/input";
 import { useAuth } from "@/hooks/useAuth";
 import Image from "next/image";
+import { ArrowRight } from "lucide-react";
 
-const LoginImage = "/assets/icons/auth.svg";
+const LoginImage = "/assets/logo/logo.png";
 const EmailIcon = "/assets/icons/email.svg";
 const LockIcon = "/assets/icons/lock.svg";
 const EyeOpenIcon = "/assets/icons/Eye.svg";
 const EyeCloseIcon = "/assets/icons/lockeye.svg";
 const grid = "/assets/icons/grid.svg";
-const RightIcon = "/assets/icons/loginArrow.svg";
 
 export default function Login() {
   const { login, loading } = useAuth();
@@ -122,7 +122,7 @@ export default function Login() {
         >
           <div className={styles.topColorBand}>
             <img src={grid} className={styles.gridImage} alt="" />
-            <Image src={LoginImage} width={180} height={100} alt="Logo" style={{ position: 'relative', zIndex: 1 }} />
+            <Image src={LoginImage} width={250} height={100} alt="Logo" style={{ position: 'relative', zIndex: 1 }} />
           </div>
           <div className={styles.contnet}>
             <h1>Administrator Login</h1>
@@ -188,8 +188,8 @@ export default function Login() {
           </div>
           <div className={styles.loginButton}>
             <button type="submit" disabled={loading}>
-                <img src={RightIcon} alt="RightIcon" />            
-              {loading ? "Logging in..." : "Log in"}
+              <span>{loading ? "Logging in..." : "Log in"}</span>
+              <ArrowRight size={18} color="#000000" strokeWidth={2.5} />
             </button>
           </div>
         </form>

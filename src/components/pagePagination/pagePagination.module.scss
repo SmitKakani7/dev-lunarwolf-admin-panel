@@ -20,7 +20,7 @@
   }
 
   p {
-    color: #94a3b8;
+    color: #A1A1AA;
     font-size: 14px;
     font-style: normal;
     font-weight: 500;
@@ -29,11 +29,11 @@
 
   svg {
     cursor: pointer;
-    color: #94a3b8;
+    color: #A1A1AA;
     transition: color 0.15s;
 
     &:hover {
-      color: #60a5fa;
+      color: #E5B80B;
     }
   }
 
@@ -44,7 +44,7 @@
   }
 
   span {
-    color: #f8fafc;
+    color: #FFFFFF;
     font-size: 14px;
     font-style: normal;
     font-weight: 600;
@@ -53,12 +53,12 @@
 
   .size {
     border-radius: 8px;
-    border: 1px solid #262d42;
-    background: #131722;
+    border: 1px solid #262626;
+    background: #141414;
     width: 38px;
     height: 38px;
     display: flex;
-    color: #f8fafc;
+    color: #FFFFFF;
     font-size: 14px;
     font-style: normal;
     font-weight: 700;
@@ -69,9 +69,9 @@
     transition: all 0.15s;
 
     &:hover {
-      border-color: var(--primary);
-      color: #60a5fa;
-      background: #181d2c;
+      border-color: #E5B80B;
+      color: #E5B80B;
+      background: rgba(229, 184, 11, 0.12);
     }
   }
-}
+}

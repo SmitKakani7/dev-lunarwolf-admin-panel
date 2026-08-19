@@ -729,9 +729,11 @@ function CrmPageInner() {
                               cornerRadius={5}
                               outerRadius={100}
                               dataKey="value"
+                              stroke="#000000"
+                              strokeWidth={2.5}
                             >
                               {statusData.map((entry, index) => (
-                                <Cell key={`cell-${index}`} fill={entry.color} />
+                                <Cell key={`cell-${index}`} fill={entry.color} stroke="#000000" strokeWidth={2.5} />
                               ))}
                             </Pie>
                             <Tooltip content={<CustomPieTooltip />} />
@@ -741,7 +743,7 @@ function CrmPageInner() {
                               iconSize={9}
                               iconType="circle"
                               formatter={(value) => (
-                                <span style={{ fontSize: 11, fontWeight: 600, color: "#475569" }}>{value}</span>
+                                <span style={{ fontSize: 11, fontWeight: 600, color: "#A1A1AA" }}>{value}</span>
                               )}
                             />
                           </PieChart>
@@ -760,16 +762,16 @@ function CrmPageInner() {
                       <Layers size={18} />
                       <div>
                         <h4>Product Interest Level</h4>
-                        <p>Breakdown of leads based on interest in Trader Master tools</p>
+                        <p>Breakdown of leads based on interest in ChronosX tools</p>
                       </div>
                     </div>
                     <div className={styles.chartCanvas} style={{ height: 260 }}>
                       {hasProjectData ? (
                         <ResponsiveContainer width="100%" height="100%">
                           <BarChart data={projectData} margin={{ top: 15, right: 10, left: -20, bottom: 5 }}>
-                            <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
-                            <XAxis dataKey="name" fontSize={11} stroke="#64748b" tickLine={false} axisLine={false} />
-                            <YAxis fontSize={11} stroke="#64748b" tickLine={false} axisLine={false} allowDecimals={false} />
+                            <CartesianGrid strokeDasharray="3 3" stroke="#222222" vertical={false} />
+                            <XAxis dataKey="name" fontSize={11} stroke="#A1A1AA" tickLine={false} axisLine={false} />
+                            <YAxis fontSize={11} stroke="#A1A1AA" tickLine={false} axisLine={false} allowDecimals={false} />
                             <Tooltip content={<CustomBarTooltip />} />
                             <Bar dataKey="value" fill="url(#projectGrad)" radius={[6, 6, 0, 0]} maxBarSize={80}>
                               {projectData.map((entry, idx) => (
@@ -778,8 +780,8 @@ function CrmPageInner() {
                             </Bar>
                             <defs>
                               <linearGradient id="projectGrad" x1="0" y1="0" x2="0" y2="1">
-                                <stop offset="0%" stopColor="var(--accent)" stopOpacity={0.9} />
-                                <stop offset="100%" stopColor="var(--primary)" stopOpacity={0.6} />
+                                <stop offset="0%" stopColor="#F3C74D" stopOpacity={0.9} />
+                                <stop offset="100%" stopColor="#E5B80B" stopOpacity={0.6} />
                               </linearGradient>
                             </defs>
                           </BarChart>

@@ -171,13 +171,13 @@ function ClockInPrompt({ onDismiss, onSuccess }) {
 }
 
 // Inline styles — Dark theme
-const overlay = { position: "fixed", inset: 0, background: "rgba(0,0,0,0.75)", backdropFilter: "blur(8px)", zIndex: 9999, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 };
-const modal = { background: "#111625", border: "1px solid #262d42", borderRadius: 16, width: "100%", maxWidth: 420, padding: 24, boxShadow: "0 20px 60px rgba(0,0,0,0.6)" };
+const overlay = { position: "fixed", inset: 0, background: "rgba(0,0,0,0.88)", backdropFilter: "blur(10px)", zIndex: 9999, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 };
+const modal = { background: "#0a0a0a", border: "1px solid #222222", borderRadius: 16, width: "100%", maxWidth: 420, padding: 24, boxShadow: "0 20px 60px rgba(0,0,0,0.95), 0 0 25px rgba(229, 184, 11,0.15)" };
 const modalHead = { display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 };
-const closeBtn = { width: 28, height: 28, border: "1px solid #262d42", background: "#131722", borderRadius: 6, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", color: "#94a3b8" };
-const textarea = { width: "100%", minHeight: 80, padding: "9px 12px", border: "1px solid #262d42", borderRadius: 8, fontSize: 13, color: "#f8fafc", background: "#131722", fontFamily: "inherit", resize: "vertical", outline: "none", boxSizing: "border-box" };
-const ghostBtn = { padding: "8px 14px", border: "1px solid #262d42", borderRadius: 8, background: "#1e293b", color: "#cbd5e1", fontWeight: 600, fontSize: 13, cursor: "pointer" };
-const primaryBtn = { padding: "8px 14px", border: "none", borderRadius: 8, background: "#2563eb", color: "#fff", fontWeight: 600, fontSize: 13, cursor: "pointer", display: "flex", alignItems: "center" };
+const closeBtn = { width: 28, height: 28, border: "1px solid #262626", background: "#141414", borderRadius: 6, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", color: "#A1A1AA" };
+const textarea = { width: "100%", minHeight: 80, padding: "9px 12px", border: "1px solid #262626", borderRadius: 8, fontSize: 13, color: "#FFFFFF", background: "#141414", fontFamily: "inherit", resize: "vertical", outline: "none", boxSizing: "border-box" };
+const ghostBtn = { padding: "8px 14px", border: "1px solid #2a2a2a", borderRadius: 8, background: "#1c1c1c", color: "#D4D4D8", fontWeight: 600, fontSize: 13, cursor: "pointer" };
+const primaryBtn = { padding: "8px 16px", border: "1px solid #F3C74D", borderRadius: 8, background: "linear-gradient(135deg, #F3C74D 0%, #E5B80B 50%, #C8960C 100%)", color: "#000000", fontWeight: 800, fontSize: 13, cursor: "pointer", display: "flex", alignItems: "center", boxShadow: "0 4px 14px rgba(229, 184, 11, 0.4)" };
 
 
 export default function AdminLayout({ children }) {

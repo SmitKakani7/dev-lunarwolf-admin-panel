@@ -62,7 +62,7 @@ export default function SubscriptionPlansTable({
               <div className={styles.planNameCell}>
                 <span className={styles.planEnName}>{plan.name}</span>
                 {plan.name_ar && <span className={styles.planArName}>{plan.name_ar}</span>}
-                {plan.name_ph && <span style={{ fontSize: "11px", color: "#2563eb" }}>{plan.name_ph}</span>}
+                {plan.name_ph && <span style={{ fontSize: "11px", color: "#E5B80B" }}>{plan.name_ph}</span>}
                 <span className={styles.planSlug}>ID: {plan.id}</span>
               </div>
             </td>

@@ -209,9 +209,11 @@ export default function SalesmanDashboard({ userId, children }) {
                                         outerRadius={75}
                                         paddingAngle={3}
                                         dataKey="value"
+                                        stroke="#000000"
+                                        strokeWidth={2.5}
                                     >
                                         {leadStatusBreakdown.map((entry, index) => (
-                                            <Cell key={`cell-${index}`} fill={entry.color} />
+                                            <Cell key={`cell-${index}`} fill={entry.color} stroke="#000000" strokeWidth={2.5} />
                                         ))}
                                     </Pie>
                                     <Tooltip content={<CustomPieTooltip />} />

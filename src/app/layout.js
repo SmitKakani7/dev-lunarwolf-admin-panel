@@ -4,8 +4,8 @@ import { Inter_Tight } from "next/font/google";
 import StoreProvider from "@/store/StoreProvider";
 
 export const metadata = {
-  title: "Trader Master Admin Panel",
-  description: "Admin panel for Trader Master courses and trading bots",
+  title: "ChronosX Admin Panel",
+  description: "Admin panel for ChronosX",
   icons: {
     icon: "/favicon.ico",
   },

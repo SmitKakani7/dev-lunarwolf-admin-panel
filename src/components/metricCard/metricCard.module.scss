@@ -1,8 +1,9 @@
 .metricCard {
-  background: #111625;
+  background: #0c0c0c;
   padding: 20px;
-  border: 1px solid #1e293b;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  border: 1px solid #1f1f1f;
+  border-radius: 14px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -16,9 +17,20 @@
     top: 0;
     left: 0;
     width: 100%;
-    height: 4px;
-    background: linear-gradient(90deg, var(--primary), var(--accent));
+    height: 3px;
+    background: linear-gradient(90deg, #F3C74D, #E5B80B, #C8960C);
     transition: background 0.25s;
+  }
+
+  &:hover {
+    transform: translateY(-4px);
+    border-color: rgba(229, 184, 11, 0.4);
+    box-shadow: 0 12px 24px -6px rgba(0, 0, 0, 0.6), 0 0 20px rgba(229, 184, 11, 0.15);
+
+    .arrowIcon {
+      opacity: 1;
+      transform: translate(0, 0);
+    }
   }
 }
 
@@ -32,14 +44,14 @@
 .cardTitle {
   font-size: 13.5px;
   font-weight: 700;
-  color: #94a3b8;
-  letter-spacing: 0.5px;
+  color: #9CA3AF;
+  letter-spacing: 0.3px;
 }
 
 .downloadBtn {
-  background: #131722;
-  color: #94a3b8;
-  border: 1px solid #262d42;
+  background: #141414;
+  color: #9CA3AF;
+  border: 1px solid #262626;
   border-radius: 8px;
   width: 32px;
   height: 32px;
@@ -51,11 +63,11 @@
   z-index: 5;
 
   &:hover {
-    background: #2563eb;
-    color: #ffffff;
-    border-color: #2563eb;
+    background: #181818;
+    color: #E5B80B;
+    border-color: #E5B80B;
     transform: translateY(-1px);
-    box-shadow: 0 2px 6px rgba(37, 99, 235, 0.4);
+    box-shadow: 0 2px 8px rgba(229, 184, 11, 0.3);
   }
 }
 
@@ -63,10 +75,10 @@
   position: absolute;
   top: 38px;
   right: 0;
-  background: #111625;
-  border: 1px solid #262d42;
+  background: #0d0d0d;
+  border: 1px solid #262626;
   border-radius: 8px;
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.8), 0 0 15px rgba(229, 184, 11, 0.1);
   padding: 4px;
   z-index: 50;
   min-width: 125px;
@@ -83,7 +95,7 @@
   padding: 8px 10px;
   font-size: 12px;
   font-weight: 600;
-  color: #f8fafc;
+  color: #FFFFFF;
   background: transparent;
   border: none;
   border-radius: 6px;
@@ -92,8 +104,8 @@
   white-space: nowrap;
 
   &:hover {
-    background: #1e293b;
-    color: #60a5fa;
+    background: #1c1c1c;
+    color: #E5B80B;
   }
 }
 
@@ -105,8 +117,9 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  background: #1e293b;
-  color: #60a5fa;
+  background: rgba(229, 184, 11, 0.12);
+  color: #E5B80B;
+  border: 1px solid rgba(229, 184, 11, 0.28);
 }
 
 .cardBody {
@@ -115,28 +128,33 @@
 }
 
 .cardValue {
-  font-size: 30px;
+  font-size: 28px;
   font-weight: 800;
-  color: #f8fafc;
+  color: #FFFFFF;
   line-height: 1.1;
   letter-spacing: -0.5px;
 }
 
 .cardSub {
   font-size: 11.5px;
-  color: #94a3b8;
+  color: #9CA3AF;
   margin-top: 6px;
   font-weight: 500;
 }
 
 .arrowIcon {
   position: absolute;
-  top: 18px;
+  bottom: 16px;
   right: 18px;
   opacity: 0;
-  transform: translate(-4px, 4px);
-  transition: all 0.2s ease-in-out;
-  color: var(--text-muted);
+  transform: translate(-3px, 3px);
+  transition: all 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+  color: #E5B80B;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
 }
 
 .cardGlow {
@@ -150,6 +168,6 @@
   opacity: 0;
   transition: opacity 0.3s;
 
-  .primary &, .total &    { background: var(--primary); }
+  .primary &, .total &    { background: #E5B80B; }
   .info &                 { background: #06b6d4; }
-}
+}

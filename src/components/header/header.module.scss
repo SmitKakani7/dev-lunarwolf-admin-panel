@@ -3,13 +3,13 @@
 @use '../../scss/font/font.scss' as *;
 
 .userheader {
-    border-bottom: 1px solid #1e2230;
+    border-bottom: 1px solid #181818;
     padding: 14px 24px;
     display: flex;
     height: 74px;
     justify-content: space-between;
     align-items: center;
-    background-color: #0d0f18;
+    background-color: #000000;
     position: sticky;
     top: 0;
     z-index: 99;
@@ -22,7 +22,7 @@
     .title {
         flex-shrink: 0;
         h2 {
-            color: #f8fafc;
+            color: #FFFFFF;
             font-size: 24px;
             font-style: normal;
             font-weight: 700;

@@ -35,9 +35,9 @@
 
     .content {
         .message {
-            color: #f8fafc;
+            color: #FFFFFF;
             font-size: 18px;
-            font-weight: 600;
+            font-weight: 700;
             margin: 0 0 8px;
 
             @media(max-width: 768px) {
@@ -46,7 +46,7 @@
         }
 
         .description {
-            color: #94a3b8;
+            color: #A1A1AA;
             font-size: 14px;
             margin: 0;
             line-height: 1.5;
@@ -96,18 +96,17 @@
     // Theme variations
     &.dark {
         .content .message {
-            color: #f8fafc;
+            color: #FFFFFF;
         }
 
         .content .description {
-            color: #94a3b8;
+            color: #A1A1AA;
         }
     }
 
     &.light {
-        background: #111625;
-        border: 1px solid #1e293b;
+        background: #0a0a0a;
+        border: 1px solid #1f1f1f;
         border-radius: 8px;
     }
 }
-

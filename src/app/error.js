@@ -21,32 +21,33 @@ export default function Error({ error, reset }) {
         style={{
           maxWidth: 440,
           width: "100%",
-          background: "#111625",
-          border: "1px solid #1e293b",
+          background: "#0a0a0a",
+          border: "1px solid #222222",
           borderRadius: 16,
           padding: 28,
           textAlign: "center",
-          boxShadow: "0 20px 60px rgba(0, 0, 0, 0.4)",
+          boxShadow: "0 20px 60px rgba(0, 0, 0, 0.95), 0 0 25px rgba(229, 184, 11, 0.15)",
         }}
       >
-        <h3 style={{ margin: "0 0 8px", fontSize: 18, fontWeight: 700, color: "#f8fafc" }}>
+        <h3 style={{ margin: "0 0 8px", fontSize: 18, fontWeight: 700, color: "#FFFFFF" }}>
           Unable to load this section
         </h3>
-        <p style={{ margin: "0 0 20px", fontSize: 13, color: "#94a3b8", lineHeight: 1.5 }}>
+        <p style={{ margin: "0 0 20px", fontSize: 13, color: "#A1A1AA", lineHeight: 1.5 }}>
           An error occurred while rendering this page component.
         </p>
         <div style={{ display: "flex", gap: 10, justifyContent: "center" }}>
           <button
             onClick={() => reset()}
             style={{
-              padding: "8px 16px",
-              background: "#2563eb",
-              color: "#fff",
-              border: "none",
+              padding: "9px 20px",
+              background: "linear-gradient(135deg, #F3C74D 0%, #E5B80B 50%, #C8960C 100%)",
+              color: "#000000",
+              border: "1px solid #F3C74D",
               borderRadius: 8,
               fontSize: 13,
-              fontWeight: 600,
+              fontWeight: 800,
               cursor: "pointer",
+              boxShadow: "0 4px 14px rgba(229, 184, 11, 0.4)",
             }}
           >
             Retry
@@ -54,10 +55,10 @@ export default function Error({ error, reset }) {
           <button
             onClick={() => window.location.reload()}
             style={{
-              padding: "8px 16px",
-              background: "#1e293b",
-              color: "#cbd5e1",
-              border: "1px solid #262d42",
+              padding: "9px 20px",
+              background: "#141414",
+              color: "#D4D4D8",
+              border: "1px solid #262626",
               borderRadius: 8,
               fontSize: 13,
               fontWeight: 600,

@@ -3,7 +3,7 @@
     flex-direction: column;
     gap: 20px;
     padding: 24px;
-    background: #090a0f;
+    background: #000000;
     min-height: 100%;
 }
 
@@ -11,7 +11,7 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    border-bottom: 1px solid #1e293b;
+    border-bottom: 1px solid #1f1f1f;
     padding-bottom: 16px;
     flex-wrap: wrap;
     gap: 12px;
@@ -20,13 +20,13 @@
 .pageTitle {
     font-size: 20px;
     font-weight: 700;
-    color: #f8fafc;
+    color: #FFFFFF;
     margin: 0;
 }
 
 .pageSubtitle {
     font-size: 13px;
-    color: #94a3b8;
+    color: #A1A1AA;
     margin: 4px 0 0;
 }
 
@@ -58,4 +58,3 @@
         opacity: 0.85;
     }
 }
-

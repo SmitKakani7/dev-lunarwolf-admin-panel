@@ -244,18 +244,18 @@ function DateConfigModal({ activeCellEdit, onClose, onApply, selectedOffDays }) 
                 </div>
                 <div className={styles.statusModalBody} style={{ padding: "20px", display: "flex", flexDirection: "column", gap: "16px" }}>
                     <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-                        <Calendar size={20} color="#0b56db" />
+                        <Calendar size={20} color="#E5B80B" />
                         <div>
-                            <div style={{ fontSize: "15px", fontWeight: 700, color: "#1e293b" }}>
+                            <div style={{ fontSize: "15px", fontWeight: 700, color: "#FFFFFF" }}>
                                 {fmtDate(activeCellEdit.dateStr)}
                             </div>
-                            <div style={{ fontSize: "12px", color: "#64748b" }}>
+                            <div style={{ fontSize: "12px", color: "#A1A1AA" }}>
                                 {activeCellEdit.weekday}
                             </div>
                         </div>
                     </div>
 
-                    <div style={{ fontSize: "14px", color: "#334155", lineHeight: "1.5" }}>
+                    <div style={{ fontSize: "14px", color: "#D4D4D8", lineHeight: "1.5" }}>
                         {isCurrentlyWorking ? (
                             <span>This day is currently scheduled as a <b>Working Day</b>. Would you like to mark it as a <b>Holiday/Off Day</b>?</span>
                         ) : (
@@ -1994,14 +1994,14 @@ function HrmsInner() {
                                                 </div>
                                             ) : (
                                                 officeLocations.map((loc) => (
-                                                    <div key={loc.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px", background: "#f8fafc", borderRadius: "8px", border: "1px solid #e2e8f0" }}>
+                                                    <div key={loc.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px", background: "#141414", borderRadius: "8px", border: "1px solid #1f1f1f" }}>
                                                         <div>
-                                                            <div style={{ fontWeight: 600, color: "#1e293b", fontSize: "14px" }}>{loc.name || "Unnamed Location"}</div>
-                                                            <div style={{ fontSize: "12px", color: "#64748b", marginTop: "2px" }}>
+                                                            <div style={{ fontWeight: 600, color: "#FFFFFF", fontSize: "14px" }}>{loc.name || "Unnamed Location"}</div>
+                                                            <div style={{ fontSize: "12px", color: "#A1A1AA", marginTop: "2px" }}>
                                                                 Radius: {loc.radius}m | Lat: {parseFloat(loc.latitude).toFixed(5)}, Lon: {parseFloat(loc.longitude).toFixed(5)}
                                                             </div>
                                                             {loc.map_url && (
-                                                                <a href={loc.map_url} target="_blank" rel="noopener noreferrer" style={{ fontSize: "11px", color: "#0b56db", textDecoration: "underline", display: "inline-block", marginTop: "4px" }}>
+                                                                <a href={loc.map_url} target="_blank" rel="noopener noreferrer" style={{ fontSize: "11px", color: "#E5B80B", textDecoration: "underline", display: "inline-block", marginTop: "4px" }}>
                                                                     View on Google Maps
                                                                 </a>
                                                             )}

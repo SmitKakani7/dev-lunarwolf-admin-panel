@@ -11,33 +11,35 @@ export default function NotFound() {
         minHeight: "70vh",
         padding: 24,
         textAlign: "center",
+        background: "#000000",
       }}
     >
       <div
         style={{
           maxWidth: 440,
-          background: "#111625",
-          border: "1px solid #1e293b",
+          background: "#0a0a0a",
+          border: "1px solid #222222",
           borderRadius: 16,
           padding: 36,
-          boxShadow: "0 20px 60px rgba(0, 0, 0, 0.4)",
+          boxShadow: "0 20px 60px rgba(0, 0, 0, 0.95), 0 0 25px rgba(229, 184, 11, 0.15)",
         }}
       >
         <h1
           style={{
             fontSize: 64,
             fontWeight: 900,
-            color: "#60a5fa",
+            color: "#E5B80B",
             margin: "0 0 12px",
             lineHeight: 1,
+            textShadow: "0 0 20px rgba(229, 184, 11, 0.4)",
           }}
         >
           404
         </h1>
-        <h2 style={{ fontSize: 18, fontWeight: 700, color: "#f8fafc", margin: "0 0 8px" }}>
+        <h2 style={{ fontSize: 18, fontWeight: 700, color: "#FFFFFF", margin: "0 0 8px" }}>
           Page Not Found
         </h2>
-        <p style={{ fontSize: 13, color: "#94a3b8", margin: "0 0 24px" }}>
+        <p style={{ fontSize: 13, color: "#A1A1AA", margin: "0 0 24px" }}>
           The page you are looking for does not exist or has been moved.
         </p>
         <Link
@@ -45,13 +47,15 @@ export default function NotFound() {
           style={{
             display: "inline-flex",
             alignItems: "center",
-            padding: "10px 20px",
-            background: "#2563eb",
-            color: "#fff",
+            padding: "10px 24px",
+            background: "linear-gradient(135deg, #F3C74D 0%, #E5B80B 50%, #C8960C 100%)",
+            color: "#000000",
+            border: "1px solid #F3C74D",
             borderRadius: 8,
             fontSize: 13,
-            fontWeight: 600,
+            fontWeight: 800,
             textDecoration: "none",
+            boxShadow: "0 4px 14px rgba(229, 184, 11, 0.4)",
           }}
         >
           Return to Dashboard

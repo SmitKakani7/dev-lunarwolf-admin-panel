@@ -5,7 +5,7 @@
   flex-direction: column;
   flex: 1;
   overflow: hidden;
-  background: #090a0f;
+  background: #000000;
   padding: 20px 24px 0;
 }
 
@@ -15,7 +15,7 @@
 
   h2 {
     font-size: 22px;
-    font-weight: 600;
+    font-weight: 700;
     color: var(--text-main);
     margin-bottom: 6px;
     letter-spacing: -0.02em;
@@ -57,9 +57,9 @@
 .clearBtn {
   height: 38px;
   padding: 0 16px;
-  border: 1px solid #262d42;
+  border: 1px solid #262626;
   border-radius: 8px;
-  background: #131722;
+  background: #141414;
   font-size: 13px;
   font-weight: 500;
   color: var(--text-muted);
@@ -70,8 +70,8 @@
   justify-content: center;
 
   &:hover {
-    border-color: var(--primary);
-    color: #60a5fa;
+    border-color: #E5B80B;
+    color: #E5B80B;
   }
 }
 
@@ -83,7 +83,7 @@
   margin-bottom: 16px;
 
   scrollbar-width: thin;
-  scrollbar-color: #2a334a transparent;
+  scrollbar-color: #262626 transparent;
 
   &::-webkit-scrollbar {
     width: 5px;
@@ -93,7 +93,7 @@
     background: transparent;
   }
   &::-webkit-scrollbar-thumb {
-    background: #2a334a;
+    background: #262626;
     border-radius: 4px;
   }
 }
@@ -102,8 +102,8 @@
 .paginationWrapper {
   flex-shrink: 0;
   padding: 14px 0;
-  background: #090a0f;
-  border-top: 1px solid #1e293b;
+  background: #000000;
+  border-top: 1px solid #1f1f1f;
   min-height: 56px;
 }
 
@@ -117,16 +117,17 @@
 .avatar {
   width: 36px;
   height: 36px;
-  background: rgba(59, 130, 246, 0.15);
-  color: #60a5fa;
+  background: linear-gradient(135deg, #F3C74D 0%, #E5B80B 50%, #C8960C 100%);
+  color: #000000;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-weight: 700;
+  font-weight: 800;
   font-size: 13px;
-  border: 1px solid rgba(59, 130, 246, 0.3);
+  border: 1px solid #F3C74D;
   border-radius: 50%;
   flex-shrink: 0;
+  box-shadow: 0 2px 8px rgba(229, 184, 11, 0.4);
 }
 
 .userInfo {
@@ -150,10 +151,10 @@
 .codeBadge {
   display: inline-block;
   padding: 4px 10px;
-  background: #131722;
-  border: 1px solid #262d42;
+  background: #141414;
+  border: 1px solid rgba(229, 184, 11, 0.3);
   border-radius: 6px;
-  color: #93c5fd;
+  color: #E5B80B;
   font-family: monospace;
   font-weight: 700;
   font-size: 13px;
@@ -194,7 +195,7 @@
   flex: 1;
   padding: 64px;
   text-align: center;
-  background: #090a0f;
+  background: #000000;
 
   h3 {
     font-size: 20px;
@@ -213,9 +214,9 @@
 .tableWrapper {
   width: 100%;
   overflow-x: auto;
-  border: 1px solid #1e293b;
-  background: #111625;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  border: 1px solid #1f1f1f;
+  background: #0a0a0a;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
 }
 
 .table {
@@ -224,22 +225,22 @@
   font-size: 14px;
 
   thead tr {
-    background: linear-gradient(135deg, #131826 0%, #171f33 100%);
-    border-bottom: 1.5px solid #1e293b;
+    background: #0d0d0d;
+    border-bottom: 1.5px solid rgba(229, 184, 11, 0.35);
   }
 
   thead th {
     padding: 18px 16px;
     text-align: left;
-    font-weight: 600;
+    font-weight: 700;
     font-size: 13.5px;
     letter-spacing: 0.05em;
-    color: #93C5FD;
+    color: #E5B80B;
     white-space: nowrap;
   }
 
   tbody tr.tableRow {
-    border-bottom: 1px solid #1e293b;
+    border-bottom: 1px solid #1f1f1f;
     transition: background 0.15s ease;
 
     &:last-child {
@@ -259,13 +260,13 @@
   cursor: pointer;
 
   &:hover {
-    background: rgba(59, 130, 246, 0.08) !important;
+    background: rgba(229, 184, 11, 0.08) !important;
   }
 }
 
 .expandedRowActive {
-  background: #131826 !important;
-  border-left: 3px solid var(--primary);
+  background: #141414 !important;
+  border-left: 3px solid #E5B80B;
   
   td {
     font-weight: 500;
@@ -281,13 +282,13 @@
   border-radius: 50%;
   font-size: 12px;
   font-weight: 600;
-  background: #1e293b;
+  background: #1c1c1c;
   color: var(--text-muted);
   
   &.hasCount {
-    background: rgba(59, 130, 246, 0.15);
-    color: #60a5fa;
-    border: 1px solid rgba(59, 130, 246, 0.3);
+    background: rgba(229, 184, 11, 0.16);
+    color: #E5B80B;
+    border: 1px solid rgba(229, 184, 11, 0.3);
   }
 }
 
@@ -298,25 +299,25 @@
   
   &.rotate {
     transform: rotate(180deg);
-    color: var(--primary);
+    color: #E5B80B;
   }
 }
 
 /* Expanded sub-table styling */
 .expandedSubRow {
-  background: #0d101a;
+  background: #050505;
 }
 
 .expandedCell {
   padding: 0 !important;
-  border-bottom: 1px solid #1e293b;
+  border-bottom: 1px solid #1f1f1f;
 }
 
 .refereeListContainer {
   padding: 20px 24px;
-  background: #0d101a;
-  border-top: 1px solid #1e293b;
-  border-bottom: 1px solid #1e293b;
+  background: #050505;
+  border-top: 1px solid #1f1f1f;
+  border-bottom: 1px solid #1f1f1f;
 }
 
 .refereeListHeader {
@@ -338,8 +339,8 @@
 }
 
 .subTableWrapper {
-  border: 1px solid #1e293b;
-  background: #111625;
+  border: 1px solid #1f1f1f;
+  background: #0a0a0a;
   border-radius: 8px;
   overflow: hidden;
 }
@@ -350,22 +351,22 @@
   font-size: 13.5px;
   
   thead tr {
-    background: #131826;
-    border-bottom: 1px solid #1e293b;
+    background: #0d0d0d;
+    border-bottom: 1px solid #1f1f1f;
   }
   
   thead th {
     padding: 10px 14px;
     text-align: left;
-    font-weight: 600;
-    color: #93C5FD;
+    font-weight: 700;
+    color: #E5B80B;
     font-size: 12px;
     text-transform: uppercase;
     letter-spacing: 0.05em;
   }
   
   tbody tr {
-    border-bottom: 1px solid #1e293b;
+    border-bottom: 1px solid #1f1f1f;
     
     &:last-child {
       border-bottom: none;
@@ -392,4 +393,3 @@
   border: 1px solid rgba(16, 185, 129, 0.3);
   flex-shrink: 0;
 }
-

@@ -3,28 +3,43 @@
 
 .sidebar {
     height: 100dvh;
-    border-right: 1px solid #1e2230;
-    background: #0d0f18;
+    border-right: 1px solid #141414;
+    background: #000000;
     position: sticky;
     top: 0;
     display: flex;
     flex-direction: column;
     width: 100%;
+    user-select: none;
 
     .asideLogo {
         display: flex;
         justify-content: center;
-        padding: 16px 12px;
-        border-bottom: 1px solid #1e2230;
+        align-items: center;
+        padding: 24px 18px 20px;
+        border-bottom: 1px solid #141414;
+        background: #000000;
         cursor: pointer;
 
         .logo {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
             img {
                 display: block;
-                max-width: 157px;
+                max-width: 155px;
+                height: auto;
+                filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.8));
+                transition: transform 0.2s ease;
+            }
+
+            &:hover img {
+                transform: scale(1.02);
             }
         }
     }
+
     .aside {
         display: flex;
         flex-direction: column;
@@ -32,319 +47,239 @@
         min-height: 0;
         overflow: hidden;
         justify-content: space-between;
+
         .asideBody {
-            padding: 20px;
+            padding: 20px 14px;
             flex: 1;
-            overflow: auto;
+            overflow-y: auto;
             scrollbar-width: none;
 
+            &::-webkit-scrollbar {
+                display: none;
+            }
+
             .menu {
-                padding: 8px 10px !important;
+                padding: 10px 14px !important;
                 display: flex;
                 align-items: center;
-                gap: 10px;
-                margin: 0 0 8px !important;
-                transition: 0.2s ease-in-out;
+                gap: 12px;
+                margin: 0 0 6px !important;
+                transition: all 0.2s ease-in-out;
                 cursor: pointer;
                 position: relative;
                 text-decoration: none;
-                border-radius: 8px;
+                border-radius: 10px;
+                border: 1px solid transparent;
+                background: transparent;
 
-                &::before {
-                    position: absolute;
-                    top: 50%;
-                    transform: translateY(-50%);
-                    right: 0;
-                    width: 12px;
-                    height: 80%;
-                    background: #3b82f6;
-                    filter: blur(9px);
-                    content: '';
-                    opacity: 0;
-                    transition: opacity 0.2s ease-in-out;
+                .iconWrap {
+                    width: 28px;
+                    height: 28px;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    flex-shrink: 0;
+                    transition: all 0.2s ease;
+
+                    svg {
+                        width: 18px;
+                        height: 18px;
+                        color: #9CA3AF;
+                        transition: all 0.2s ease;
+                    }
+                }
+
+                .menuLabel {
+                    display: block;
+                    color: #9CA3AF;
+                    font-size: 14px;
+                    font-style: normal;
+                    font-weight: 500;
+                    line-height: normal;
+                    letter-spacing: 0.15px;
+                    transition: color 0.2s ease;
+                    white-space: nowrap;
+                    overflow: hidden;
+                    text-overflow: ellipsis;
                 }
 
                 &:hover:not(.active) {
-                    background: rgba(59, 130, 246, 0.12);
+                    background: #0d0d0d;
+                    border-color: #1a1a1a;
 
                     .iconWrap svg {
-                        color: #60a5fa;
-
-                        path,
-                        rect,
-                        circle,
-                        line,
-                        polyline,
-                        polygon {
-                            stroke: #60a5fa;
-                        }
+                        color: #E5B80B;
                     }
 
-                    span {
-                        color: #60a5fa;
+                    .menuLabel {
+                        color: #FFFFFF;
                     }
                 }
 
+                /* Exact Active Style matching User Image */
                 &.active {
-                    background: #2563eb;
-                    box-shadow: 0 4px 16px rgba(37, 99, 235, 0.4);
-
-                    &::before {
-                        opacity: 1;
-                    }
+                    background: linear-gradient(90deg, rgba(229, 184, 11, 0.25) 0%, rgba(229, 184, 11, 0.08) 35%, #121212 100%);
+                    border: 1px solid rgba(229, 184, 11, 0.65);
+                    box-shadow: 0 0 16px rgba(229, 184, 11, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.08);
 
                     .iconWrap {
-                        background-color: transparent;
-
                         svg {
-                            color: #ffffff;
-
-                            path,
-                            rect,
-                            circle,
-                            line,
-                            polyline,
-                            polygon {
-                                stroke: #ffffff;
-                            }
+                            color: #E5B80B;
+                            filter: drop-shadow(0 0 4px rgba(229, 184, 11, 0.5));
                         }
                     }
 
-                    span {
-                        color: #ffffff;
-                        font-weight: 600;
+                    .menuLabel {
+                        color: #FFFFFF !important;
+                        font-weight: 700;
+                        letter-spacing: 0.2px;
                     }
                 }
 
                 &:last-child {
                     margin: 0;
                 }
-
-                .iconWrap {
-                    width: 32px;
-                    height: 32px;
-                    display: flex;
-                    align-items: center;
-                    justify-content: center;
-                    flex-shrink: 0;
-                    transition: background 0.2s;
-
-                    svg {
-                        color: #94a3b8;
-                        transition: color 0.2s;
-
-                        path,
-                        rect,
-                        circle,
-                        line,
-                        polyline,
-                        polygon {
-                            stroke: currentColor;
-                        }
-                    }
-                }
-
-                span {
-                    display: block;
-                    color: #94a3b8;
-                    font-size: 15px;
-                    font-style: normal;
-                    font-weight: 500;
-                    line-height: normal;
-                    transition: color 0.2s ease-in-out;
-                }
             }
 
             .subMenu {
-                margin: 0 0 6px 22px;
+                margin: 0 0 6px 18px;
                 display: flex;
                 flex-direction: column;
-                gap: 0;
+                gap: 2px;
                 position: relative;
 
-                // vertical line
                 &::before {
                     content: '';
                     position: absolute;
-                    left: -14px;
-                    top: 0;
-                    width: 2px;
-                    height: calc(100% - 20px);
-                    background: #1e293b;
+                    left: -10px;
+                    top: 2px;
+                    width: 1.5px;
+                    height: calc(100% - 14px);
+                    background: #1c1c1c;
                     border-radius: 2px;
                 }
             }
 
             .subMenuItem {
-                padding: 6px 10px !important;
+                padding: 8px 12px !important;
                 display: flex;
                 align-items: center;
-                gap: 8px;
-                margin: 0 0 8px !important;
-                transition: 0.2s ease-in-out;
+                gap: 10px;
+                margin: 0 0 2px !important;
+                transition: all 0.2s ease;
                 cursor: pointer;
                 position: relative;
                 text-decoration: none;
-                border-radius: 6px;
+                border-radius: 8px;
+                border: 1px solid transparent;
 
-                // horizontal arrow connector
                 &::before {
                     content: '';
                     position: absolute;
-                    left: -14px;
+                    left: -10px;
                     top: 50%;
                     transform: translateY(-50%);
-                    width: 10px;
-                    height: 2px;
-                    background: #1e293b;
+                    width: 8px;
+                    height: 1.5px;
+                    background: #1c1c1c;
                     border-radius: 2px;
                 }
 
-                // arrowhead
-                &::after {
-                    content: '';
-                    position: absolute;
-                    left: -6px;
-                    top: 50%;
-                    transform: translateY(-50%);
-                    width: 0;
-                    height: 0;
-                    border-top: 4px solid transparent;
-                    border-bottom: 4px solid transparent;
-                    border-left: 5px solid #1e293b;
-                }
-
                 .iconWrap {
-                    width: 28px;
-                    height: 28px;
+                    width: 20px;
+                    height: 20px;
                     display: flex;
                     align-items: center;
                     justify-content: center;
                     flex-shrink: 0;
-                    transition: background 0.2s;
 
                     svg {
-                        color: #94a3b8;
+                        width: 15px;
+                        height: 15px;
+                        color: #71717A;
                         transition: color 0.2s;
-
-                        path,
-                        rect,
-                        circle,
-                        line,
-                        polyline,
-                        polygon {
-                            stroke: currentColor;
-                        }
-                    }
-                }
-                &:hover:not(.subMenuItemActive) {
-                    background: rgba(59, 130, 246, 0.12);
-
-                    .iconWrap svg {
-                        color: #60a5fa;
-
-                        path,
-                        rect,
-                        circle,
-                        line,
-                        polyline,
-                        polygon {
-                            stroke: #60a5fa;
-                        }
-                    }
-
-                    span {
-                        color: #60a5fa;
                     }
                 }
 
                 span {
                     display: block;
-                    color: #94a3b8;
-                    font-size: 14px;
+                    color: #8E8E93;
+                    font-size: 13px;
                     font-style: normal;
                     font-weight: 500;
                     line-height: normal;
-                    transition: color 0.2s ease-in-out;
-                }
-            }
-
-            .subMenuItemActive {
-                background: #2563eb;
-                box-shadow: 0 4px 14px rgba(37, 99, 235, 0.4);
-
-                &::before {
-                    background: #2563eb;
+                    transition: color 0.2s ease;
                 }
 
-                &::after {
-                    border-left-color: #2563eb;
-                }
+                &:hover:not(.subMenuItemActive) {
+                    background: #0d0d0d;
+                    border-color: #1a1a1a;
 
-                .iconWrap {
-                    background-color: transparent;
-                    width: 28px;
-                    height: 28px;
-                    display: flex;
-                    align-items: center;
-                    justify-content: center;
-                    flex-shrink: 0;
+                    .iconWrap svg {
+                        color: #E5B80B;
+                    }
 
-                    svg {
-                        color: #ffffff;
-
-                        path,
-                        rect,
-                        circle,
-                        line,
-                        polyline,
-                        polygon {
-                            stroke: #ffffff;
-                        }
+                    span {
+                        color: #FFFFFF;
                     }
                 }
 
-                span {
-                    color: #fff;
-                    font-weight: 600;
+                &.subMenuItemActive {
+                    background: linear-gradient(90deg, rgba(229, 184, 11, 0.22) 0%, rgba(229, 184, 11, 0.06) 40%, #121212 100%);
+                    border: 1px solid rgba(229, 184, 11, 0.55);
+
+                    &::before {
+                        background: #E5B80B;
+                    }
+
+                    .iconWrap svg {
+                        color: #E5B80B;
+                    }
+
+                    span {
+                        color: #FFFFFF;
+                        font-weight: 700;
+                    }
                 }
             }
         }
     }
+
     .asideFooter {
-        padding: 16px 20px;
-        border-top: 1px solid #1e2230;
+        padding: 14px;
+        border-top: 1px solid #141414;
         position: relative;
+        background: #000000;
 
         .profileDropdown {
             position: absolute;
             bottom: calc(100% + 8px);
-            left: 20px;
-            right: 20px;
-            background: #111625;
-            border-radius: 8px;
+            left: 14px;
+            right: 14px;
+            background: #0d0d0d;
+            border-radius: 10px;
             z-index: 1000;
             overflow: hidden;
-            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
-            border: 1px solid #262d42;
+            box-shadow: 0 12px 36px rgba(0, 0, 0, 0.95), 0 0 20px rgba(229, 184, 11, 0.12);
+            border: 1px solid #222222;
 
             .dropdownItem {
-                padding: 12px 14px;
-                color: #f8fafc;
-                font-size: 14px;
+                padding: 12px 16px;
+                color: #D4D4D8;
+                font-size: 13.5px;
                 font-weight: 500;
                 cursor: pointer;
-                transition: background 0.2s;
+                transition: all 0.15s ease;
                 display: flex;
                 align-items: center;
                 gap: 10px;
 
                 &:hover {
-                    background: rgba(59, 130, 246, 0.15);
-                    color: #60a5fa;
+                    background: rgba(229, 184, 11, 0.14);
+                    color: #E5B80B;
 
                     .dropdownIcon path {
-                        stroke: #60a5fa;
+                        stroke: #E5B80B;
                     }
                 }
 
@@ -361,51 +296,58 @@
         }
 
         .profileBox {
-            border-radius: 8px;
-            background: #131722;
-            border: 1px solid #1e293b;
-            padding: 10px;
+            border-radius: 10px;
+            background: #0d0d0d;
+            border: 1px solid #1c1c1c;
+            padding: 9px 12px;
             position: relative;
             display: grid;
-            gap: 12px;
-            grid-template-columns: 35px 1fr;
+            gap: 10px;
+            grid-template-columns: 34px 1fr;
+            align-items: center;
             cursor: pointer;
-            transition: border-color 0.2s ease, background 0.2s ease;
+            transition: all 0.2s ease;
 
             &:hover {
-                background: #181d2c;
-                border-color: #262d42;
+                background: #141414;
+                border-color: rgba(229, 184, 11, 0.4);
+                box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
             }
 
             .profile {
                 width: 32px;
                 height: 32px;
-                background-color: #1e293b;
+                background: rgba(229, 184, 11, 0.12);
+                border: 1px solid rgba(229, 184, 11, 0.35);
                 border-radius: 50%;
                 display: flex;
                 align-items: center;
                 justify-content: center;
+                color: #E5B80B;
+                font-weight: 800;
+                font-size: 13px;
 
                 svg path {
-                    stroke: #93c5fd;
+                    stroke: #E5B80B;
                 }
             }
 
             .textgrid {
                 display: grid;
-                grid-template-columns: 1fr 20px;
-                gap: 8px;
+                grid-template-columns: 1fr 18px;
+                gap: 6px;
                 align-items: center;
 
                 .userInfo {
                     display: flex;
                     flex-direction: column;
                     overflow: hidden;
+                    gap: 1px;
                 }
 
                 .userName {
-                    color: #f8fafc;
-                    font-size: 14px;
+                    color: #FFFFFF;
+                    font-size: 13.5px;
                     font-weight: 600;
                     line-height: normal;
                     display: block;
@@ -415,7 +357,7 @@
                 }
 
                 .userRole {
-                    color: #94a3b8;
+                    color: #8E8E93;
                     font-size: 11px;
                     font-weight: 500;
                     display: block;
@@ -427,8 +369,8 @@
 
                 svg {
                     cursor: pointer;
-                    color: #94a3b8;
-                    transition: transform 0.3s ease-in-out;
+                    color: #8E8E93;
+                    transition: transform 0.25s ease-in-out;
                 }
 
                 .rotate {
@@ -439,37 +381,43 @@
     }
 }
 
-// Logout Modal
+// Logout Modal Overlay & Dialog
 .modalOverlay {
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.75);
-    backdrop-filter: blur(8px);
-    z-index: 1000;
+    background: rgba(0, 0, 0, 0.55);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    z-index: 99999;
     display: flex;
     align-items: center;
     justify-content: center;
+    padding: 20px;
+    animation: modalFadeIn 0.2s ease-out;
 }
 
 .modalContent {
-    background: #111625;
-    border: 1px solid #262d42;
-    border-radius: 12px;
+    background: #0a0a0a;
+    border: 1px solid #222222;
+    border-radius: 16px;
     padding: 28px 32px;
-    min-width: 320px;
-    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
+    width: 100%;
+    max-width: 400px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.95), 0 0 25px rgba(229, 184, 11, 0.15);
+    animation: modalScale 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
 
     h3 {
         font-size: 18px;
         font-weight: 700;
-        color: #f8fafc;
+        color: #FFFFFF;
         margin: 0 0 8px;
     }
 
     p {
-        font-size: 14px;
-        color: #94a3b8;
+        font-size: 13.5px;
+        color: #A1A1AA;
         margin: 0 0 24px;
+        line-height: 1.5;
     }
 }
 
@@ -481,25 +429,49 @@
     button {
         padding: 9px 20px;
         border-radius: 8px;
-        font-size: 14px;
-        font-weight: 600;
+        font-size: 13.5px;
+        font-weight: 700;
         cursor: pointer;
-        border: none;
         font-family: inherit;
-        transition: opacity 0.15s ease;
-
-        &:hover {
-            opacity: 0.85;
-        }
+        transition: all 0.2s ease;
     }
 }
 
 .cancelButton {
-    background: #1e293b;
-    color: #cbd5e1;
+    background: #141414;
+    color: #D4D4D8;
+    border: 1px solid #2a2a2a;
+
+    &:hover {
+        background: #1f1f1f;
+        color: #FFFFFF;
+    }
 }
 
 .logoutButton {
     background: #ef4444;
-    color: #fff;
+    color: #FFFFFF;
+    border: 1px solid #ef4444;
+    box-shadow: 0 4px 14px rgba(239, 68, 68, 0.4);
+
+    &:hover {
+        background: #dc2626;
+        border-color: #dc2626;
+        transform: translateY(-1px);
+        box-shadow: 0 6px 18px rgba(239, 68, 68, 0.6);
+    }
+
+    &:active {
+        transform: translateY(0);
+    }
+}
+
+@keyframes modalFadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes modalScale {
+    from { transform: scale(0.95) translateY(8px); opacity: 0; }
+    to { transform: scale(1) translateY(0); opacity: 1; }
 }

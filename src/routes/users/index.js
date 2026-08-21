@@ -69,6 +69,7 @@ export default function UsersPage() {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [creditUtilization, setCreditUtilization] = useState(urlFilter);
+  const [emailVerifiedFilter, setEmailVerifiedFilter] = useState("");
   const [loginBonus, setLoginBonus] = useState("");
   const [numField, setNumField] = useState("");
   const [numOperator, setNumOperator] = useState("gt");
@@ -103,6 +104,7 @@ export default function UsersPage() {
         limit: 10000,
         search: search || undefined,
         credit_utilization: creditUtilization || undefined,
+        email_verified: emailVerifiedFilter || undefined,
         login_bonus: loginBonus || undefined,
         numeric_field: numField || undefined,
         numeric_operator: numOperator || undefined,
@@ -204,6 +206,7 @@ export default function UsersPage() {
         limit: 10000,
         search: search || undefined,
         credit_utilization: creditUtilization || undefined,
+        email_verified: emailVerifiedFilter || undefined,
         login_bonus: loginBonus || undefined,
         numeric_field: numField || undefined,
         numeric_operator: numOperator || undefined,
@@ -335,6 +338,7 @@ export default function UsersPage() {
       limit: 10,
       search: search || undefined,
       credit_utilization: creditUtilization || undefined,
+      email_verified: emailVerifiedFilter || undefined,
       login_bonus: loginBonus || undefined,
       numeric_field: numField || undefined,
       numeric_operator: numOperator || undefined,
@@ -345,12 +349,12 @@ export default function UsersPage() {
       sort_by: "created_at",
       sort_order: "desc"
     });
-  }, [page, search, creditUtilization, loginBonus, numField, numOperator, numValue, utmSource, utmMedium, utmCampaign, getUsers]);
+  }, [page, search, creditUtilization, emailVerifiedFilter, loginBonus, numField, numOperator, numValue, utmSource, utmMedium, utmCampaign, getUsers]);
 
   // Reset to page 1 when any filter changes (except page itself)
   useEffect(() => {
     setPage(1);
-  }, [search, creditUtilization, loginBonus, numField, numOperator, numValue, utmSource, utmMedium, utmCampaign]);
+  }, [search, creditUtilization, emailVerifiedFilter, loginBonus, numField, numOperator, numValue, utmSource, utmMedium, utmCampaign]);
 
   // Debounced loadUsers whenever page or filter values change
   useEffect(() => {
@@ -443,6 +447,20 @@ export default function UsersPage() {
             <option value="fully_utilized">Credit Fully Utilized</option>
             <option value="partially_utilized">Partially Utilized Credit</option>
             <option value="unused">Unused Credit (Used = 0)</option>
+          </select>
+        </label>
+
+        {/* Email Verification Status Select */}
+        <label className={styles.filterLabel}>
+          Email Verification
+          <select
+            className={styles.filterSelect}
+            value={emailVerifiedFilter}
+            onChange={(e) => setEmailVerifiedFilter(e.target.value)}
+          >
+            <option value="">All Email Status</option>
+            <option value="verified">Verified</option>
+            <option value="unverified">Unverified</option>
           </select>
         </label>
 
@@ -555,12 +573,13 @@ export default function UsersPage() {
         </label>
 
         {/* Clear Filters Button */}
-        {(creditUtilization || loginBonus || numField || numValue !== "" || utmSource || utmMedium || utmCampaign) && (
+        {(creditUtilization || emailVerifiedFilter || loginBonus || numField || numValue !== "" || utmSource || utmMedium || utmCampaign) && (
           <button
             type="button"
             className={styles.clearBtn}
             onClick={() => {
               setCreditUtilization("");
+              setEmailVerifiedFilter("");
               setLoginBonus("");
               setNumField("");
               setNumOperator("gt");

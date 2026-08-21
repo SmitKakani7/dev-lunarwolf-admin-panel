@@ -9,6 +9,7 @@ export async function fetchUsersFromSupabase({
   search = "",
   role_id = "",
   credit_utilization = "",
+  email_verified = "",
   login_bonus = "",
   numeric_field = "",
   numeric_operator = "",
@@ -17,6 +18,25 @@ export async function fetchUsersFromSupabase({
   utm_medium = "",
   utm_campaign = "",
 } = {}) {
+  // If email_verified filter is active, use fallback table fetcher for guaranteed filtering
+  if (email_verified && email_verified !== "all") {
+    return await fallbackTableFetchUsers({
+      page,
+      limit,
+      search,
+      role_id,
+      credit_utilization,
+      email_verified,
+      login_bonus,
+      numeric_field,
+      numeric_operator,
+      numeric_value,
+      utm_source,
+      utm_medium,
+      utm_campaign,
+    });
+  }
+
   // Primary: Execute single Supabase RPC function `get_filtered_users`
   try {
     const { data, error } = await supabase.rpc("get_filtered_users", {
@@ -76,6 +96,7 @@ export async function fetchUsersFromSupabase({
       search,
       role_id,
       credit_utilization,
+      email_verified,
       login_bonus,
       numeric_field,
       numeric_operator,
@@ -96,6 +117,7 @@ async function fallbackTableFetchUsers({
   search = "",
   role_id = "",
   credit_utilization = "",
+  email_verified = "",
   login_bonus = "",
   numeric_field = "",
   numeric_operator = "",
@@ -119,6 +141,7 @@ async function fallbackTableFetchUsers({
   const hasSearch = search && search.trim() !== "";
   const hasRole = role_id !== "";
   const hasUtilizationFilter = credit_utilization && credit_utilization !== "all";
+  const hasEmailVerifiedFilter = email_verified && email_verified !== "all";
   const hasLoginBonusFilter = login_bonus && login_bonus !== "all";
   const hasNumericFilter = numeric_field && numeric_operator && numeric_value !== undefined && numeric_value !== "";
   const hasUtmSourceFilter = utm_source && utm_source.trim() !== "";
@@ -196,6 +219,11 @@ async function fallbackTableFetchUsers({
       if (credit_utilization === "unused") return info.total > 0 && info.available === info.total;
       return true;
     });
+  }
+
+  if (hasEmailVerifiedFilter) {
+    const isTargetVerified = email_verified === "verified";
+    filtered = filtered.filter((u) => !!u.is_email_verified === isTargetVerified);
   }
 
   if (hasLoginBonusFilter) {

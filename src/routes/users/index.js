@@ -16,6 +16,7 @@ import { useHeaderContent } from "@/hooks/useHeaderContent";
 import { fetchAllRoles } from "@/api/supabaseRoles";
 import PhoneCallLink from "@/components/PhoneCallLink";
 import StatusBadge from "./components/StatusBadge";
+import EmailStatusBadge from "./components/EmailStatusBadge";
 import { useRouter, useSearchParams } from "next/navigation";
 import { fetchUsersFromSupabase, fetchCreditsByUserIds } from "@/api/supabaseUsers";
 import { groupDataByMonth } from "@/utils/exportHelpers";
@@ -39,6 +40,7 @@ const TABLE_COLS = [
   "Email", 
   "Phone", 
   "Status", 
+  "Email Status",
   "Remaining Credits", 
   "Total Credits", 
   "Used Credits", 
@@ -139,6 +141,7 @@ export default function UsersPage() {
           "Email": "",
           "Phone Number": "",
           "Status": "",
+          "Email Status": "",
           "Remaining Credits": "",
           "Total Credits": "",
           "Used Credits": "",
@@ -159,6 +162,7 @@ export default function UsersPage() {
             "Email": u.email || "—",
             "Phone Number": u.phone_number || "—",
             "Status": u.is_active ? "Active" : "Inactive",
+            "Email Status": u.is_email_verified ? "Verified" : "Unverified",
             "Remaining Credits": isUser ? credits.available : "—",
             "Total Credits": isUser ? credits.total : "—",
             "Used Credits": isUser ? (credits.total - credits.available) : "—",
@@ -242,7 +246,7 @@ export default function UsersPage() {
       doc.text(`Generated on ${new Date().toLocaleDateString("en-GB")}`, 14, 26);
 
       const tableHeaders = [
-        ["Sr No.", "Month", "Name", "Email", "Phone", "Status", "Remaining Credits", "Total Credits", "Used Credits", "Current Stage", "UTM Source", "UTM Medium", "UTM Campaign", "Joined Date"]
+        ["Sr No.", "Month", "Name", "Email", "Phone", "Status", "Email Status", "Remaining Credits", "Total Credits", "Used Credits", "Current Stage", "UTM Source", "UTM Medium", "UTM Campaign", "Joined Date"]
       ];
 
       const tableRows = [];
@@ -253,7 +257,7 @@ export default function UsersPage() {
         tableRows.push([
           {
             content: `Month: ${group.name} (${group.items.length} ${group.items.length === 1 ? "User" : "Users"})`,
-            colSpan: 14,
+            colSpan: 15,
             styles: {
               fillColor: [30, 58, 138],
               textColor: 255,
@@ -274,6 +278,7 @@ export default function UsersPage() {
             u.email || "—",
             u.phone_number || "—",
             u.is_active ? "Active" : "Inactive",
+            u.is_email_verified ? "Verified" : "Unverified",
             isUser ? credits.available : "—",
             isUser ? credits.total : "—",
             isUser ? (credits.total - credits.available) : "—",
@@ -391,7 +396,7 @@ export default function UsersPage() {
     if (key === "assign_role") setRoleTarget(user);
     if (key === "active_on") toggleUserActive(user.id, false);
     if (key === "active_off") toggleUserActive(user.id, true);
-    if (key === "verify_email_on" || key === "verify_email_off") setEmailVerifyTarget(user);
+    if (key === "verify_email_on") setEmailVerifyTarget(user);
     if (key === "delete") setDeleteTarget(user);
   };
 
@@ -406,9 +411,9 @@ export default function UsersPage() {
       label: user.is_active ? "Inactive" : "Active",
       icon: user.is_active ? InactiveUserIcon : ActiveUserIcon,
     },
-    {
-      key: user.is_email_verified ? "verify_email_off" : "verify_email_on",
-      label: user.is_email_verified ? "Unverify Email" : "Verify Email",
+    !user.is_email_verified && {
+      key: "verify_email_on",
+      label: "Verify Email",
       icon: EmailIcon,
     },
     { key: "delete", label: "Delete", icon: DeleteIcon, variant: "danger" },
@@ -612,6 +617,12 @@ export default function UsersPage() {
              
               <StatusBadge key={`s-${user.id}`} active={user.is_active} />,
               
+              <EmailStatusBadge
+                key={`es-${user.id}`}
+                verified={user.is_email_verified}
+                onVerify={() => setEmailVerifyTarget(user)}
+              />,
+
               // Remaining Credits
               <span key={`c-${user.id}`} className={styles.creditCell}>
                 {isUser && credits != null ? credits.available : "—"}

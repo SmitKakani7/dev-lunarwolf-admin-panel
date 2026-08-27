@@ -67,6 +67,12 @@ export const SYSTEM_PERMISSIONS = [
     path: "/newsletter"
   },
   {
+    name: "contact_inquiries",
+    label: "Contact Inquiries Module",
+    description: "Access to view and manage contact form inquiries",
+    path: "/contact-inquiries"
+  },
+  {
     name: "history",
     label: "History Log Module",
     description: "Access to activity logs and history data",
@@ -160,6 +166,10 @@ export function getPermissionModule(name) {
   // Newsletter Module
   if (n === "newsletter" || n.startsWith("newsletter_") || n.includes("newsletter") || n.includes("subscriber")) {
     return { name: "newsletter", label: "Newsletter Module", description: "Access to manage newsletter subscribers" };
+  }
+  // Contact Inquiries Module
+  if (n === "contact_inquiries" || n.startsWith("contact_inquiries_") || n.includes("contact_inquir") || n.includes("inquiry")) {
+    return { name: "contact_inquiries", label: "Contact Inquiries Module", description: "Access to view and manage contact form inquiries" };
   }
   // User Management Module
   if (n === "user" || n.includes("user") || n === "add_credits") {

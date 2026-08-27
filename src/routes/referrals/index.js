@@ -14,6 +14,7 @@ import PagePagination from "@/components/pagePagination";
 import { toast } from "sonner";
 import * as XLSX from "xlsx";
 import { groupDataByMonth } from "@/utils/exportHelpers";
+import { FileSpreadsheet, FileText } from "lucide-react";
 
 const ITEMS_PER_PAGE = 10;
 
@@ -243,20 +244,21 @@ export default function ReferralsPage() {
     try {
       let sortedUsers = [];
       try {
-        sortedUsers = await getReferralsFromSupabase(userId || null);
+        const res = await getReferralsFromSupabase(userId || null);
+        sortedUsers = Array.isArray(res) ? res : (res?.referrals || res?.data || []);
       } catch (spErr) {
         console.warn("Supabase fetch failed, trying backend API getReferrals:", spErr.message);
         const res = await getReferrals({ user_id: userId || undefined });
-        const data = res.data?.data || res.data || [];
+        const data = res.data?.data || res.data?.referrals || res.data || [];
         let rawUsers = Array.isArray(data) ? data : (data ? [data] : []);
         sortedUsers = rawUsers.sort((a, b) => {
-          const countA = a.referred_users ? a.referred_users.length : 0;
-          const countB = b.referred_users ? b.referred_users.length : 0;
+          const countA = a.referred_users ? a.referred_users.length : (a.referred_count || 0);
+          const countB = b.referred_users ? b.referred_users.length : (b.referred_count || 0);
           return countB - countA;
         });
       }
 
-      setReferrals(sortedUsers);
+      setReferrals(Array.isArray(sortedUsers) ? sortedUsers : []);
       setExpandedUserIds([]); // reset expanded rows on filter
       setReferralsPage(1);
     } catch (err) {
@@ -281,6 +283,7 @@ export default function ReferralsPage() {
   }, [selectedUserFilter, loadReferralsData, canViewReferrals]);
 
   const paginatedReferrals = useMemo(() => {
+    if (!Array.isArray(referrals)) return [];
     const start = (referralsPage - 1) * ITEMS_PER_PAGE;
     return referrals.slice(start, start + ITEMS_PER_PAGE);
   }, [referrals, referralsPage]);
@@ -340,19 +343,19 @@ export default function ReferralsPage() {
         {/* Export Action Buttons */}
         <button
           type="button"
-          className={styles.clearBtn}
-          style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: "6px", backgroundColor: "#f0fdf4", color: "#16a34a", borderColor: "#bbf7d0" }}
+          className={styles.exportExcelBtn}
           onClick={handleExportExcel}
         >
-          Export Excel
+          <FileSpreadsheet size={15} />
+          <span>Export Excel</span>
         </button>
         <button
           type="button"
-          className={styles.clearBtn}
-          style={{ display: "flex", alignItems: "center", gap: "6px", backgroundColor: "#f0f9ff", color: "#0369a1", borderColor: "#bae6fd" }}
+          className={styles.exportPdfBtn}
           onClick={handleExportPDF}
         >
-          Export PDF
+          <FileText size={15} />
+          <span>Export PDF</span>
         </button>
       </div>
 
@@ -390,17 +393,18 @@ export default function ReferralsPage() {
                     </tr>
                   ) : (
                     paginatedReferrals.map((user, idx) => {
-                      const hasReferees = user.referred_users && user.referred_users.length > 0;
-                      const isExpanded = expandedUserIds.includes(user.user_id);
+                      const uId = user.user_id || user.id;
+                      const hasReferees = Array.isArray(user.referred_users) && user.referred_users.length > 0;
+                      const isExpanded = expandedUserIds.includes(uId);
                       const userInitial = (user.first_name?.[0] || user.email?.[0] || "U").toUpperCase();
 
                       return (
-                        <React.Fragment key={user.user_id || idx}>
+                        <React.Fragment key={uId || idx}>
                           <tr
                             className={`${styles.tableRow} ${hasReferees ? styles.expandableRow : ""} ${
                               isExpanded ? styles.expandedRowActive : ""
                             }`}
-                            onClick={() => hasReferees && toggleExpandRow(user.user_id)}
+                            onClick={() => hasReferees && toggleExpandRow(uId)}
                           >
                             <td>{(referralsPage - 1) * ITEMS_PER_PAGE + idx + 1}</td>
                             <td>

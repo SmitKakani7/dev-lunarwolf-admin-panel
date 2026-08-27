@@ -449,6 +449,7 @@ export default function AdminLayout({ children }) {
       "/hrms",
       "/expenses",
       "/newsletter",
+      "/contact-inquiries",
       "/settings"
     ];
 

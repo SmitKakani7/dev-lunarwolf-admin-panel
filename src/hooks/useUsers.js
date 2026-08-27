@@ -35,15 +35,29 @@ export function useUsers() {
 
       // fetch credits for all users in this page
       if (result.data.length > 0) {
-        const ids = result.data.map((u) => u.id);
-        const creditRows = await fetchCreditsByUserIds(ids);
         const map = {};
-        creditRows.forEach((row) => {
-          map[row.user_id] = {
-            available: row.available_credits ?? 0,
-            total: row.total_credits ?? 0,
-          };
+        result.data.forEach((u) => {
+          if (u.available_credits !== undefined || u.total_credits !== undefined) {
+            map[u.id] = {
+              available: u.available_credits ?? 0,
+              total: u.total_credits ?? 0,
+            };
+          }
         });
+
+        const missingIds = result.data
+          .filter((u) => u.available_credits === undefined && u.total_credits === undefined)
+          .map((u) => u.id);
+
+        if (missingIds.length > 0) {
+          const creditRows = await fetchCreditsByUserIds(missingIds);
+          creditRows.forEach((row) => {
+            map[row.user_id] = {
+              available: row.available_credits ?? 0,
+              total: row.total_credits ?? 0,
+            };
+          });
+        }
         setUserCreditMap(map);
       } else {
         setUserCreditMap({});

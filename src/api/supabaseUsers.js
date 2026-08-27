@@ -60,7 +60,11 @@ export async function fetchUsersFromSupabase({
     }
 
     if (data && typeof data === "object") {
-      const userList = data.data || [];
+      const rawList = Array.isArray(data) ? data : (data.users || data.data || []);
+      const userList = rawList.map((u) => ({
+        ...u,
+        roles: u.roles || (u.role_name ? { name: u.role_name } : undefined),
+      }));
       // Enrich current_stage from users table if RPC response does not return it
       if (userList.length > 0 && userList[0].current_stage === undefined) {
         const userIds = userList.map((u) => u.id).filter(Boolean);
@@ -82,10 +86,10 @@ export async function fetchUsersFromSupabase({
       }
       return {
         data: userList,
-        total: data.total || 0,
-        page: data.page || page,
-        limit: data.limit || limit,
-        total_pages: data.total_pages || 0,
+        total: data.total ?? userList.length,
+        page: data.page ?? page,
+        limit: data.limit ?? limit,
+        total_pages: data.total_pages ?? Math.ceil((data.total ?? userList.length) / (data.limit || limit || 10)),
       };
     }
   } catch (err) {

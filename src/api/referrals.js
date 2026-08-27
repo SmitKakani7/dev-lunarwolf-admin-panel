@@ -24,7 +24,13 @@ export async function getReferralsFromSupabase(userId = null) {
       throw error;
     }
 
-    return data || [];
+    if (Array.isArray(data)) return data;
+    if (data && typeof data === "object") {
+      if (Array.isArray(data.referrals)) return data.referrals;
+      if (Array.isArray(data.data)) return data.data;
+    }
+
+    return [];
   } catch (err) {
     // Fallback: Query directly from users table if RPC function is not yet created in Supabase
     return await fallbackReferralsQuery(userId);

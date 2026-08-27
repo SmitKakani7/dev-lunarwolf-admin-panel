@@ -216,6 +216,8 @@ async function fallbackTableFetchUsers({
       if (credit_utilization === "zero_credit") return info.available <= 0;
       if (credit_utilization === "exhausted") return info.total > 0 && info.available <= 0;
       if (credit_utilization === "newera_popup") return neweraUserSet.has(u.id);
+      if (credit_utilization === "deposit_credit") return true;
+      if (credit_utilization === "lots_fetched") return true;
       if (credit_utilization === "has_available") return info.available > 0;
       if (credit_utilization === "out_of_credit") return info.available <= 0;
       if (credit_utilization === "fully_utilized") return info.total > 0 && info.available <= 0;

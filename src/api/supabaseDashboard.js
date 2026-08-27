@@ -31,6 +31,19 @@ export function normalizeAdminDashboardResponse(rawResponse) {
     metrics.unused_credited_users ??
     metrics.unused_credits_users ??
     0;
+  const depositCreditUsers =
+    metrics.depositCreditUsers ??
+    metrics.deposit_credit_users ??
+    metrics.deposit_credited_users ??
+    metrics.deposit_users ??
+    0;
+  const lotsFetchedCreditUsers =
+    metrics.lotsFetchedCreditUsers ??
+    metrics.lots_fetched_credit_users ??
+    metrics.lots_fetched_credited_users ??
+    metrics.lots_fetched_users ??
+    metrics.lots_credit_users ??
+    0;
 
   // Recent Users
   const rawRecent = payload.recentUsers || payload.recent_users || payload.recent_signups || payload.recent_registrations || [];
@@ -130,6 +143,10 @@ export function normalizeAdminDashboardResponse(rawResponse) {
       zero_credit_users: zeroCreditUsers,
       neweraPopupCreditUsers,
       neweraPopupCreditIncreases: neweraPopupCreditUsers,
+      depositCreditUsers,
+      deposit_credit_users: depositCreditUsers,
+      lotsFetchedCreditUsers,
+      lots_fetched_credit_users: lotsFetchedCreditUsers,
     },
     recentUsers,
     registrationTrend,

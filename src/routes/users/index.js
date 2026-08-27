@@ -442,6 +442,8 @@ export default function UsersPage() {
             <option value="zero_credit">Zero Credit Users</option>
             <option value="exhausted">Exhausted Credit Users</option>
             <option value="newera_popup">Newera Popup Credit Users</option>
+            <option value="deposit_credit">Deposit Credit Users</option>
+            <option value="lots_fetched">Lots Fetched Credit Users</option>
             <option value="has_available">Has Available Credit (Credit &gt; 0)</option>
             <option value="out_of_credit">Out of Credit (Credit = 0)</option>
             <option value="fully_utilized">Credit Fully Utilized</option>

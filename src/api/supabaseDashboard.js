@@ -33,7 +33,7 @@ export function normalizeAdminDashboardResponse(rawResponse) {
     0;
 
   // Recent Users
-  const rawRecent = payload.recentUsers || payload.recent_users || payload.recent_signups || [];
+  const rawRecent = payload.recentUsers || payload.recent_users || payload.recent_signups || payload.recent_registrations || [];
   const recentUsers = rawRecent.map((u) => {
     let nameParts = (u.full_name || u.name || "").trim().split(" ");
     return {
@@ -41,15 +41,15 @@ export function normalizeAdminDashboardResponse(rawResponse) {
       first_name: u.first_name || nameParts[0] || "User",
       last_name: u.last_name || nameParts.slice(1).join(" ") || "",
       email: u.email || "",
-      phone_number: u.phone_number || u.mobile || "",
-      approval_status: u.approval_status || "approved",
+      phone_number: u.phone_number || u.mobile || u.phone || "",
+      approval_status: u.approval_status || u.status || "approved",
       created_at: u.created_at || new Date().toISOString(),
       roles: typeof u.roles === "object" ? u.roles : { name: u.role_name || u.role || "User" }
     };
   });
 
   // Registration Trend
-  const rawTrend = payload.registrationTrend || payload.registration_trends || payload.registration_trend || [];
+  const rawTrend = payload.user_registration_trend || payload.registrationTrend || payload.registration_trends || payload.registration_trend || [];
   const registrationTrend = rawTrend.map((item) => {
     const rawDate = item.date || item.day || item.month || "";
     let formattedDate = rawDate;
@@ -61,7 +61,7 @@ export function normalizeAdminDashboardResponse(rawResponse) {
     }
     return {
       date: formattedDate || rawDate || "N/A",
-      "New Users": item["New Users"] ?? item.count ?? item.users ?? 0
+      "New Users": item["New Users"] ?? item.count ?? item.users ?? item.value ?? item.total ?? 0
     };
   });
 
@@ -100,6 +100,18 @@ export function normalizeAdminDashboardResponse(rawResponse) {
     })).filter((i) => i.value > 0);
   }
 
+  // Source Breakdown
+  const rawSource = payload.source_breakdown || payload.sourceBreakdown;
+  let sourceBreakdown = [];
+  if (Array.isArray(rawSource)) {
+    const sourceColors = ["#2563eb", "#3b82f6", "#10b981", "#8b5cf6", "#f59e0b", "#ec4899", "#64748b"];
+    sourceBreakdown = rawSource.map((item, idx) => ({
+      name: item.source || item.name || "Unknown",
+      value: item.count ?? item.value ?? 0,
+      color: sourceColors[idx % sourceColors.length]
+    })).filter((i) => i.value > 0);
+  }
+
   return {
     stats: {
       totalUsers,
@@ -123,6 +135,7 @@ export function normalizeAdminDashboardResponse(rawResponse) {
     registrationTrend,
     approvalBreakdown,
     roleBreakdown,
+    sourceBreakdown,
   };
 }
 

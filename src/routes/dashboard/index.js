@@ -255,23 +255,25 @@ export default function DashboardPage() {
     );
   }
 
-  const { stats, recentUsers, registrationTrend, approvalBreakdown, roleBreakdown } = data;
+  const { stats, recentUsers, registrationTrend, approvalBreakdown, roleBreakdown, sourceBreakdown } = data;
 
   const hasApprovalData = Array.isArray(approvalBreakdown) && approvalBreakdown.length > 0 && approvalBreakdown.some(d => d.value > 0);
   const hasRoleData = Array.isArray(roleBreakdown) && roleBreakdown.length > 0 && roleBreakdown.some(d => d.value > 0);
   const hasRegistrationTrendData = Array.isArray(registrationTrend) && registrationTrend.length > 0 && registrationTrend.some(d => d["New Users"] > 0);
 
-
   const directCount = stats.directRegistrations || 0;
   const referralCount = stats.referralRegistrations || 0;
-  const registrationSourceBreakdown = [
-    { name: "Direct", value: directCount, color: "#E5B80B" },
-    { name: "Referral", value: referralCount, color: "#C8960C" },
-  ].filter(item => item.value > 0);
+  const registrationSourceBreakdown = Array.isArray(sourceBreakdown) && sourceBreakdown.length > 0
+    ? sourceBreakdown
+    : [
+        { name: "Direct", value: directCount, color: "#E5B80B" },
+        { name: "Referral", value: referralCount, color: "#C8960C" },
+      ].filter(item => item.value > 0);
+
   if (registrationSourceBreakdown.length === 0) {
     registrationSourceBreakdown.push({ name: "No Data", value: 1, color: "#222222" });
   }
-  const hasSourceData = directCount > 0 || referralCount > 0;
+  const hasSourceData = registrationSourceBreakdown.some(item => item.name !== "No Data" && item.value > 0);
 
   // Premium colors
   const STATUS_COLORS = {

@@ -378,6 +378,44 @@
   padding: 20px;
 }
 
+.sectionHeader {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #FFFFFF;
+  margin: 6px 0 10px;
+  letter-spacing: 0.2px;
+
+  svg {
+    color: #E5B80B;
+    flex-shrink: 0;
+  }
+}
+
+.previewHeaderBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  font-size: 12px;
+  font-weight: 700;
+  border-radius: 8px;
+  background: rgba(229, 184, 11, 0.12);
+  border: 1px solid rgba(229, 184, 11, 0.35);
+  color: #E5B80B;
+  cursor: pointer;
+  transition: all 0.2s ease;
+
+  &:hover {
+    background: rgba(229, 184, 11, 0.25);
+    border-color: #E5B80B;
+    transform: translateY(-1px);
+    box-shadow: 0 0 12px rgba(229, 184, 11, 0.3);
+  }
+}
+
 .modalCard {
   background: #0a0a0a;
   border: 1px solid #222222;

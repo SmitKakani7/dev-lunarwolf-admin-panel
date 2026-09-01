@@ -1,7 +1,8 @@
 "use client";
 import React, { useState } from "react";
-import { Loader2, X, PlusCircle, MinusCircle, AlertCircle } from "lucide-react";
+import { Loader2, X, PlusCircle, MinusCircle, AlertCircle, Eye, CreditCard, Globe, ShieldCheck, Zap, Check, ArrowRight, Sparkles } from "lucide-react";
 import LanguageTabNav from "@/components/languageTabNav";
+import SubscriptionPlanPreviewModal from "./SubscriptionPlanPreviewModal";
 import styles from "../subscriptionPlans.module.scss";
 
 const DEFAULT_FORM_STATE = {
@@ -38,6 +39,7 @@ export default function SubscriptionPlanModal({
 }) {
   const [activeLangTab, setActiveLangTab] = useState("en");
   const [fieldErrors, setFieldErrors] = useState({});
+  const [showPreviewModal, setShowPreviewModal] = useState(false);
 
   const [formData, setFormData] = useState(() => {
     if (!editTarget) {
@@ -250,24 +252,62 @@ export default function SubscriptionPlanModal({
     },
   }[activeLangTab];
 
+  const currentPlanForPreview = {
+    id: formData.id || generateSlug(formData.name) || "new_plan",
+    name: formData.name || "Sample Plan",
+    name_ar: formData.name_ar || formData.name || "خطة جديدة",
+    name_ph: formData.name_ph || formData.name || "Bagong Plano",
+    price: formData.price !== "" ? formData.price : "0",
+    currency: formData.currency || "$",
+    credits: formData.credits !== "" ? formData.credits : "0",
+    validity: formData.validity || "Valid 1 Month",
+    validity_ar: formData.validity_ar || "صالح لمدة شهر واحد",
+    validity_ph: formData.validity_ph || "May Bisa ng 1 Buwan",
+    badge: formData.badge || "",
+    badge_ar: formData.badge_ar || "",
+    badge_ph: formData.badge_ph || "",
+    description: formData.description || "",
+    description_ar: formData.description_ar || "",
+    description_ph: formData.description_ph || "",
+    is_best_value: Boolean(formData.is_best_value),
+    is_featured: Boolean(formData.is_featured),
+    is_active: Boolean(formData.is_active),
+    display_order: Number(formData.display_order) || 1,
+    features: Array.isArray(formData.features?.en) ? formData.features.en.filter(Boolean) : [],
+    features_ar: Array.isArray(formData.features?.ar) ? formData.features.ar.filter(Boolean) : [],
+    features_ph: Array.isArray(formData.features?.ph) ? formData.features.ph.filter(Boolean) : [],
+  };
+
   return (
     <div className={styles.modalBackdrop} onClick={onClose}>
       <div className={styles.modalCard} onClick={(e) => e.stopPropagation()}>
         <div className={styles.modalHeader}>
           <h3>{editTarget ? `Edit Subscription Plan: ${editTarget.name}` : "Create New Subscription Plan"}</h3>
-          <button className={styles.closeBtn} onClick={onClose}><X size={20} /></button>
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <button
+              type="button"
+              className={styles.previewHeaderBtn}
+              onClick={() => setShowPreviewModal(true)}
+              title="Preview Multilingual Web View (3 Languages)"
+            >
+              <Eye size={15} /> Preview (3 Languages)
+            </button>
+            <button className={styles.closeBtn} onClick={onClose} aria-label="Close modal">
+              <X size={20} />
+            </button>
+          </div>
         </div>
 
         <form onSubmit={handleSubmit} style={{ display: "contents" }}>
           <div className={styles.modalBody}>
             {/* 1. Basic Info */}
-            <div className={styles.sectionHeader} style={{ fontSize: "14px", fontWeight: 700, margin: "0 0 4px", color: "#0f172a" }}>
-              1. Basic & Pricing Information
+            <div className={styles.sectionHeader}>
+              <CreditCard size={16} /> 1. Basic & Pricing Information
             </div>
 
             <div className={styles.formGrid}>
               <div className={styles.fieldGroup}>
-                <label>Display Order <span>*</span></label>
+                <label>Display Order <span className={styles.reqStar}>*</span></label>
                 <input
                   type="number"
                   min="1"
@@ -284,13 +324,13 @@ export default function SubscriptionPlanModal({
               </div>
 
               <div className={styles.fieldGroup}>
-                <label>Price ($) <span>*</span></label>
+                <label>Price ($) <span className={styles.reqStar}>*</span></label>
                 <input type="number" step="0.01" min="0" placeholder="e.g. 99" className={fieldErrors.price ? styles.hasError : ""} value={formData.price} onChange={(e) => updateField("price", e.target.value)} required />
                 {fieldErrors.price && <span className={styles.fieldError}><AlertCircle size={12} /> {fieldErrors.price}</span>}
               </div>
 
               <div className={styles.fieldGroup}>
-                <label>Currency Symbol <span>*</span></label>
+                <label>Currency Symbol <span className={styles.reqStar}>*</span></label>
                 <input
                   type="text"
                   className={fieldErrors.currency ? styles.hasError : ""}
@@ -308,17 +348,17 @@ export default function SubscriptionPlanModal({
               </div>
 
               <div className={styles.fieldGroup}>
-                <label>Credits Allocation <span>*</span></label>
+                <label>Credits Allocation <span className={styles.reqStar}>*</span></label>
                 <input type="number" min="0" placeholder="e.g. 300" className={fieldErrors.credits ? styles.hasError : ""} value={formData.credits} onChange={(e) => updateField("credits", e.target.value)} required />
                 {fieldErrors.credits && <span className={styles.fieldError}><AlertCircle size={12} /> {fieldErrors.credits}</span>}
               </div>
             </div>
 
-            <hr style={{ border: "none", borderTop: "1px solid #e2e8f0", margin: "8px 0" }} />
+            <hr style={{ border: "none", borderTop: "1px solid #1f1f1f", margin: "4px 0" }} />
 
             {/* 2. Multilingual Section */}
-            <div className={styles.sectionHeader} style={{ fontSize: "14px", fontWeight: 700, margin: "0 0 4px", color: "#0f172a" }}>
-              2. Multilingual Plan Details & Feature Bullets
+            <div className={styles.sectionHeader}>
+              <Globe size={16} /> 2. Multilingual Plan Details & Feature Bullets
             </div>
 
             <LanguageTabNav activeTab={activeLangTab} onChangeTab={setActiveLangTab} />
@@ -326,7 +366,7 @@ export default function SubscriptionPlanModal({
             <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
               <div className={styles.formGrid}>
                 <div className={styles.fieldGroup}>
-                  <label>{langConfig.nameLabel} <span>*</span></label>
+                  <label>{langConfig.nameLabel} <span className={styles.reqStar}>*</span></label>
                   <input
                     type="text"
                     maxLength={60}
@@ -341,7 +381,7 @@ export default function SubscriptionPlanModal({
                 </div>
 
                 <div className={styles.fieldGroup}>
-                  <label>{langConfig.validityLabel} <span>*</span></label>
+                  <label>{langConfig.validityLabel} <span className={styles.reqStar}>*</span></label>
                   <input
                     type="text"
                     maxLength={40}
@@ -356,7 +396,7 @@ export default function SubscriptionPlanModal({
                 </div>
 
                 <div className={styles.fieldGroup}>
-                  <label>{langConfig.badgeLabel} <span>*</span></label>
+                  <label>{langConfig.badgeLabel} <span className={styles.reqStar}>*</span></label>
                   <input
                     type="text"
                     maxLength={30}
@@ -376,10 +416,10 @@ export default function SubscriptionPlanModal({
 
                 <div className={`${styles.fieldGroup} ${styles.fullWidth}`}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
-                    <label style={{ margin: 0, color: "#0f172a" }}>
+                    <label style={{ margin: 0, color: "#FFFFFF" }}>
                       {langConfig.descLabel} <span className={styles.reqStar}>*</span>
                     </label>
-                    <span style={{ fontSize: 11, color: "#64748b", fontWeight: 400 }}>
+                    <span style={{ fontSize: 11, color: "#A1A1AA", fontWeight: 400 }}>
                       {(formData[langConfig.descKey] || "").length}/250 chars (Max 4 lines)
                     </span>
                   </div>
@@ -403,7 +443,7 @@ export default function SubscriptionPlanModal({
 
               <div className={styles.featureListSection}>
                 <div className={styles.featureListHeader}>
-                  <h4>{langConfig.featureHeading} <span>*</span> <span style={{ fontSize: 11, color: "#64748b", fontWeight: 400 }}>(Max 70 chars per bullet)</span></h4>
+                  <h4>{langConfig.featureHeading} <span className={styles.reqStar}>*</span> <span style={{ fontSize: 11, color: "#A1A1AA", fontWeight: 400 }}>(Max 70 chars per bullet)</span></h4>
                   <button
                     type="button"
                     className={styles.addFeatureBtn}
@@ -457,11 +497,11 @@ export default function SubscriptionPlanModal({
               </div>
             </div>
 
-            <hr style={{ border: "none", borderTop: "1px solid #e2e8f0", margin: "8px 0" }} />
+            <hr style={{ border: "none", borderTop: "1px solid #1f1f1f", margin: "4px 0" }} />
 
             {/* 3. Status & Visibility Checkboxes */}
-            <div className={styles.sectionHeader} style={{ fontSize: "14px", fontWeight: 700, margin: "0 0 4px", color: "#0f172a" }}>
-              3. Visibility & Card Highlights Settings
+            <div className={styles.sectionHeader}>
+              <ShieldCheck size={16} /> 3. Visibility & Card Highlights Settings
             </div>
 
             <div className={styles.formGrid}>
@@ -482,9 +522,120 @@ export default function SubscriptionPlanModal({
                 </div>
               </div>
             </div>
+
+            <hr style={{ border: "none", borderTop: "1px solid #1f1f1f", margin: "4px 0" }} />
+
+            {/* 4. Live Card Web Preview Below Form */}
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
+              <div className={styles.sectionHeader} style={{ margin: 0 }}>
+                <Sparkles size={16} /> 4. Live Web Card Preview ({activeLangTab === "ar" ? "Arabic" : activeLangTab === "ph" ? "Filipino" : "English"})
+              </div>
+              <button
+                type="button"
+                className={styles.previewHeaderBtn}
+                onClick={() => setShowPreviewModal(true)}
+              >
+                <Eye size={14} /> Open 3-Language Popup Preview
+              </button>
+            </div>
+
+            <div
+              style={{
+                background: "#141414",
+                border: formData.is_featured || formData.is_best_value
+                  ? "1.5px solid #E5B80B"
+                  : "1px solid #262626",
+                borderRadius: 14,
+                padding: 20,
+                boxShadow: formData.is_featured || formData.is_best_value
+                  ? "0 8px 24px rgba(229, 184, 11, 0.2)"
+                  : "0 6px 18px rgba(0, 0, 0, 0.6)",
+                position: "relative",
+                display: "flex",
+                flexDirection: "column",
+                gap: 14,
+              }}
+              dir={langConfig.isRtl ? "rtl" : "ltr"}
+            >
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                {formData[langConfig.badgeKey] ? (
+                  <span
+                    className={`${styles.badgePill} ${formData.is_best_value ? styles.gold : styles.purple}`}
+                    style={{ fontSize: 11, padding: "4px 12px" }}
+                  >
+                    {formData[langConfig.badgeKey]}
+                  </span>
+                ) : (
+                  <span />
+                )}
+                <span style={{ fontSize: 11, fontWeight: 700, color: formData.is_active ? "#34d399" : "#A1A1AA" }}>
+                  ● {formData.is_active ? "Active Tier" : "Inactive"}
+                </span>
+              </div>
+
+              <div>
+                <h3 style={{ margin: "0 0 4px", fontSize: 20, fontWeight: 800, color: "#FFFFFF" }}>
+                  {formData[langConfig.nameKey] || "Plan Name Preview"}
+                </h3>
+                {formData[langConfig.descKey] ? (
+                  <p style={{ margin: "0 0 10px", fontSize: 12, color: "#A1A1AA", lineHeight: 1.5 }}>
+                    {formData[langConfig.descKey]}
+                  </p>
+                ) : null}
+                <div style={{ display: "flex", alignItems: "baseline", gap: 6 }}>
+                  <span style={{ fontSize: 28, fontWeight: 900, color: "#E5B80B" }}>
+                    {formData.currency || "$"}{formData.price !== "" ? formData.price : "0"}
+                  </span>
+                  {formData[langConfig.validityKey] && (
+                    <span style={{ fontSize: 12, color: "#A1A1AA", fontWeight: 500 }}>
+                      / {formData[langConfig.validityKey]}
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <div
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 6,
+                  padding: "6px 12px",
+                  background: "rgba(229, 184, 11, 0.14)",
+                  border: "1px solid rgba(229, 184, 11, 0.3)",
+                  borderRadius: 8,
+                  color: "#E5B80B",
+                  fontWeight: 700,
+                  fontSize: 13,
+                  width: "fit-content",
+                }}
+              >
+                <Zap size={14} fill="#E5B80B" color="#E5B80B" /> {formData.credits || 0} Usage Credits
+              </div>
+
+              {(formData.features[activeLangTab] || []).filter(Boolean).length > 0 && (
+                <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 6 }}>
+                  {(formData.features[activeLangTab] || []).filter(Boolean).map((feat, idx) => (
+                    <li key={idx} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, color: "#D4D4D8" }}>
+                      <div style={{ width: 16, height: 16, borderRadius: "50%", background: "rgba(16, 185, 129, 0.18)", display: "flex", alignItems: "center", justifyContent: "center", color: "#34d399", flexShrink: 0 }}>
+                        <Check size={10} strokeWidth={3} />
+                      </div>
+                      <span>{feat}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
           </div>
 
           <div className={styles.modalFooter}>
+            <button
+              type="button"
+              className={styles.secondaryBtn}
+              onClick={() => setShowPreviewModal(true)}
+              style={{ display: "inline-flex", alignItems: "center", gap: 6, marginRight: "auto" }}
+            >
+              <Eye size={16} /> Live Preview (3 Languages)
+            </button>
             <button type="button" className={styles.secondaryBtn} onClick={onClose} disabled={saving}>
               Cancel
             </button>
@@ -494,6 +645,14 @@ export default function SubscriptionPlanModal({
           </div>
         </form>
       </div>
+
+      {/* 3-Language Full Preview Popup Modal */}
+      {showPreviewModal && (
+        <SubscriptionPlanPreviewModal
+          plan={currentPlanForPreview}
+          onClose={() => setShowPreviewModal(false)}
+        />
+      )}
     </div>
   );
 }

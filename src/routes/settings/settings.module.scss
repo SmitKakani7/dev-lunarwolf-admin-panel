@@ -39,17 +39,17 @@
     transition: all 0.2s ease;
 
     &:hover {
-        border-color: #E5B80B;
-        color: #E5B80B;
+        border-color: #18C98B;
+        color: #18C98B;
     }
 }
 
 .activeSubmenu {
-    background: linear-gradient(135deg, #F3C74D 0%, #E5B80B 50%, #C8960C 100%);
+    background: linear-gradient(135deg, #20DF9A 0%, #18C98B 50%, #129A6A 100%);
     color: #000000 !important;
     font-weight: 800;
-    border: 1px solid #F3C74D;
-    box-shadow: 0 4px 16px rgba(229, 184, 11, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.8);
+    border: 1px solid #20DF9A;
+    box-shadow: 0 4px 16px rgba(24, 201, 139, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.8);
 }
 
 .settingsCard {
@@ -73,7 +73,7 @@
         left: 0;
         width: 100%;
         height: 4px;
-        background: linear-gradient(90deg, #F3C74D, #E5B80B, #C8960C);
+        background: linear-gradient(90deg, #20DF9A, #18C98B, #129A6A);
     }
 }
 
@@ -240,10 +240,10 @@
 }
 
 .rowBtnPrimary {
-    background: linear-gradient(135deg, #F3C74D 0%, #E5B80B 50%, #C8960C 100%);
+    background: linear-gradient(135deg, #20DF9A 0%, #18C98B 50%, #129A6A 100%);
     color: #000000;
     font-weight: 800;
-    border: 1px solid #F3C74D;
+    border: 1px solid #20DF9A;
 }
 
 .rowBtnGhost {
@@ -272,7 +272,7 @@
     outline: none;
 
     &:focus {
-        border-color: #E5B80B;
+        border-color: #18C98B;
     }
 }
 
@@ -301,21 +301,21 @@
     align-items: center;
     gap: 6px;
     padding: 10px 18px;
-    background: linear-gradient(135deg, #F3C74D 0%, #E5B80B 50%, #C8960C 100%);
+    background: linear-gradient(135deg, #20DF9A 0%, #18C98B 50%, #129A6A 100%);
     color: #000000;
-    border: 1px solid #F3C74D;
+    border: 1px solid #20DF9A;
     border-radius: 8px;
     font-size: 13px;
     font-weight: 800;
     cursor: pointer;
     white-space: nowrap;
-    box-shadow: 0 4px 16px rgba(229, 184, 11, 0.4);
+    box-shadow: 0 4px 16px rgba(24, 201, 139, 0.4);
     transition: opacity 0.2s, transform 0.15s;
 
     &:hover {
         opacity: 0.95;
         transform: translateY(-1px);
-        box-shadow: 0 6px 22px rgba(229, 184, 11, 0.6);
+        box-shadow: 0 6px 22px rgba(24, 201, 139, 0.6);
     }
 }
 
@@ -345,7 +345,7 @@
     padding: 28px 32px;
     width: 100%;
     max-width: 440px;
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.9), 0 0 25px rgba(229, 184, 11, 0.15);
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.9), 0 0 25px rgba(24, 201, 139, 0.15);
 
     h3 {
         font-size: 17px;
@@ -415,9 +415,9 @@
 
 .retryBtn {
     margin-top: 16px;
-    background: linear-gradient(135deg, #F3C74D 0%, #E5B80B 50%, #C8960C 100%);
+    background: linear-gradient(135deg, #20DF9A 0%, #18C98B 50%, #129A6A 100%);
     color: #000000;
-    border: 1px solid #F3C74D;
+    border: 1px solid #20DF9A;
     border-radius: 8px;
     padding: 8px 18px;
     font-weight: 800;
@@ -433,14 +433,14 @@
 .permBadge {
     display: inline-block;
     padding: 2px 8px;
-    background: rgba(229, 184, 11, 0.14);
-    color: #E5B80B;
+    background: rgba(24, 201, 139, 0.14);
+    color: #18C98B;
     font-size: 11px;
     font-weight: 700;
     letter-spacing: 0.4px;
     text-transform: none;
     border-radius: 4px;
-    border: 1px solid rgba(229, 184, 11, 0.3);
+    border: 1px solid rgba(24, 201, 139, 0.3);
 }
 
 .permBadgeList {
@@ -481,7 +481,7 @@
         height: 15px;
         flex-shrink: 0;
         cursor: pointer;
-        accent-color: #E5B80B;
+        accent-color: #18C98B;
     }
 }
 
@@ -521,7 +521,7 @@
     font-family: inherit;
 
     &:focus {
-        border-color: #E5B80B;
+        border-color: #18C98B;
     }
 }
 
@@ -570,14 +570,14 @@
 .permPathBadge {
     display: inline-block;
     padding: 1px 6px;
-    background: rgba(229, 184, 11, 0.14);
-    color: #E5B80B;
+    background: rgba(24, 201, 139, 0.14);
+    color: #18C98B;
     font-size: 10.5px;
     font-family: monospace;
     margin-left: 6px;
     font-weight: 600;
     border-radius: 4px;
-    border: 1px solid rgba(229, 184, 11, 0.25);
+    border: 1px solid rgba(24, 201, 139, 0.25);
 }
 
 .nestedPermTitle {
@@ -592,7 +592,7 @@
     padding: 28px 32px;
     width: 100%;
     max-width: 750px;
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.9), 0 0 25px rgba(229, 184, 11, 0.15);
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.9), 0 0 25px rgba(24, 201, 139, 0.15);
 
     h3 {
         font-size: 17px;
@@ -673,7 +673,7 @@
     }
 
     input:checked + .slider {
-        background: linear-gradient(135deg, #F3C74D 0%, #E5B80B 50%, #C8960C 100%);
+        background: linear-gradient(135deg, #20DF9A 0%, #18C98B 50%, #129A6A 100%);
     }
 
     input:checked + .slider::before {

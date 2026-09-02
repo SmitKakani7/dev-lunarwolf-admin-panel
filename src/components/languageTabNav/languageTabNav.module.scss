@@ -30,15 +30,15 @@
   text-align: center;
 
   &:hover {
-    color: #E5B80B;
-    background: rgba(229, 184, 11, 0.1);
+    color: #18C98B;
+    background: rgba(24, 201, 139, 0.1);
   }
 
   &.activeLang {
-    background: linear-gradient(135deg, #F3C74D 0%, #E5B80B 50%, #C8960C 100%);
+    background: linear-gradient(135deg, #20DF9A 0%, #18C98B 50%, #129A6A 100%);
     color: #000000;
     font-weight: 800;
-    border: 1px solid #F3C74D;
-    box-shadow: 0 4px 16px rgba(229, 184, 11, 0.4), inset 0 1px 1px rgba(255, 255, 255, 0.7);
+    border: 1px solid #20DF9A;
+    box-shadow: 0 4px 16px rgba(24, 201, 139, 0.4), inset 0 1px 1px rgba(255, 255, 255, 0.7);
   }
 }

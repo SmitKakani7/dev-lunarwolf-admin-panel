@@ -38,7 +38,7 @@
     width: 30px;
     height: 30px;
     border-radius: 50%;
-    background: linear-gradient(135deg, #F3C74D 0%, #E5B80B 50%, #C8960C 100%);
+    background: linear-gradient(135deg, #20DF9A 0%, #18C98B 50%, #129A6A 100%);
     color: #000000;
     display: flex;
     align-items: center;
@@ -111,13 +111,13 @@
     gap: 6px;
 
     &:hover {
-        color: #E5B80B;
+        color: #18C98B;
     }
 }
 
 .activeTab {
-    color: #E5B80B;
-    border-bottom-color: #E5B80B;
+    color: #18C98B;
+    border-bottom-color: #18C98B;
     font-weight: 800;
 }
 
@@ -125,7 +125,7 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    background: linear-gradient(135deg, #F3C74D 0%, #E5B80B 50%, #C8960C 100%);
+    background: linear-gradient(135deg, #20DF9A 0%, #18C98B 50%, #129A6A 100%);
     color: #000000;
     font-size: 10px;
     font-weight: 800;
@@ -219,7 +219,7 @@
 .creditValue {
     font-size: 22px;
     font-weight: 800;
-    color: #E5B80B;
+    color: #18C98B;
 }
 
 .creditUsed {
@@ -238,9 +238,9 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    background: rgba(229, 184, 11, 0.16);
-    color: #E5B80B;
-    border: 1px solid rgba(229, 184, 11, 0.3);
+    background: rgba(24, 201, 139, 0.16);
+    color: #18C98B;
+    border: 1px solid rgba(24, 201, 139, 0.3);
     font-size: 12px;
     font-weight: 800;
     padding: 3px 10px;
@@ -257,7 +257,7 @@
     border-radius: 6px;
     border: 1px solid #262626;
     background: #141414;
-    color: #E5B80B;
+    color: #18C98B;
     font-size: 12px;
     font-weight: 600;
     cursor: pointer;
@@ -265,11 +265,11 @@
     white-space: nowrap;
 
     &:hover {
-        background: linear-gradient(135deg, #F3C74D 0%, #E5B80B 50%, #C8960C 100%);
-        border-color: #F3C74D;
+        background: linear-gradient(135deg, #20DF9A 0%, #18C98B 50%, #129A6A 100%);
+        border-color: #20DF9A;
         color: #000000;
         font-weight: 800;
-        box-shadow: 0 3px 10px rgba(229, 184, 11, 0.4);
+        box-shadow: 0 3px 10px rgba(24, 201, 139, 0.4);
     }
 }
 

@@ -239,14 +239,14 @@ export default function DashboardPage() {
             onClick={() => window.location.reload()}
             style={{
               marginTop: 18,
-              background: "linear-gradient(135deg, #F3C74D 0%, #E5B80B 50%, #C8960C 100%)",
+              background: "linear-gradient(135deg, #20DF9A 0%, #18C98B 50%, #129A6A 100%)",
               color: "#000000",
               fontWeight: 800,
-              border: "1px solid #F3C74D",
+              border: "1px solid #20DF9A",
               padding: "10px 24px",
               borderRadius: "10px",
               cursor: "pointer",
-              boxShadow: "0 4px 14px rgba(229, 184, 11, 0.4)"
+              boxShadow: "0 4px 14px rgba(24, 201, 139, 0.4)"
             }}
           >
             Retry Connection
@@ -267,8 +267,8 @@ export default function DashboardPage() {
   const registrationSourceBreakdown = Array.isArray(sourceBreakdown) && sourceBreakdown.length > 0
     ? sourceBreakdown
     : [
-        { name: "Direct", value: directCount, color: "#E5B80B" },
-        { name: "Referral", value: referralCount, color: "#C8960C" },
+        { name: "Direct", value: directCount, color: "#18C98B" },
+        { name: "Referral", value: referralCount, color: "#129A6A" },
       ].filter(item => item.value > 0);
 
   if (registrationSourceBreakdown.length === 0) {
@@ -632,8 +632,8 @@ export default function DashboardPage() {
                 <AreaChart data={registrationTrend} margin={{ top: 15, right: 10, left: -25, bottom: 0 }}>
                   <defs>
                     <linearGradient id="colorUsers" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#E5B80B" stopOpacity={0.45} />
-                      <stop offset="95%" stopColor="#E5B80B" stopOpacity={0} />
+                      <stop offset="5%" stopColor="#18C98B" stopOpacity={0.45} />
+                      <stop offset="95%" stopColor="#18C98B" stopOpacity={0} />
                     </linearGradient>
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" stroke="#1f1f1f" vertical={false} />
@@ -643,12 +643,12 @@ export default function DashboardPage() {
                   <Area
                     type="monotone"
                     dataKey="New Users"
-                    stroke="#E5B80B"
+                    stroke="#18C98B"
                     strokeWidth={2.5}
                     fillOpacity={1}
                     fill="url(#colorUsers)"
-                    dot={{ fill: "#FFFFFF", stroke: "#E5B80B", strokeWidth: 2, r: 4 }}
-                    activeDot={{ fill: "#FFFFFF", stroke: "#E5B80B", strokeWidth: 3, r: 6 }}
+                    dot={{ fill: "#FFFFFF", stroke: "#18C98B", strokeWidth: 2, r: 4 }}
+                    activeDot={{ fill: "#FFFFFF", stroke: "#18C98B", strokeWidth: 3, r: 6 }}
                   />
                 </AreaChart>
               </ResponsiveContainer>

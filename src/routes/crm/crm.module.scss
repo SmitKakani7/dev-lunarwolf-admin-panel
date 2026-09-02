@@ -49,8 +49,8 @@
     border-radius: 6px 6px 0 0;
 
     &:hover {
-        color: #E5B80B;
-        background: rgba(229, 184, 11, 0.1);
+        color: #18C98B;
+        background: rgba(24, 201, 139, 0.1);
     }
 }
 
@@ -61,10 +61,10 @@
 
 .activeTab {
     color: #000000 !important;
-    background: linear-gradient(135deg, #F3C74D 0%, #E5B80B 50%, #C8960C 100%) !important;
+    background: linear-gradient(135deg, #20DF9A 0%, #18C98B 50%, #129A6A 100%) !important;
     font-weight: 800;
-    border-bottom-color: #F3C74D;
-    box-shadow: 0 4px 14px rgba(229, 184, 11, 0.35);
+    border-bottom-color: #20DF9A;
+    box-shadow: 0 4px 14px rgba(24, 201, 139, 0.35);
 
     .tabIcon {
         transform: scale(1.1);
@@ -122,8 +122,8 @@
     font-family: inherit;
 
     &:focus {
-        border-color: #E5B80B;
-        box-shadow: 0 0 0 3px rgba(229, 184, 11, 0.2);
+        border-color: #18C98B;
+        box-shadow: 0 0 0 3px rgba(24, 201, 139, 0.2);
     }
 }
 
@@ -144,20 +144,20 @@
 .applyBtn {
     height: 36px;
     padding: 0 18px;
-    background: linear-gradient(135deg, #F3C74D 0%, #E5B80B 50%, #C8960C 100%);
+    background: linear-gradient(135deg, #20DF9A 0%, #18C98B 50%, #129A6A 100%);
     color: #000000;
-    border: 1px solid #F3C74D;
+    border: 1px solid #20DF9A;
     border-radius: 8px;
     font-size: 13px;
     font-weight: 800;
     cursor: pointer;
     transition: all 0.2s;
-    box-shadow: 0 2px 10px rgba(229, 184, 11, 0.4);
+    box-shadow: 0 2px 10px rgba(24, 201, 139, 0.4);
 
     &:hover {
         opacity: 0.95;
         transform: translateY(-1px);
-        box-shadow: 0 4px 14px rgba(229, 184, 11, 0.6);
+        box-shadow: 0 4px 14px rgba(24, 201, 139, 0.6);
     }
 }
 
@@ -208,21 +208,21 @@
     align-items: center;
     gap: 8px;
     padding: 10px 22px;
-    background: linear-gradient(135deg, #F3C74D 0%, #E5B80B 50%, #C8960C 100%);
+    background: linear-gradient(135deg, #20DF9A 0%, #18C98B 50%, #129A6A 100%);
     color: #000000;
-    border: 1px solid #F3C74D;
+    border: 1px solid #20DF9A;
     border-radius: 8px;
     font-size: 13.5px;
     font-weight: 800;
     cursor: pointer;
     white-space: nowrap;
-    box-shadow: 0 4px 16px rgba(229, 184, 11, 0.4);
+    box-shadow: 0 4px 16px rgba(24, 201, 139, 0.4);
     transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
     flex-shrink: 0;
 
     &:hover {
         transform: translateY(-2px);
-        box-shadow: 0 6px 22px rgba(229, 184, 11, 0.65);
+        box-shadow: 0 6px 22px rgba(24, 201, 139, 0.65);
         opacity: 0.95;
     }
 
@@ -266,7 +266,7 @@
     width: 36px;
     height: 36px;
     border-radius: 50%;
-    background: linear-gradient(135deg, #F3C74D 0%, #E5B80B 50%, #C8960C 100%);
+    background: linear-gradient(135deg, #20DF9A 0%, #18C98B 50%, #129A6A 100%);
     color: #000000;
     display: flex;
     align-items: center;
@@ -274,7 +274,7 @@
     font-weight: 800;
     font-size: 13px;
     flex-shrink: 0;
-    box-shadow: 0 2px 8px rgba(229, 184, 11, 0.4);
+    box-shadow: 0 2px 8px rgba(24, 201, 139, 0.4);
 }
 
 .nameInfo {
@@ -320,9 +320,9 @@
     border-radius: 20px;
     font-size: 11px;
     font-weight: 700;
-    background: rgba(229, 184, 11, 0.16);
-    color: #E5B80B;
-    border: 1px solid rgba(229, 184, 11, 0.3);
+    background: rgba(24, 201, 139, 0.16);
+    color: #18C98B;
+    border: 1px solid rgba(24, 201, 139, 0.3);
 }
 
 /* ═══════════════════════════════════════════
@@ -385,8 +385,8 @@
 
     &:hover {
         transform: translateY(-4px);
-        box-shadow: 0 12px 24px -10px rgba(0, 0, 0, 0.6), 0 4px 12px rgba(229, 184, 11, 0.2);
-        border-color: rgba(229, 184, 11, 0.4);
+        box-shadow: 0 12px 24px -10px rgba(0, 0, 0, 0.6), 0 4px 12px rgba(24, 201, 139, 0.2);
+        border-color: rgba(24, 201, 139, 0.4);
 
         .kpiGlow {
             opacity: 0.2;
@@ -407,7 +407,7 @@
     }
 
     &.total::before {
-        background: #E5B80B;
+        background: #18C98B;
     }
     &.won::before {
         background: #10b981;
@@ -445,8 +445,8 @@
     transition: transform 0.2s ease;
 
     .total & {
-        background: rgba(229, 184, 11, 0.16);
-        color: #E5B80B;
+        background: rgba(24, 201, 139, 0.16);
+        color: #18C98B;
     }
     .won & {
         background: rgba(16, 185, 129, 0.15);
@@ -489,7 +489,7 @@
     transition: opacity 0.3s;
 
     .total & {
-        background: #E5B80B;
+        background: #18C98B;
     }
     .won & {
         background: #10b981;
@@ -524,7 +524,7 @@
     transition: border-color 0.2s ease;
 
     &:hover {
-        border-color: rgba(229, 184, 11, 0.3);
+        border-color: rgba(24, 201, 139, 0.3);
     }
 }
 
@@ -543,7 +543,7 @@
         justify-content: center;
         flex-shrink: 0;
         background: #141414;
-        color: #E5B80B;
+        color: #18C98B;
         border: 1px solid #262626;
     }
 
@@ -592,7 +592,7 @@
     .tooltipValue {
         font-size: 13.5px;
         font-weight: 800;
-        color: #E5B80B;
+        color: #18C98B;
     }
 }
 
@@ -610,7 +610,7 @@
     &:hover {
         background: #1c1c1c;
         transform: translateY(-2px);
-        border-color: rgba(229, 184, 11, 0.4);
+        border-color: rgba(24, 201, 139, 0.4);
         box-shadow: 0 6px 12px rgba(0, 0, 0, 0.4);
     }
 }
@@ -674,12 +674,12 @@
     margin-top: 4px;
     padding-top: 8px;
     cursor: pointer;
-    color: #E5B80B;
+    color: #18C98B;
     font-size: 11.5px;
     font-weight: 600;
 
     &:hover {
-        color: #F3C74D;
+        color: #20DF9A;
     }
 }
 
@@ -813,7 +813,7 @@
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    box-shadow: 0 30px 70px rgba(0, 0, 0, 0.95), 0 0 30px rgba(229, 184, 11, 0.15);
+    box-shadow: 0 30px 70px rgba(0, 0, 0, 0.95), 0 0 30px rgba(24, 201, 139, 0.15);
     border: 1px solid #222222;
     animation: modalScaleUp 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
@@ -875,7 +875,7 @@
         background: #1f1f1f;
     }
     svg path {
-        stroke: #E5B80B;
+        stroke: #18C98B;
     }
 }
 
@@ -968,7 +968,7 @@
     width: 54px;
     height: 54px;
     border-radius: 50%;
-    background: linear-gradient(135deg, #F3C74D 0%, #E5B80B 50%, #C8960C 100%);
+    background: linear-gradient(135deg, #20DF9A 0%, #18C98B 50%, #129A6A 100%);
     color: #000000;
     display: flex;
     align-items: center;
@@ -976,7 +976,7 @@
     font-weight: 800;
     font-size: 20px;
     flex-shrink: 0;
-    box-shadow: 0 4px 14px rgba(229, 184, 11, 0.45);
+    box-shadow: 0 4px 14px rgba(24, 201, 139, 0.45);
 }
 
 .summaryInfo {
@@ -1072,9 +1072,9 @@
     align-items: center;
     gap: 6px;
     padding: 6px 14px;
-    background: linear-gradient(135deg, #F3C74D 0%, #E5B80B 50%, #C8960C 100%);
+    background: linear-gradient(135deg, #20DF9A 0%, #18C98B 50%, #129A6A 100%);
     color: #000000;
-    border: 1px solid #F3C74D;
+    border: 1px solid #20DF9A;
     border-radius: 6px;
     font-size: 12px;
     font-weight: 800;
@@ -1084,7 +1084,7 @@
     &:hover {
         opacity: 0.95;
         transform: translateY(-1px);
-        box-shadow: 0 4px 12px rgba(229, 184, 11, 0.4);
+        box-shadow: 0 4px 12px rgba(24, 201, 139, 0.4);
     }
 }
 
@@ -1101,7 +1101,7 @@
 
     &:hover {
         background: #1c1c1c;
-        border-color: rgba(229, 184, 11, 0.3);
+        border-color: rgba(24, 201, 139, 0.3);
         box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
     }
 }
@@ -1140,9 +1140,9 @@
     align-items: center;
     gap: 6px;
     padding: 5px 12px;
-    background: rgba(229, 184, 11, 0.16);
-    color: #E5B80B;
-    border: 1px solid rgba(229, 184, 11, 0.3);
+    background: rgba(24, 201, 139, 0.16);
+    color: #18C98B;
+    border: 1px solid rgba(24, 201, 139, 0.3);
     border-radius: 6px;
     font-size: 11px;
     font-weight: 700;
@@ -1150,7 +1150,7 @@
     transition: all 0.15s;
 
     &:hover {
-        background: linear-gradient(135deg, #F3C74D 0%, #E5B80B 50%, #C8960C 100%);
+        background: linear-gradient(135deg, #20DF9A 0%, #18C98B 50%, #129A6A 100%);
         color: #000000;
         font-weight: 800;
     }
@@ -1224,8 +1224,8 @@
     transition: border-color 0.2s;
 
     &:focus {
-        border-color: #E5B80B;
-        box-shadow: 0 0 0 3px rgba(229, 184, 11, 0.2);
+        border-color: #18C98B;
+        box-shadow: 0 0 0 3px rgba(24, 201, 139, 0.2);
     }
 }
 

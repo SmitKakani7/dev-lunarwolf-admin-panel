@@ -22,7 +22,7 @@
     max-height: 88vh;
     display: flex;
     flex-direction: column;
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.95), 0 0 30px rgba(229, 184, 11, 0.15);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.95), 0 0 30px rgba(24, 201, 139, 0.15);
     overflow: hidden;
     animation: fadeUp 0.22s ease-out;
 
@@ -65,7 +65,7 @@
     width: 38px;
     height: 38px;
     border-radius: 10px;
-    background: linear-gradient(135deg, #F3C74D 0%, #E5B80B 50%, #C8960C 100%);
+    background: linear-gradient(135deg, #20DF9A 0%, #18C98B 50%, #129A6A 100%);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -103,9 +103,9 @@
 }
 
 .pairBadge {
-    background: rgba(229, 184, 11, 0.16);
-    color: #E5B80B;
-    border: 1px solid rgba(229, 184, 11, 0.3);
+    background: rgba(24, 201, 139, 0.16);
+    color: #18C98B;
+    border: 1px solid rgba(24, 201, 139, 0.3);
     font-size: 11px;
     font-weight: 700;
     padding: 3px 9px;
@@ -132,7 +132,7 @@
     border-radius: 6px;
     border: 1px solid #262626;
     background: #141414;
-    color: #E5B80B;
+    color: #18C98B;
     font-size: 12px;
     font-weight: 700;
     cursor: pointer;
@@ -140,8 +140,8 @@
     white-space: nowrap;
 
     &:hover {
-        background: linear-gradient(135deg, #F3C74D 0%, #E5B80B 50%, #C8960C 100%);
-        border-color: #F3C74D;
+        background: linear-gradient(135deg, #20DF9A 0%, #18C98B 50%, #129A6A 100%);
+        border-color: #20DF9A;
         color: #000000;
     }
 }
@@ -252,28 +252,28 @@
 }
 
 .userIcon {
-    background: linear-gradient(135deg, #F3C74D 0%, #E5B80B 50%, #C8960C 100%);
+    background: linear-gradient(135deg, #20DF9A 0%, #18C98B 50%, #129A6A 100%);
     color: #000000;
     font-weight: 800;
 }
 
 .botIcon {
     background: #1c1c1c;
-    color: #E5B80B;
+    color: #18C98B;
     border: 1px solid #2a2a2a;
 }
 
 /* User bubble */
 .userMessage {
-    background: linear-gradient(135deg, #F3C74D 0%, #E5B80B 50%, #C8960C 100%);
+    background: linear-gradient(135deg, #20DF9A 0%, #18C98B 50%, #129A6A 100%);
     color: #000000;
     border-radius: 14px 14px 4px 14px;
     padding: 11px 15px;
     font-size: 14px;
     font-weight: 700;
     line-height: 1.55;
-    box-shadow: 0 4px 14px rgba(229, 184, 11, 0.35);
-    border: 1px solid #F3C74D;
+    box-shadow: 0 4px 14px rgba(24, 201, 139, 0.35);
+    border: 1px solid #20DF9A;
     word-break: break-word;
 }
 
@@ -331,7 +331,7 @@
     }
     code {
         background: #1c1c1c;
-        color: #E5B80B;
+        color: #18C98B;
         border-radius: 4px;
         padding: 1px 5px;
         font-size: 12px;
@@ -355,7 +355,7 @@
     }
     th {
         background: #0d0d0d;
-        color: #E5B80B;
+        color: #18C98B;
         font-weight: 700;
         padding: 7px 10px;
         text-align: left;
@@ -369,7 +369,7 @@
         background: #0a0a0a;
     }
     blockquote {
-        border-left: 3px solid #E5B80B;
+        border-left: 3px solid #18C98B;
         padding-left: 12px;
         color: #A1A1AA;
         margin: 8px 0;
@@ -380,7 +380,7 @@
         margin: 12px 0;
     }
     a {
-        color: #E5B80B;
+        color: #18C98B;
         text-decoration: underline;
     }
 }
@@ -481,7 +481,7 @@
     }
     th {
         background: #0d0d0d;
-        color: #E5B80B;
+        color: #18C98B;
         font-weight: 700;
         padding: 8px 12px;
         text-align: left;
@@ -497,7 +497,7 @@
     }
     code {
         background: #1c1c1c;
-        color: #E5B80B;
+        color: #18C98B;
         border-radius: 4px;
         padding: 2px 6px;
         font-size: 12px;
@@ -514,7 +514,7 @@
         margin: 10px 0;
     }
     blockquote {
-        border-left: 3px solid #E5B80B;
+        border-left: 3px solid #18C98B;
         padding-left: 14px;
         color: #A1A1AA;
         margin: 10px 0;
@@ -526,7 +526,7 @@
         margin: 14px 0;
     }
     a {
-        color: #E5B80B;
+        color: #18C98B;
     }
 }
 

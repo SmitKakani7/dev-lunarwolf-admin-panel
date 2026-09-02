@@ -543,12 +543,12 @@ export default function SubscriptionPlanModal({
               style={{
                 background: "#141414",
                 border: formData.is_featured || formData.is_best_value
-                  ? "1.5px solid #E5B80B"
+                  ? "1.5px solid #18C98B"
                   : "1px solid #262626",
                 borderRadius: 14,
                 padding: 20,
                 boxShadow: formData.is_featured || formData.is_best_value
-                  ? "0 8px 24px rgba(229, 184, 11, 0.2)"
+                  ? "0 8px 24px rgba(24, 201, 139, 0.2)"
                   : "0 6px 18px rgba(0, 0, 0, 0.6)",
                 position: "relative",
                 display: "flex",
@@ -583,7 +583,7 @@ export default function SubscriptionPlanModal({
                   </p>
                 ) : null}
                 <div style={{ display: "flex", alignItems: "baseline", gap: 6 }}>
-                  <span style={{ fontSize: 28, fontWeight: 900, color: "#E5B80B" }}>
+                  <span style={{ fontSize: 28, fontWeight: 900, color: "#18C98B" }}>
                     {formData.currency || "$"}{formData.price !== "" ? formData.price : "0"}
                   </span>
                   {formData[langConfig.validityKey] && (
@@ -600,16 +600,16 @@ export default function SubscriptionPlanModal({
                   alignItems: "center",
                   gap: 6,
                   padding: "6px 12px",
-                  background: "rgba(229, 184, 11, 0.14)",
-                  border: "1px solid rgba(229, 184, 11, 0.3)",
+                  background: "rgba(24, 201, 139, 0.14)",
+                  border: "1px solid rgba(24, 201, 139, 0.3)",
                   borderRadius: 8,
-                  color: "#E5B80B",
+                  color: "#18C98B",
                   fontWeight: 700,
                   fontSize: 13,
                   width: "fit-content",
                 }}
               >
-                <Zap size={14} fill="#E5B80B" color="#E5B80B" /> {formData.credits || 0} Usage Credits
+                <Zap size={14} fill="#18C98B" color="#18C98B" /> {formData.credits || 0} Usage Credits
               </div>
 
               {(formData.features[activeLangTab] || []).filter(Boolean).length > 0 && (

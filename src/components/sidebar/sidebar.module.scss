@@ -108,7 +108,7 @@
                     border-color: #1a1a1a;
 
                     .iconWrap svg {
-                        color: #E5B80B;
+                        color: #18C98B;
                     }
 
                     .menuLabel {
@@ -118,14 +118,14 @@
 
                 /* Exact Active Style matching User Image */
                 &.active {
-                    background: linear-gradient(90deg, rgba(229, 184, 11, 0.25) 0%, rgba(229, 184, 11, 0.08) 35%, #121212 100%);
-                    border: 1px solid rgba(229, 184, 11, 0.65);
-                    box-shadow: 0 0 16px rgba(229, 184, 11, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+                    background: linear-gradient(90deg, rgba(24, 201, 139, 0.25) 0%, rgba(24, 201, 139, 0.08) 35%, #121212 100%);
+                    border: 1px solid rgba(24, 201, 139, 0.65);
+                    box-shadow: 0 0 16px rgba(24, 201, 139, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.08);
 
                     .iconWrap {
                         svg {
-                            color: #E5B80B;
-                            filter: drop-shadow(0 0 4px rgba(229, 184, 11, 0.5));
+                            color: #18C98B;
+                            filter: drop-shadow(0 0 4px rgba(24, 201, 139, 0.5));
                         }
                     }
 
@@ -216,7 +216,7 @@
                     border-color: #1a1a1a;
 
                     .iconWrap svg {
-                        color: #E5B80B;
+                        color: #18C98B;
                     }
 
                     span {
@@ -225,15 +225,15 @@
                 }
 
                 &.subMenuItemActive {
-                    background: linear-gradient(90deg, rgba(229, 184, 11, 0.22) 0%, rgba(229, 184, 11, 0.06) 40%, #121212 100%);
-                    border: 1px solid rgba(229, 184, 11, 0.55);
+                    background: linear-gradient(90deg, rgba(24, 201, 139, 0.22) 0%, rgba(24, 201, 139, 0.06) 40%, #121212 100%);
+                    border: 1px solid rgba(24, 201, 139, 0.55);
 
                     &::before {
-                        background: #E5B80B;
+                        background: #18C98B;
                     }
 
                     .iconWrap svg {
-                        color: #E5B80B;
+                        color: #18C98B;
                     }
 
                     span {
@@ -260,7 +260,7 @@
             border-radius: 10px;
             z-index: 1000;
             overflow: hidden;
-            box-shadow: 0 12px 36px rgba(0, 0, 0, 0.95), 0 0 20px rgba(229, 184, 11, 0.12);
+            box-shadow: 0 12px 36px rgba(0, 0, 0, 0.95), 0 0 20px rgba(24, 201, 139, 0.12);
             border: 1px solid #222222;
 
             .dropdownItem {
@@ -275,11 +275,11 @@
                 gap: 10px;
 
                 &:hover {
-                    background: rgba(229, 184, 11, 0.14);
-                    color: #E5B80B;
+                    background: rgba(24, 201, 139, 0.14);
+                    color: #18C98B;
 
                     .dropdownIcon path {
-                        stroke: #E5B80B;
+                        stroke: #18C98B;
                     }
                 }
 
@@ -310,25 +310,25 @@
 
             &:hover {
                 background: #141414;
-                border-color: rgba(229, 184, 11, 0.4);
+                border-color: rgba(24, 201, 139, 0.4);
                 box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
             }
 
             .profile {
                 width: 32px;
                 height: 32px;
-                background: rgba(229, 184, 11, 0.12);
-                border: 1px solid rgba(229, 184, 11, 0.35);
+                background: rgba(24, 201, 139, 0.12);
+                border: 1px solid rgba(24, 201, 139, 0.35);
                 border-radius: 50%;
                 display: flex;
                 align-items: center;
                 justify-content: center;
-                color: #E5B80B;
+                color: #18C98B;
                 font-weight: 800;
                 font-size: 13px;
 
                 svg path {
-                    stroke: #E5B80B;
+                    stroke: #18C98B;
                 }
             }
 
@@ -403,7 +403,7 @@
     padding: 28px 32px;
     width: 100%;
     max-width: 400px;
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.95), 0 0 25px rgba(229, 184, 11, 0.15);
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.95), 0 0 25px rgba(24, 201, 139, 0.15);
     animation: modalScale 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
 
     h3 {

@@ -26,7 +26,7 @@ export default function Error({ error, reset }) {
           borderRadius: 16,
           padding: 28,
           textAlign: "center",
-          boxShadow: "0 20px 60px rgba(0, 0, 0, 0.95), 0 0 25px rgba(229, 184, 11, 0.15)",
+          boxShadow: "0 20px 60px rgba(0, 0, 0, 0.95), 0 0 25px rgba(24, 201, 139, 0.15)",
         }}
       >
         <h3 style={{ margin: "0 0 8px", fontSize: 18, fontWeight: 700, color: "#FFFFFF" }}>
@@ -40,14 +40,14 @@ export default function Error({ error, reset }) {
             onClick={() => reset()}
             style={{
               padding: "9px 20px",
-              background: "linear-gradient(135deg, #F3C74D 0%, #E5B80B 50%, #C8960C 100%)",
+              background: "linear-gradient(135deg, #20DF9A 0%, #18C98B 50%, #129A6A 100%)",
               color: "#000000",
-              border: "1px solid #F3C74D",
+              border: "1px solid #20DF9A",
               borderRadius: 8,
               fontSize: 13,
               fontWeight: 800,
               cursor: "pointer",
-              boxShadow: "0 4px 14px rgba(229, 184, 11, 0.4)",
+              boxShadow: "0 4px 14px rgba(24, 201, 139, 0.4)",
             }}
           >
             Retry

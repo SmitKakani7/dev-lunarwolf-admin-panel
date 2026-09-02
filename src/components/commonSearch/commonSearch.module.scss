@@ -35,8 +35,8 @@
         transition: border-color 0.2s, box-shadow 0.2s;
 
         &:focus {
-            border: 1px solid #E5B80B;
-            box-shadow: 0 0 0 3px rgba(229, 184, 11, 0.2);
+            border: 1px solid #18C98B;
+            box-shadow: 0 0 0 3px rgba(24, 201, 139, 0.2);
         }
     }
 
@@ -55,7 +55,7 @@
         transform: translateY(-50%);
 
         svg path {
-            stroke: #E5B80B;
+            stroke: #18C98B;
         }
     }
 

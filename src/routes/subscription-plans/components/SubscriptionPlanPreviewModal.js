@@ -80,12 +80,12 @@ export default function SubscriptionPlanPreviewModal({ plan, onClose }) {
             style={{
               background: "#141414",
               border: plan.is_featured || plan.is_best_value
-                ? "1.5px solid #E5B80B"
+                ? "1.5px solid #18C98B"
                 : "1px solid #262626",
               borderRadius: 16,
               padding: 24,
               boxShadow: plan.is_featured || plan.is_best_value
-                ? "0 10px 30px rgba(229, 184, 11, 0.25), 0 0 15px rgba(229, 184, 11, 0.15)"
+                ? "0 10px 30px rgba(24, 201, 139, 0.25), 0 0 15px rgba(24, 201, 139, 0.15)"
                 : "0 10px 25px rgba(0, 0, 0, 0.8)",
               position: "relative",
               display: "flex",
@@ -122,7 +122,7 @@ export default function SubscriptionPlanPreviewModal({ plan, onClose }) {
                 </p>
               )}
               <div style={{ display: "flex", alignItems: "baseline", gap: 6 }}>
-                <span style={{ fontSize: 32, fontWeight: 900, color: "#E5B80B", textShadow: "0 0 15px rgba(229, 184, 11, 0.3)" }}>
+                <span style={{ fontSize: 32, fontWeight: 900, color: "#18C98B", textShadow: "0 0 15px rgba(24, 201, 139, 0.3)" }}>
                   {plan.currency || "$"}{plan.price}
                 </span>
                 {langContent.validity && (
@@ -140,16 +140,16 @@ export default function SubscriptionPlanPreviewModal({ plan, onClose }) {
                 alignItems: "center",
                 gap: 8,
                 padding: "8px 14px",
-                background: "rgba(229, 184, 11, 0.14)",
-                border: "1px solid rgba(229, 184, 11, 0.3)",
+                background: "rgba(24, 201, 139, 0.14)",
+                border: "1px solid rgba(24, 201, 139, 0.3)",
                 borderRadius: 10,
-                color: "#E5B80B",
+                color: "#18C98B",
                 fontWeight: 700,
                 fontSize: 14,
                 width: "fit-content",
               }}
             >
-              <Zap size={16} fill="#E5B80B" color="#E5B80B" /> {plan.credits} Usage Credits
+              <Zap size={16} fill="#18C98B" color="#18C98B" /> {plan.credits} Usage Credits
             </div>
 
             <hr style={{ border: "none", borderTop: "1px solid #262626", margin: "4px 0" }} />
@@ -183,11 +183,11 @@ export default function SubscriptionPlanPreviewModal({ plan, onClose }) {
                 height: 44,
                 fontSize: 14,
                 marginTop: 4,
-                background: "linear-gradient(135deg, #F3C74D 0%, #E5B80B 50%, #C8960C 100%)",
+                background: "linear-gradient(135deg, #20DF9A 0%, #18C98B 50%, #129A6A 100%)",
                 color: "#000000",
                 fontWeight: 800,
-                border: "1px solid #F3C74D",
-                boxShadow: "0 4px 14px rgba(229, 184, 11, 0.4)",
+                border: "1px solid #20DF9A",
+                boxShadow: "0 4px 14px rgba(24, 201, 139, 0.4)",
               }}
             >
               {previewLangTab === "ar" ? "اختر الخطة" : previewLangTab === "ph" ? "Pumili ng Plan" : "Choose Plan"}
@@ -197,7 +197,7 @@ export default function SubscriptionPlanPreviewModal({ plan, onClose }) {
             {/* Card Footer Metadata */}
             <div style={{ fontSize: 11, color: "#A1A1AA", display: "flex", justifyContent: "space-between", paddingTop: 4 }}>
               <span>Order #{plan.display_order}</span>
-              <span>ID: <code style={{ background: "#1c1c1c", color: "#E5B80B", padding: "1px 6px", borderRadius: 4, border: "1px solid #262626" }}>{plan.id}</code></span>
+              <span>ID: <code style={{ background: "#1c1c1c", color: "#18C98B", padding: "1px 6px", borderRadius: 4, border: "1px solid #262626" }}>{plan.id}</code></span>
             </div>
           </div>
         </div>

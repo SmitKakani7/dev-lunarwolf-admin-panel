@@ -145,7 +145,7 @@
   box-sizing: border-box;
 
   &:focus {
-    border-color: #E5B80B;
+    border-color: #18C98B;
   }
 
   option {
@@ -158,9 +158,9 @@
 .btnPrimary {
   height: 38px;
   padding: 0 16px;
-  background: linear-gradient(135deg, #F3C74D 0%, #E5B80B 50%, #C8960C 100%);
+  background: linear-gradient(135deg, #20DF9A 0%, #18C98B 50%, #129A6A 100%);
   color: #000000;
-  border: 1px solid #F3C74D;
+  border: 1px solid #20DF9A;
   font-size: 13px;
   font-weight: 800;
   cursor: pointer;
@@ -168,11 +168,11 @@
   align-items: center;
   gap: 6px;
   border-radius: 8px;
-  box-shadow: 0 4px 16px rgba(229, 184, 11, 0.4), inset 0 1px 1px rgba(255, 255, 255, 0.8);
+  box-shadow: 0 4px 16px rgba(24, 201, 139, 0.4), inset 0 1px 1px rgba(255, 255, 255, 0.8);
   transition: all 0.15s ease;
 
   &:hover {
-    box-shadow: 0 6px 24px rgba(229, 184, 11, 0.65), inset 0 1px 2px rgba(255, 255, 255, 1);
+    box-shadow: 0 6px 24px rgba(24, 201, 139, 0.65), inset 0 1px 2px rgba(255, 255, 255, 1);
     transform: translateY(-1px);
     filter: brightness(1.06);
   }
@@ -224,8 +224,8 @@
   transition: box-shadow 0.2s ease, border-color 0.2s ease;
 
   &:hover {
-    border-color: #E5B80B;
-    box-shadow: 0 4px 22px rgba(229, 184, 11, 0.35);
+    border-color: #18C98B;
+    box-shadow: 0 4px 22px rgba(24, 201, 139, 0.35);
   }
 }
 
@@ -327,9 +327,9 @@
   border-radius: 4px;
 
   &.regular {
-    background: rgba(229, 184, 11, 0.16);
-    color: #E5B80B;
-    border-color: rgba(229, 184, 11, 0.35);
+    background: rgba(24, 201, 139, 0.16);
+    color: #18C98B;
+    border-color: rgba(24, 201, 139, 0.35);
   }
 }
 
@@ -378,7 +378,7 @@
 
     &::before {
       content: "•";
-      color: #E5B80B;
+      color: #18C98B;
       font-weight: bold;
       flex-shrink: 0;
     }
@@ -462,8 +462,8 @@
 
   &:hover {
     background: #1f1f1f;
-    color: #E5B80B;
-    border-color: #E5B80B;
+    color: #18C98B;
+    border-color: #18C98B;
   }
 
   &.danger:hover {
@@ -497,7 +497,7 @@
   flex-direction: column;
   border-radius: 16px;
   border: 1px solid #222222;
-  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.95), 0 0 30px rgba(229, 184, 11, 0.15);
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.95), 0 0 30px rgba(24, 201, 139, 0.15);
   overflow: hidden;
   animation: modalFadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -556,9 +556,9 @@
   flex-shrink: 0;
 
   &:hover {
-    color: #E5B80B;
+    color: #18C98B;
     background: #1f1f1f;
-    border-color: #E5B80B;
+    border-color: #18C98B;
   }
 }
 
@@ -586,7 +586,7 @@
   grid-column: 1 / -1;
   font-size: 13px;
   font-weight: 800;
-  color: #E5B80B;
+  color: #18C98B;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   padding-bottom: 6px;
@@ -658,8 +658,8 @@
   transition: all 0.2s ease;
 
   &:focus {
-    border-color: #E5B80B;
-    box-shadow: 0 0 0 3px rgba(229, 184, 11, 0.25);
+    border-color: #18C98B;
+    box-shadow: 0 0 0 3px rgba(24, 201, 139, 0.25);
   }
 }
 
@@ -684,8 +684,8 @@
   transition: all 0.2s ease;
 
   &:focus {
-    border-color: #E5B80B;
-    box-shadow: 0 0 0 3px rgba(229, 184, 11, 0.25);
+    border-color: #18C98B;
+    box-shadow: 0 0 0 3px rgba(24, 201, 139, 0.25);
   }
 }
 
@@ -703,8 +703,8 @@
   transition: all 0.2s ease;
 
   &:focus {
-    border-color: #E5B80B;
-    box-shadow: 0 0 0 3px rgba(229, 184, 11, 0.25);
+    border-color: #18C98B;
+    box-shadow: 0 0 0 3px rgba(24, 201, 139, 0.25);
   }
 }
 
@@ -782,8 +782,8 @@
     padding: 12px 14px;
     text-align: left;
     font-weight: 700;
-    color: #E5B80B;
-    border-bottom: 1.5px solid rgba(229, 184, 11, 0.35);
+    color: #18C98B;
+    border-bottom: 1.5px solid rgba(24, 201, 139, 0.35);
     white-space: nowrap;
   }
 
@@ -795,7 +795,7 @@
   }
 
   tbody tr:hover {
-    background: rgba(229, 184, 11, 0.08);
+    background: rgba(24, 201, 139, 0.08);
   }
 }
 
@@ -842,15 +842,15 @@
   text-align: center;
 
   &:hover {
-    color: #E5B80B;
-    background: rgba(229, 184, 11, 0.12);
+    color: #18C98B;
+    background: rgba(24, 201, 139, 0.12);
   }
 
   &.activeLang {
-    background: linear-gradient(135deg, #F3C74D 0%, #E5B80B 50%, #C8960C 100%);
+    background: linear-gradient(135deg, #20DF9A 0%, #18C98B 50%, #129A6A 100%);
     color: #000000;
     font-weight: 800;
-    border: 1px solid #F3C74D;
-    box-shadow: 0 4px 14px rgba(229, 184, 11, 0.4);
+    border: 1px solid #20DF9A;
+    box-shadow: 0 4px 14px rgba(24, 201, 139, 0.4);
   }
 }

@@ -244,7 +244,7 @@ function DateConfigModal({ activeCellEdit, onClose, onApply, selectedOffDays }) 
                 </div>
                 <div className={styles.statusModalBody} style={{ padding: "20px", display: "flex", flexDirection: "column", gap: "16px" }}>
                     <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-                        <Calendar size={20} color="#E5B80B" />
+                        <Calendar size={20} color="#18C98B" />
                         <div>
                             <div style={{ fontSize: "15px", fontWeight: 700, color: "#FFFFFF" }}>
                                 {fmtDate(activeCellEdit.dateStr)}
@@ -2001,7 +2001,7 @@ function HrmsInner() {
                                                                 Radius: {loc.radius}m | Lat: {parseFloat(loc.latitude).toFixed(5)}, Lon: {parseFloat(loc.longitude).toFixed(5)}
                                                             </div>
                                                             {loc.map_url && (
-                                                                <a href={loc.map_url} target="_blank" rel="noopener noreferrer" style={{ fontSize: "11px", color: "#E5B80B", textDecoration: "underline", display: "inline-block", marginTop: "4px" }}>
+                                                                <a href={loc.map_url} target="_blank" rel="noopener noreferrer" style={{ fontSize: "11px", color: "#18C98B", textDecoration: "underline", display: "inline-block", marginTop: "4px" }}>
                                                                     View on Google Maps
                                                                 </a>
                                                             )}

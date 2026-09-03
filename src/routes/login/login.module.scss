@@ -39,11 +39,12 @@
 
   .box {
     .topColorBand {
-      height: 200px;
+      height: 160px;
       position: relative;
       display: flex;
-      align-items: last baseline;
+      align-items: center;
       justify-content: center;
+      top: 40px;
 
       // ellipse gold blur
       &::before {

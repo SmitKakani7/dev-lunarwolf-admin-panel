@@ -122,7 +122,7 @@ export default function Login() {
         >
           <div className={styles.topColorBand}>
             <img src={grid} className={styles.gridImage} alt="" />
-            <Image src={LoginImage} width={250} height={100} alt="Logo" style={{ position: 'relative', zIndex: 1 }} />
+            <img src={LoginImage} alt="Logo" style={{ width: '150px',  objectFit: 'cover' }} />
           </div>
           <div className={styles.contnet}>
             <h1>Administrator Login</h1>

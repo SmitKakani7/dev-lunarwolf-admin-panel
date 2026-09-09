@@ -146,8 +146,7 @@ export default function SubscriptionPlanModal({
     if (!safeTrim(formData.validity)) errors.validity = "English Validity is required.";
     else if (safeTrim(formData.validity).length > 40) errors.validity = "English Validity must not exceed 40 characters.";
 
-    if (!safeTrim(formData.badge)) errors.badge = "English Badge label is required.";
-    else if (safeTrim(formData.badge).length > 30) errors.badge = "English Badge label must not exceed 30 characters.";
+    if (safeTrim(formData.badge).length > 30) errors.badge = "English Badge label must not exceed 30 characters.";
 
     if (!safeTrim(formData.description)) errors.description = "English Description is required.";
     else if (safeTrim(formData.description).length > 250) errors.description = "English Description must not exceed 250 characters (max 4 lines).";
@@ -162,8 +161,7 @@ export default function SubscriptionPlanModal({
     if (!safeTrim(formData.validity_ar)) errors.validity_ar = "Arabic Validity is required.";
     else if (safeTrim(formData.validity_ar).length > 40) errors.validity_ar = "Arabic Validity must not exceed 40 characters.";
 
-    if (!safeTrim(formData.badge_ar)) errors.badge_ar = "Arabic Badge label is required.";
-    else if (safeTrim(formData.badge_ar).length > 30) errors.badge_ar = "Arabic Badge label must not exceed 30 characters.";
+    if (safeTrim(formData.badge_ar).length > 30) errors.badge_ar = "Arabic Badge label must not exceed 30 characters.";
 
     if (!safeTrim(formData.description_ar)) errors.description_ar = "Arabic Description is required.";
     else if (safeTrim(formData.description_ar).length > 250) errors.description_ar = "Arabic Description must not exceed 250 characters (max 4 lines).";
@@ -178,8 +176,7 @@ export default function SubscriptionPlanModal({
     if (!safeTrim(formData.validity_ph)) errors.validity_ph = "Filipino Validity is required.";
     else if (safeTrim(formData.validity_ph).length > 40) errors.validity_ph = "Filipino Validity must not exceed 40 characters.";
 
-    if (!safeTrim(formData.badge_ph)) errors.badge_ph = "Filipino Badge label is required.";
-    else if (safeTrim(formData.badge_ph).length > 30) errors.badge_ph = "Filipino Badge label must not exceed 30 characters.";
+    if (safeTrim(formData.badge_ph).length > 30) errors.badge_ph = "Filipino Badge label must not exceed 30 characters.";
 
     if (!safeTrim(formData.description_ph)) errors.description_ph = "Filipino Description is required.";
     else if (safeTrim(formData.description_ph).length > 250) errors.description_ph = "Filipino Description must not exceed 250 characters (max 4 lines).";
@@ -396,7 +393,9 @@ export default function SubscriptionPlanModal({
                 </div>
 
                 <div className={styles.fieldGroup}>
-                  <label>{langConfig.badgeLabel} <span className={styles.reqStar}>*</span></label>
+                  <label>
+                    {langConfig.badgeLabel} <span style={{ fontSize: 11, color: "#A1A1AA", fontWeight: 400 }}>(Optional)</span>
+                  </label>
                   <input
                     type="text"
                     maxLength={30}
@@ -405,7 +404,6 @@ export default function SubscriptionPlanModal({
                     value={formData[langConfig.badgeKey] || ""}
                     onChange={(e) => updateField(langConfig.badgeKey, e.target.value)}
                     dir={langConfig.isRtl ? "rtl" : "ltr"}
-                    required
                   />
                   {fieldErrors[langConfig.badgeKey] && (
                     <span className={styles.fieldError}>

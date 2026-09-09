@@ -51,7 +51,7 @@ const NAV_ITEMS = [
   { path: "/user", label: "User", icon: UsersIcon },
   { path: "/subscription-plans", label: "Subscription Plans", icon: CreditCard },
   { path: "/referrals", label: "Referrals", icon: CoursesIcon },
-  { path: "/brokers", label: "Brokers", icon: Building2 },
+  // { path: "/brokers", label: "Brokers", icon: Building2 },
   { path: "/history", label: "History", icon: CourseCategoriesIcon },
   // { path: "/crm", label: "CRM", icon: UtilityIcon },
   // { path: "/hrms", label: "HRMS", icon: Briefcase },

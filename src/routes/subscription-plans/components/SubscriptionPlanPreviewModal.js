@@ -51,7 +51,7 @@ export default function SubscriptionPlanPreviewModal({ plan, onClose }) {
   const langContent = getLangData();
 
   return (
-    <div className={styles.modalBackdrop} onClick={onClose}>
+    <div className={styles.modalOverlay || styles.modalBackdrop} onClick={onClose}>
       <div
         className={styles.modalCard}
         style={{ maxWidth: 520, width: "100%" }}

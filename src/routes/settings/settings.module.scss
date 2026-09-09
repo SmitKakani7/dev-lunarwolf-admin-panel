@@ -328,14 +328,10 @@
     -webkit-backdrop-filter: blur(6px);
     z-index: 9999;
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     justify-content: center;
     padding: 20px;
     overflow-y: auto;
-
-    @media(min-height: 700px) {
-        align-items: center;
-    }
 }
 
 .formModal {

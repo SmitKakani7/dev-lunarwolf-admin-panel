@@ -279,7 +279,7 @@ export default function SubscriptionPlanModal({
   };
 
   return (
-    <div className={styles.modalBackdrop} onClick={onClose}>
+    <div className={styles.modalOverlay || styles.modalBackdrop} onClick={onClose}>
       <div className={styles.modalCard} onClick={(e) => e.stopPropagation()}>
         <div className={styles.modalHeader}>
           <h3>{editTarget ? `Edit Subscription Plan: ${editTarget.name}` : "Create New Subscription Plan"}</h3>

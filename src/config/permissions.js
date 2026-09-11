@@ -91,6 +91,12 @@ export const SYSTEM_PERMISSIONS = [
     path: "/brokers"
   },
   {
+    name: "deposits",
+    label: "Crypto Deposits & Payments",
+    description: "Access to view crypto deposits and payment transactions",
+    path: "/deposits"
+  },
+  {
     name: "setting",
     label: "Settings Module",
     description: "Access to core Settings (credits, lookups, projects)",
@@ -127,6 +133,11 @@ export function getFlatSystemPermissions() {
 export function getPermissionModule(name) {
   const n = name.toLowerCase().trim();
   
+  // Deposits & Payments Module
+  if (n === "deposits" || n.startsWith("deposits_") || n.includes("deposit") || n.includes("payment")) {
+    return { name: "deposits", label: "Crypto Deposits & Payments", description: "Access to view crypto deposits and payment transactions" };
+  }
+
   // Brokers Module
   if (n === "brokers" || n.startsWith("brokers_") || n.includes("broker")) {
     return { name: "brokers", label: "Brokers Module", description: "Access to view and manage partner brokers" };

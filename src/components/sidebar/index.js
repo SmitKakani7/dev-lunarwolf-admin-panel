@@ -12,7 +12,7 @@ import UsersIcon from "@/icons/usersIcon";
 import UtilityIcon from "@/icons/utilityIcon";
 import CourseCategoriesIcon from "@/icons/courseCategoriesIcon";
 import LogoutIcon from "@/icons/logoutIcon";
-import { Settings, CreditCard, FolderOpen, Radio, Tag, ShieldCheck, Briefcase, Clock, Calendar, DollarSign, ListFilter, KeyRound, Link2, Receipt, Mail, Globe, Building2, MessageSquareText } from "lucide-react";
+import { Settings, CreditCard, FolderOpen, Radio, Tag, ShieldCheck, Briefcase, Clock, Calendar, DollarSign, ListFilter, KeyRound, Link2, Receipt, Mail, Globe, Building2, MessageSquareText, Coins } from "lucide-react";
 import { useSelector, useDispatch } from "react-redux";
 import { logoutUser } from "@/store/slices/authSlice";
 import { SYSTEM_PERMISSIONS } from "@/config/permissions";
@@ -50,6 +50,7 @@ const NAV_ITEMS = [
   { path: "/dashboard", label: "Dashboard", icon: DashboardIcon },
   { path: "/user", label: "User", icon: UsersIcon },
   { path: "/subscription-plans", label: "Subscription Plans", icon: CreditCard },
+  { path: "/deposits", label: "Crypto Deposits", icon: Coins },
   { path: "/referrals", label: "Referrals", icon: CoursesIcon },
   // { path: "/brokers", label: "Brokers", icon: Building2 },
   { path: "/history", label: "History", icon: CourseCategoriesIcon },
@@ -211,6 +212,8 @@ function SidebarInner() {
               <div key={path}>
                 <div
                   className={classNames(styles.menu, { [styles.active]: isActive(path) })}
+                  data-active={isActive(path) ? "true" : undefined}
+                  aria-current={isActive(path) ? "page" : undefined}
                   onClick={() => router.push(path === "/settings" ? `/settings?tab=credits` : path === "/hrms" ? `/hrms?tab=dashboard` : path === "/crm" ? `/crm?tab=dashboard` : path)}
                 >
                   <div className={styles.iconWrap}>
@@ -234,6 +237,7 @@ function SidebarInner() {
                           className={classNames(styles.subMenuItem, {
                             [styles.subMenuItemActive]: crmActiveKey === sub.key,
                           })}
+                          data-active={crmActiveKey === sub.key ? "true" : undefined}
                           onClick={() => router.push(sub.path)}
                         >
                           <div className={styles.iconWrap}><SubIcon size={18} /></div>
@@ -259,6 +263,7 @@ function SidebarInner() {
                           className={classNames(styles.subMenuItem, {
                             [styles.subMenuItemActive]: activeTab === sub.key,
                           })}
+                          data-active={activeTab === sub.key ? "true" : undefined}
                           onClick={() => router.push(`/settings?tab=${sub.key}`)}
                         >
                           <div className={styles.iconWrap}>
@@ -289,6 +294,7 @@ function SidebarInner() {
                           className={classNames(styles.subMenuItem, {
                             [styles.subMenuItemActive]: activeTab === sub.key,
                           })}
+                          data-active={activeTab === sub.key ? "true" : undefined}
                           onClick={() => router.push(`/hrms?tab=${sub.key}`)}
                         >
                           <div className={styles.iconWrap}>

@@ -1,9 +1,28 @@
 import { supabase } from "@/lib/supabaseClient";
 
+const isValidUuid = (str) =>
+  typeof str === "string" &&
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(str);
+
 /**
- * Fetch all subscription plans from Supabase table `subscription_plans` ordered by `display_order`
+ * Fetch all subscription plans ordered by `display_order`
+ * Uses the admin API route to bypass Supabase RLS policies
  */
 export async function fetchSubscriptionPlans() {
+  try {
+    const res = await fetch("/api/admin/subscription-plans", {
+      cache: "no-store",
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data)) return data;
+      if (Array.isArray(data?.data)) return data.data;
+    }
+  } catch (err) {
+    console.warn("fetchSubscriptionPlans API route failed, trying direct Supabase client:", err.message);
+  }
+
+  // Fallback to client query
   const { data, error } = await supabase
     .from("subscription_plans")
     .select("*")
@@ -23,6 +42,18 @@ export async function fetchSubscriptionPlans() {
 export async function fetchSubscriptionPlanById(id) {
   if (!id) throw new Error("Plan ID is required");
 
+  try {
+    const res = await fetch(`/api/admin/subscription-plans/${id}`, {
+      cache: "no-store",
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (data && !data.error) return data;
+    }
+  } catch (err) {
+    console.warn(`fetchSubscriptionPlanById API route failed for id ${id}:`, err.message);
+  }
+
   const { data, error } = await supabase
     .from("subscription_plans")
     .select("*")
@@ -40,17 +71,7 @@ export async function fetchSubscriptionPlanById(id) {
 /**
  * Helper to sanitize and format plan payload before DB insert/update
  */
-function formatPlanPayload(planData) {
-  const rawId = planData.id || planData.name || `plan_${Date.now()}`;
-  const sanitizedId = String(rawId)
-    .trim()
-    .toLowerCase()
-    .replace(/\s+/g, "_")
-    .replace(/[^a-z0-9_-]/g, "");
-
-  if (!sanitizedId) {
-    throw new Error("Plan ID (slug) is required and must contain valid characters");
-  }
+export function formatPlanPayload(planData) {
   if (!planData.name || !planData.name.trim()) {
     throw new Error("English Name is required");
   }
@@ -75,8 +96,7 @@ function formatPlanPayload(planData) {
     ? planData.features_ph.map((f) => String(f).trim()).filter(Boolean)
     : [];
 
-  return {
-    id: sanitizedId,
+  const payload = {
     name: planData.name.trim(),
     name_ar: planData.name_ar ? planData.name_ar.trim() : null,
     name_ph: planData.name_ph ? planData.name_ph.trim() : null,
@@ -99,7 +119,22 @@ function formatPlanPayload(planData) {
     is_featured: Boolean(planData.is_featured),
     display_order: Number(planData.display_order) || 1,
     is_active: planData.is_active !== undefined ? Boolean(planData.is_active) : true,
+    original_price: planData.original_price ? Number(planData.original_price) : null,
+    cta_text: planData.cta_text ? planData.cta_text.trim() : null,
+    cta_text_ar: planData.cta_text_ar ? planData.cta_text_ar.trim() : null,
+    cta_text_ph: planData.cta_text_ph ? planData.cta_text_ph.trim() : null,
+    sub_cta_text: planData.sub_cta_text ? planData.sub_cta_text.trim() : null,
+    sub_cta_text_ar: planData.sub_cta_text_ar ? planData.sub_cta_text_ar.trim() : null,
+    features_header: planData.features_header ? planData.features_header.trim() : null,
+    features_header_ar: planData.features_header_ar ? planData.features_header_ar.trim() : null,
+    features_header_ph: planData.features_header_ph ? planData.features_header_ph.trim() : null,
   };
+
+  if (isValidUuid(planData.id)) {
+    payload.id = planData.id;
+  }
+
+  return payload;
 }
 
 /**
@@ -107,6 +142,21 @@ function formatPlanPayload(planData) {
  */
 export async function createSubscriptionPlan(planData) {
   const payload = formatPlanPayload(planData);
+
+  try {
+    const res = await fetch("/api/admin/subscription-plans", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (!res.ok || data?.error) {
+      throw new Error(data?.error || "Failed to create plan via API");
+    }
+    return data;
+  } catch (apiErr) {
+    console.warn("API route create failed, attempting direct Supabase insert:", apiErr.message);
+  }
 
   const { data, error } = await supabase
     .from("subscription_plans")
@@ -116,7 +166,7 @@ export async function createSubscriptionPlan(planData) {
 
   if (error) {
     if (error.code === "23505") {
-      throw new Error(`Plan with ID "${payload.id}" already exists. Please choose another ID.`);
+      throw new Error(`Plan with ID already exists. Please choose another.`);
     }
     console.error("createSubscriptionPlan error:", error);
     throw error;

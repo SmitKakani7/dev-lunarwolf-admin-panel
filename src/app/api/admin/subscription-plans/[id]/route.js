@@ -1,27 +1,53 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
+import { supabaseAdmin } from "@/lib/supabaseAdmin";
 
-const supabaseUrl = (process.env.NEXT_PUBLIC_SUPABASE_URL || "").replace(/\/rest\/v1\/?$/, "");
-const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+export const dynamic = "force-dynamic";
+
+export async function GET(request, { params }) {
+  const { id } = await params;
+  if (!id) return NextResponse.json({ error: "Plan ID is required" }, { status: 400 });
+
+  try {
+    const { data, error } = await supabaseAdmin
+      .from("subscription_plans")
+      .select("*")
+      .eq("id", id)
+      .single();
+
+    if (error) {
+      console.error(`API GET error for plan ${id}:`, error);
+      return NextResponse.json({ error: error.message }, { status: 404 });
+    }
+
+    return NextResponse.json(data);
+  } catch (err) {
+    return NextResponse.json({ error: err.message || "Failed to fetch plan" }, { status: 500 });
+  }
+}
 
 export async function PATCH(request, { params }) {
   const { id } = await params;
   if (!id) return NextResponse.json({ error: "Plan ID is required" }, { status: 400 });
 
-  if (!serviceRoleKey) {
-    return NextResponse.json({ error: "SUPABASE_SERVICE_ROLE_KEY not configured" }, { status: 500 });
-  }
-
-  const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey, {
-    auth: { persistSession: false },
-  });
-
   try {
     const body = await request.json();
 
+    const updatePayload = { ...body };
+    delete updatePayload.id; // Do not attempt to update primary key
+
+    if (updatePayload.price !== undefined) {
+      updatePayload.price = Number(updatePayload.price);
+    }
+    if (updatePayload.credits !== undefined) {
+      updatePayload.credits = Number(updatePayload.credits);
+    }
+    if (updatePayload.display_order !== undefined) {
+      updatePayload.display_order = Number(updatePayload.display_order) || 0;
+    }
+
     const { data, error } = await supabaseAdmin
       .from("subscription_plans")
-      .update(body)
+      .update(updatePayload)
       .eq("id", id)
       .select("*")
       .maybeSingle();
@@ -40,14 +66,6 @@ export async function PATCH(request, { params }) {
 export async function DELETE(request, { params }) {
   const { id } = await params;
   if (!id) return NextResponse.json({ error: "Plan ID is required" }, { status: 400 });
-
-  if (!serviceRoleKey) {
-    return NextResponse.json({ error: "SUPABASE_SERVICE_ROLE_KEY not configured" }, { status: 500 });
-  }
-
-  const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey, {
-    auth: { persistSession: false },
-  });
 
   try {
     const { error } = await supabaseAdmin

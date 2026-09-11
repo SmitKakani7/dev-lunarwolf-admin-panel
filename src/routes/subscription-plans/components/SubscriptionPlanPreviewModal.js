@@ -195,9 +195,8 @@ export default function SubscriptionPlanPreviewModal({ plan, onClose }) {
             </button>
 
             {/* Card Footer Metadata */}
-            <div style={{ fontSize: 11, color: "#A1A1AA", display: "flex", justifyContent: "space-between", paddingTop: 4 }}>
+            <div style={{ fontSize: 11, color: "#A1A1AA", display: "flex", justifyContent: "flex-end", paddingTop: 4 }}>
               <span>Order #{plan.display_order}</span>
-              <span>ID: <code style={{ background: "#1c1c1c", color: "#18C98B", padding: "1px 6px", borderRadius: 4, border: "1px solid #262626" }}>{plan.id}</code></span>
             </div>
           </div>
         </div>

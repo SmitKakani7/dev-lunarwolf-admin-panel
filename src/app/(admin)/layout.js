@@ -443,6 +443,8 @@ export default function AdminLayout({ children }) {
     const DEFAULT_MENU_ORDER = [
       "/dashboard",
       "/user",
+      "/subscription-plans",
+      "/deposits",
       "/referrals",
       "/history",
       "/crm",

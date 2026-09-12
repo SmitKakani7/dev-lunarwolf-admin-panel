@@ -439,3 +439,958 @@
   border: 1px solid rgba(16, 185, 129, 0.3);
   flex-shrink: 0;
 }
+
+/* ==========================================================================
+   Affiliate Tabs & Navigation
+   ========================================================================== */
+.affiliateTabsBar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 22px;
+  border-bottom: 1px solid #1a1a1a;
+  padding-bottom: 12px;
+  overflow-x: auto;
+}
+
+.tabButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 18px;
+  border-radius: 8px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #8e8e93;
+  background: transparent;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+
+  &:hover {
+    color: #ffffff;
+    background: #121212;
+    border-color: #222222;
+  }
+}
+
+.activeTabButton {
+  color: #000000 !important;
+  background: linear-gradient(135deg, #20DF9A 0%, #18C98B 100%) !important;
+  border-color: #20DF9A !important;
+  box-shadow: 0 4px 14px rgba(24, 201, 139, 0.3);
+}
+
+.tabBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1px 6px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 700;
+  background: rgba(0, 0, 0, 0.2);
+  color: inherit;
+}
+
+.tabContentWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* ==========================================================================
+   KPI Summary Grid
+   ========================================================================== */
+.kpiGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+.kpiCard {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 20px;
+  background: #0d0d0d;
+  border: 1px solid #1f1f1f;
+  border-radius: 12px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+  transition: transform 0.2s ease, border-color 0.2s ease;
+
+  &:hover {
+    transform: translateY(-2px);
+    border-color: #2e2e2e;
+  }
+}
+
+.kpiIconWrap {
+  width: 46px;
+  height: 46px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.kpiMeta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.kpiLabel {
+  font-size: 12px;
+  font-weight: 600;
+  color: #8e8e93;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.kpiValue {
+  font-size: 22px;
+  font-weight: 700;
+  color: #ffffff;
+  margin: 0;
+  letter-spacing: -0.02em;
+}
+
+.kpiSub {
+  font-size: 11.5px;
+  color: #71717a;
+}
+
+/* ==========================================================================
+   Toolbars & Filter Bars
+   ========================================================================== */
+.commissionsToolbar,
+.withdrawalsToolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.searchBoxWrap {
+  position: relative;
+  min-width: 280px;
+  flex: 1;
+  max-width: 440px;
+
+  .searchIcon {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #71717a;
+    pointer-events: none;
+  }
+
+  .searchInput {
+    width: 100%;
+    height: 40px;
+    padding: 0 12px 0 38px;
+    background: #0d0d0d;
+    border: 1px solid #222222;
+    border-radius: 8px;
+    color: #ffffff;
+    font-size: 13.5px;
+    outline: none;
+    transition: all 0.2s ease;
+
+    &::placeholder {
+      color: #6b7280;
+    }
+
+    &:focus {
+      border-color: #18C98B;
+      box-shadow: 0 0 0 3px rgba(24, 201, 139, 0.15);
+    }
+  }
+}
+
+.filterGroup,
+.rightControls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.statusSelect {
+  height: 40px;
+  padding: 0 14px;
+  background: #0d0d0d;
+  border: 1px solid #222222;
+  border-radius: 8px;
+  color: #ffffff;
+  font-size: 13.5px;
+  outline: none;
+  cursor: pointer;
+  transition: all 0.2s ease;
+
+  &:focus {
+    border-color: #18C98B;
+  }
+}
+
+.statusPillsWrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.statusPillBtn {
+  padding: 6px 14px;
+  border-radius: 20px;
+  background: #111111;
+  border: 1px solid #222222;
+  color: #8e8e93;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+
+  &:hover {
+    color: #ffffff;
+    border-color: #333333;
+  }
+}
+
+.activeStatusPill {
+  background: rgba(24, 201, 139, 0.12) !important;
+  border-color: #18C98B !important;
+  color: #18C98B !important;
+}
+
+.refreshBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 14px;
+  background: #111111;
+  border: 1px solid #222222;
+  border-radius: 8px;
+  color: #d4d4d8;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+
+  &:hover:not(:disabled) {
+    background: #1a1a1a;
+    border-color: #18C98B;
+    color: #18C98B;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+.spin {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* ==========================================================================
+   Table Cards & Cell Formatting
+   ========================================================================== */
+.tableCard {
+  background: #080808;
+  border: 1px solid #1a1a1a;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+}
+
+.tableResponsive {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.customTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+
+  thead tr {
+    background: #0d0d0d;
+    border-bottom: 1px solid #1a1a1a;
+  }
+
+  thead th {
+    padding: 12px 16px;
+    text-align: left;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #71717a;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    white-space: nowrap;
+  }
+
+  tbody tr {
+    border-bottom: 1px solid #141414;
+    transition: background 0.15s ease;
+
+    &:hover {
+      background: #0f0f0f;
+    }
+
+    &:last-child {
+      border-bottom: none;
+    }
+  }
+
+  tbody td {
+    padding: 14px 16px;
+    color: #e4e4e7;
+    vertical-align: middle;
+  }
+}
+
+.srNumber {
+  font-size: 12px;
+  font-family: monospace;
+  color: #71717a;
+}
+
+.userCell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.userName {
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.userEmail {
+  font-size: 12px;
+  color: #71717a;
+}
+
+.planBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid #222222;
+  font-size: 12px;
+  font-weight: 600;
+  color: #d4d4d8;
+}
+
+.ratePill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 8px;
+  border-radius: 12px;
+  background: rgba(24, 201, 139, 0.1);
+  color: #18C98B;
+  border: 1px solid rgba(24, 201, 139, 0.25);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.amountEarned {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #20DF9A;
+
+  small {
+    font-size: 11px;
+    color: #71717a;
+    font-weight: 500;
+    margin-left: 2px;
+  }
+}
+
+.withdrawalAmount {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #ffffff;
+
+  small {
+    font-size: 11.5px;
+    color: #18C98B;
+    font-weight: 600;
+    margin-left: 3px;
+  }
+}
+
+.networkBadge {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: rgba(99, 102, 241, 0.1);
+  color: #818cf8;
+  border: 1px solid rgba(99, 102, 241, 0.25);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.addressCell {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.addressShort {
+  font-family: monospace;
+  font-size: 12px;
+  color: #a1a1aa;
+  background: #111111;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.miniCopyBtn {
+  background: transparent;
+  border: none;
+  color: #71717a;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  border-radius: 4px;
+  transition: all 0.2s ease;
+
+  &:hover {
+    color: #18C98B;
+    background: rgba(24, 201, 139, 0.1);
+  }
+}
+
+.txHashCell {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.txHashCode {
+  font-family: monospace;
+  font-size: 12px;
+  color: #18C98B;
+  background: rgba(24, 201, 139, 0.08);
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.rejectionReason {
+  font-size: 12px;
+  color: #f87171;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: inline-block;
+}
+
+.pendingAwaitingText {
+  font-size: 12px;
+  color: #f59e0b;
+  font-style: italic;
+}
+
+.mutedDash {
+  color: #52525b;
+}
+
+.dateText {
+  font-size: 12px;
+  color: #8e8e93;
+  white-space: nowrap;
+}
+
+.paginationRow {
+  padding: 14px 18px;
+  border-top: 1px solid #141414;
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* ==========================================================================
+   Status Badges
+   ========================================================================== */
+.statusBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 12px;
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.statusApproved {
+  background: rgba(24, 201, 139, 0.12);
+  color: #18C98B;
+  border: 1px solid rgba(24, 201, 139, 0.3);
+}
+
+.statusPending {
+  background: rgba(245, 158, 11, 0.12);
+  color: #f59e0b;
+  border: 1px solid rgba(245, 158, 11, 0.3);
+}
+
+.statusRejected {
+  background: rgba(239, 68, 68, 0.12);
+  color: #ef4444;
+  border: 1px solid rgba(239, 68, 68, 0.3);
+}
+
+.statusDefault {
+  background: rgba(142, 142, 147, 0.12);
+  color: #a1a1aa;
+  border: 1px solid rgba(142, 142, 147, 0.3);
+}
+
+/* ==========================================================================
+   Table Action Buttons
+   ========================================================================== */
+.actionButtonsWrap {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.approveBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  background: linear-gradient(135deg, #20DF9A 0%, #18C98B 100%);
+  color: #000000;
+  border: 1px solid #20DF9A;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 2px 8px rgba(24, 201, 139, 0.25);
+
+  &:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(24, 201, 139, 0.45);
+  }
+}
+
+.rejectBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  background: #141414;
+  color: #ef4444;
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+
+  &:hover {
+    background: rgba(239, 68, 68, 0.12);
+    border-color: #ef4444;
+    transform: translateY(-1px);
+  }
+}
+
+.settledBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #18C98B;
+}
+
+.rejectedBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #ef4444;
+}
+
+/* ==========================================================================
+   Modals (Approve & Reject)
+   ========================================================================== */
+.modalOverlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.82);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 16px;
+  animation: fadeIn 0.2s ease;
+}
+
+.modalCard {
+  width: 100%;
+  max-width: 520px;
+  background: #0c0c0c;
+  border: 1px solid #222222;
+  border-radius: 14px;
+  padding: 24px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.05);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.modalHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.modalHeaderTitle {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+
+  h3 {
+    font-size: 18px;
+    font-weight: 700;
+    color: #ffffff;
+    margin: 0 0 3px 0;
+  }
+
+  p {
+    font-size: 12.5px;
+    color: #8e8e93;
+    margin: 0;
+  }
+}
+
+.approveIconWrap {
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  background: rgba(24, 201, 139, 0.15);
+  color: #18C98B;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(24, 201, 139, 0.3);
+  flex-shrink: 0;
+}
+
+.rejectIconWrap {
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  background: rgba(239, 68, 68, 0.15);
+  color: #ef4444;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  flex-shrink: 0;
+}
+
+.closeBtn {
+  background: transparent;
+  border: none;
+  color: #71717a;
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 6px;
+  transition: all 0.2s ease;
+
+  &:hover {
+    color: #ffffff;
+    background: #1f1f1f;
+  }
+}
+
+.withdrawalSummaryCard {
+  background: #111111;
+  border: 1px solid #1f1f1f;
+  border-radius: 10px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.summaryRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.summaryLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #71717a;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.summaryUserVal {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+
+  strong {
+    color: #ffffff;
+    font-weight: 600;
+  }
+
+  span {
+    font-size: 11.5px;
+    color: #71717a;
+  }
+}
+
+.summaryAmount {
+  font-size: 16px;
+  font-weight: 700;
+  color: #20DF9A;
+
+  small {
+    font-size: 12px;
+    color: #8e8e93;
+    font-weight: 500;
+  }
+}
+
+.addressBoxWrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.addressCode {
+  font-family: monospace;
+  font-size: 11.5px;
+  color: #e4e4e7;
+  background: #080808;
+  padding: 3px 8px;
+  border-radius: 4px;
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.copyBtn {
+  background: #1a1a1a;
+  border: 1px solid #262626;
+  color: #d4d4d8;
+  padding: 4px 6px;
+  border-radius: 4px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+
+  &:hover {
+    border-color: #18C98B;
+    color: #18C98B;
+  }
+}
+
+.refundNoticeBox {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: rgba(245, 158, 11, 0.08);
+  border: 1px solid rgba(245, 158, 11, 0.25);
+  color: #fbbf24;
+  font-size: 12.5px;
+  line-height: 1.45;
+
+  strong {
+    color: #ffffff;
+  }
+}
+
+.formGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.fieldLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #e4e4e7;
+}
+
+.inputField,
+.textareaField {
+  width: 100%;
+  background: #111111;
+  border: 1px solid #262626;
+  border-radius: 8px;
+  padding: 10px 14px;
+  color: #ffffff;
+  font-size: 13.5px;
+  outline: none;
+  font-family: inherit;
+  transition: all 0.2s ease;
+
+  &::placeholder {
+    color: #52525b;
+  }
+
+  &:focus {
+    border-color: #18C98B;
+    box-shadow: 0 0 0 3px rgba(24, 201, 139, 0.15);
+  }
+}
+
+.textareaField {
+  resize: vertical;
+}
+
+.inputError {
+  border-color: #ef4444 !important;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.15) !important;
+}
+
+.errorText {
+  font-size: 12px;
+  color: #ef4444;
+}
+
+.helperText {
+  font-size: 12px;
+  color: #71717a;
+}
+
+.modalActions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.cancelBtn {
+  padding: 9px 18px;
+  border-radius: 8px;
+  background: #141414;
+  border: 1px solid #262626;
+  color: #d4d4d8;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+
+  &:hover:not(:disabled) {
+    background: #1e1e1e;
+    color: #ffffff;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+.approveSubmitBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 20px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #20DF9A 0%, #18C98B 100%);
+  border: 1px solid #20DF9A;
+  color: #000000;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 4px 14px rgba(24, 201, 139, 0.35);
+
+  &:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 18px rgba(24, 201, 139, 0.55);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+.rejectSubmitBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 20px;
+  border-radius: 8px;
+  background: #ef4444;
+  border: 1px solid #ef4444;
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 4px 14px rgba(239, 68, 68, 0.3);
+
+  &:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 18px rgba(239, 68, 68, 0.5);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+.btnSpinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(0, 0, 0, 0.2);
+  border-top-color: #000000;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+

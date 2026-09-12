@@ -12,12 +12,18 @@ import UsersIcon from "@/icons/usersIcon";
 import UtilityIcon from "@/icons/utilityIcon";
 import CourseCategoriesIcon from "@/icons/courseCategoriesIcon";
 import LogoutIcon from "@/icons/logoutIcon";
-import { Settings, CreditCard, FolderOpen, Radio, Tag, ShieldCheck, Briefcase, Clock, Calendar, DollarSign, ListFilter, KeyRound, Link2, Receipt, Mail, Globe, Building2, MessageSquareText, Coins, Send, LayoutTemplate } from "lucide-react";
+import { Settings, CreditCard, FolderOpen, Radio, Tag, ShieldCheck, Briefcase, Clock, Calendar, DollarSign, ListFilter, KeyRound, Link2, Receipt, Mail, Globe, Building2, MessageSquareText, Coins, Send, LayoutTemplate, WalletCards, Users } from "lucide-react";
 import { useSelector, useDispatch } from "react-redux";
 import { logoutUser } from "@/store/slices/authSlice";
 import { SYSTEM_PERMISSIONS } from "@/config/permissions";
 
 const Logo = "/assets/logo/logo.png";
+
+const AFFILIATE_SUBMENUS = [
+  { key: "referrals", label: "User Referrals", icon: Users, path: "/referrals?tab=referrals" },
+  { key: "commissions", label: "Commissions", icon: DollarSign, path: "/referrals?tab=commissions" },
+  { key: "withdrawals", label: "Withdrawal Requests", icon: WalletCards, path: "/referrals?tab=withdrawals" },
+];
 
 const EMAIL_SUBMENUS = [
   { key: "templates", label: "Email Templates", icon: LayoutTemplate, path: "/emails?tab=templates" },
@@ -49,7 +55,7 @@ const NAV_ITEMS = [
   { path: "/user", label: "User", icon: UsersIcon },
   { path: "/subscription-plans", label: "Subscription Plans", icon: CreditCard },
   { path: "/deposits", label: "Crypto Deposits", icon: Coins },
-  { path: "/referrals", label: "Referrals", icon: CoursesIcon },
+  { path: "/referrals", label: "Affiliate & Referrals", icon: CoursesIcon },
   // { path: "/brokers", label: "Brokers", icon: Building2 },
   { path: "/history", label: "History", icon: CourseCategoriesIcon },
   // { path: "/crm", label: "CRM", icon: UtilityIcon },
@@ -127,6 +133,8 @@ function SidebarInner() {
   const isCrmActive = pathname.startsWith("/crm");
   const isEmailActive = pathname.startsWith("/emails") || pathname.startsWith("/email-templates") || pathname.startsWith("/send-email");
   const emailActiveKey = searchParams.get("tab") || (pathname.startsWith("/send-email") ? "send" : "templates");
+  const isReferralsActive = pathname.startsWith("/referrals") || pathname.startsWith("/affiliate");
+  const referralsActiveKey = searchParams.get("tab") || "referrals";
 
   // active key for CRM: tab param or "report" if on /crm/report
   const crmActiveKey = pathname.startsWith("/crm/report") ? "report" : (searchParams.get("tab") || "dashboard");
@@ -215,13 +223,36 @@ function SidebarInner() {
                   className={classNames(styles.menu, { [styles.active]: isActive(path) })}
                   data-active={isActive(path) ? "true" : undefined}
                   aria-current={isActive(path) ? "page" : undefined}
-                  onClick={() => router.push(path === "/settings" ? `/settings?tab=credits` : path === "/hrms" ? `/hrms?tab=dashboard` : path === "/crm" ? `/crm?tab=dashboard` : path === "/emails" ? `/emails?tab=templates` : path)}
+                  onClick={() => router.push(path === "/settings" ? `/settings?tab=credits` : path === "/hrms" ? `/hrms?tab=dashboard` : path === "/crm" ? `/crm?tab=dashboard` : path === "/emails" ? `/emails?tab=templates` : path === "/referrals" ? `/referrals?tab=referrals` : path)}
                 >
                   <div className={styles.iconWrap}>
                     <Icon size={18} />
                   </div>
                   <span className={styles.menuLabel}>{label}</span>
                 </div>
+
+                {/* Affiliate & Referrals submenus */}
+                {path === "/referrals" && isReferralsActive && (
+                  <div className={styles.subMenu}>
+                    {AFFILIATE_SUBMENUS.map((sub) => {
+                      const SubIcon = sub.icon;
+                      const isSubActive = referralsActiveKey === sub.key;
+                      return (
+                        <div
+                          key={sub.key}
+                          className={classNames(styles.subMenuItem, {
+                            [styles.subMenuItemActive]: isSubActive,
+                          })}
+                          data-active={isSubActive ? "true" : undefined}
+                          onClick={() => router.push(sub.path)}
+                        >
+                          <div className={styles.iconWrap}><SubIcon size={18} /></div>
+                          <span>{sub.label}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
 
                 {/* Email Marketing submenus */}
                 {path === "/emails" && isEmailActive && (

@@ -1,8 +1,9 @@
 // src/routes/referrals/index.js
 "use client";
 
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+import React, { useState, useEffect, useCallback, useMemo, Suspense } from "react";
 import { useSelector } from "react-redux";
+import { useSearchParams, useRouter } from "next/navigation";
 import styles from "./referrals.module.scss";
 import { getReferrals, getReferralsFromSupabase } from "@/api/referrals";
 import { fetchUsersForSelect } from "@/api/supabaseUsers";
@@ -11,14 +12,40 @@ import StyledSelect from "@/components/styledSelect";
 import TableSkeleton from "@/components/tableSkeleton";
 import NoDataFound from "@/components/noDataFound";
 import PagePagination from "@/components/pagePagination";
+import AffiliateCommissionsTab from "./components/AffiliateCommissionsTab";
+import AffiliateWithdrawalsTab from "./components/AffiliateWithdrawalsTab";
 import { toast } from "sonner";
 import * as XLSX from "xlsx";
 import { groupDataByMonth } from "@/utils/exportHelpers";
-import { FileSpreadsheet, FileText } from "lucide-react";
+import { FileSpreadsheet, FileText, Users, DollarSign, WalletCards } from "lucide-react";
 
 const ITEMS_PER_PAGE = 10;
 
 export default function ReferralsPage() {
+  return (
+    <Suspense fallback={<div className={styles.referralsPage}>Loading Affiliate & Referrals...</div>}>
+      <ReferralsPageInner />
+    </Suspense>
+  );
+}
+
+function ReferralsPageInner() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+
+  // Tab State: 'referrals' | 'commissions' | 'withdrawals'
+  const tabParam = searchParams?.get("tab");
+  const activeTab =
+    tabParam === "commissions"
+      ? "commissions"
+      : tabParam === "withdrawals"
+      ? "withdrawals"
+      : "referrals";
+
+  const handleTabChange = (newTab) => {
+    router.push(`/referrals?tab=${newTab}`, { scroll: false });
+  };
+
   // Authentication & Permissions check
   const authState = useSelector((state) => state.auth);
   const reduxPermissions = authState?.permissions;
@@ -40,9 +67,9 @@ export default function ReferralsPage() {
   ).toLowerCase().trim();
   const hasNoRestrictions = userRole === "admin";
 
-  const canViewReferrals = hasNoRestrictions || permissions.includes("referrals_management");
+  const canViewReferrals = hasNoRestrictions || permissions.includes("referrals_management") || permissions.includes("referrals");
 
-  // Filters & pagination state
+  // Filters & pagination state for User Referrals tab
   const [usersOptions, setUsersOptions] = useState([]);
   const [selectedUserFilter, setSelectedUserFilter] = useState(null);
   const [referrals, setReferrals] = useState([]);
@@ -66,7 +93,6 @@ export default function ReferralsPage() {
       let overallSrNo = 1;
 
       groupedMonths.forEach((group) => {
-        // Add Section Header Row for Month Group
         rows.push({
           "Sr No.": `--- Month: ${group.name} (${group.items.length} ${group.items.length === 1 ? "Referrer" : "Referrers"}) ---`,
           "Month": group.name,
@@ -77,7 +103,6 @@ export default function ReferralsPage() {
         });
 
         group.items.forEach((ref) => {
-          // Add Referrer Row
           rows.push({
             "Sr No.": overallSrNo++,
             "Month": group.name,
@@ -87,7 +112,6 @@ export default function ReferralsPage() {
             "Referred Count": ref.referred_users ? ref.referred_users.length : 0,
           });
 
-          // Add Referee Rows nested underneath
           if (ref.referred_users && ref.referred_users.length > 0) {
             ref.referred_users.forEach((referee) => {
               const refereeDate = referee.created_at
@@ -98,7 +122,7 @@ export default function ReferralsPage() {
                 "Month": group.name,
                 "User / Referee Name": `    - ${`${referee.first_name || ""} ${referee.last_name || ""}`.trim() || "—"}`,
                 "Email Address": referee.email || "—",
-                "Referral Code / Joined Date": `Joined: ${refereeDate}`,
+                "Referral Code / Joined Date": refereeDate,
                 "Referred Count": "",
               });
             });
@@ -108,23 +132,17 @@ export default function ReferralsPage() {
 
       const worksheet = XLSX.utils.json_to_sheet(rows);
       const workbook = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(workbook, worksheet, "Referrals");
+      XLSX.utils.book_append_sheet(workbook, worksheet, "Referrals_By_Month");
 
-      // Auto-fit widths
-      const maxLens = {};
-      rows.forEach((row) => {
-        Object.entries(row).forEach(([col, val]) => {
-          const len = String(val).length;
-          maxLens[col] = Math.max(maxLens[col] || col.length, len);
-        });
-      });
-      worksheet["!cols"] = Object.keys(maxLens).map((col) => ({ wch: maxLens[col] + 3 }));
+      const timestamp = new Date().toISOString().slice(0, 10);
+      XLSX.writeFile(workbook, `Referrals_Report_${timestamp}.xlsx`);
 
-      XLSX.writeFile(workbook, "referrals-export.xlsx");
-      toast.success("Excel exported successfully!", { id: toastId });
+      toast.dismiss(toastId);
+      toast.success("Excel export downloaded successfully.");
     } catch (err) {
-      console.error("Referrals Excel export error:", err);
-      toast.error("Failed to export Excel.", { id: toastId });
+      console.error("Excel export error:", err);
+      toast.dismiss(toastId);
+      toast.error("Failed to export Excel. Please try again.");
     }
   };
 
@@ -133,108 +151,102 @@ export default function ReferralsPage() {
       toast.error("No referrals to export.");
       return;
     }
-    const toastId = toast.loading("Preparing PDF export...");
+    const toastId = toast.loading("Generating PDF export...");
     try {
-      const groupedMonths = groupDataByMonth(
-        referrals,
-        (ref) => ref.created_at || ref.referred_users?.[0]?.created_at
-      );
+      const { default: jsPDF } = await import("jspdf");
+      const { default: autoTable } = await import("jspdf-autotable");
 
-      const { jsPDF } = await import("jspdf");
-      const autoTable = (await import("jspdf-autotable")).default;
+      const doc = new jsPDF("p", "mm", "a4");
+      const timestamp = new Date().toISOString().slice(0, 10);
 
-      const doc = new jsPDF({ orientation: "portrait" });
-
-      // Title
       doc.setFontSize(18);
-      doc.setTextColor(30, 58, 138); // #1e3a8a
-      doc.text("Referral Activity Report (Month-Wise)", 14, 20);
+      doc.setTextColor(24, 201, 139);
+      doc.text("ChronosX - Referrals Report", 14, 18);
 
       doc.setFontSize(10);
-      doc.setTextColor(100, 116, 139); // #64748b
-      doc.text(`Generated on ${new Date().toLocaleDateString("en-GB")}`, 14, 26);
-
-      const tableHeaders = [
-        ["Sr No.", "Month", "Referrer / Referee Details", "Email Address", "Referral Code", "Count / Status"]
-      ];
+      doc.setTextColor(150, 150, 150);
+      doc.text(`Generated on: ${new Date().toLocaleString()}`, 14, 25);
+      doc.text(`Total Referrers: ${referrals.length}`, 14, 30);
 
       const tableRows = [];
-      let overallSrNo = 1;
+      let srNo = 1;
 
-      groupedMonths.forEach((group) => {
-        // Add Section Header Row for Month Group
+      referrals.forEach((ref) => {
+        const refName = `${ref.first_name || ""} ${ref.last_name || ""}`.trim() || "—";
+        const count = ref.referred_users ? ref.referred_users.length : 0;
+
         tableRows.push([
-          {
-            content: `Month: ${group.name} (${group.items.length} ${group.items.length === 1 ? "Referrer" : "Referrers"})`,
-            colSpan: 6,
-            styles: {
-              fillColor: [30, 58, 138],
-              textColor: 255,
-              fontStyle: "bold",
-              fontSize: 10,
-              halign: "left"
-            }
-          }
+          srNo++,
+          refName,
+          ref.email || "—",
+          ref.referral_code || "—",
+          count,
         ]);
 
-        group.items.forEach((ref) => {
-          // Add referrer row
-          tableRows.push([
-            { content: overallSrNo++, styles: { fontStyle: "bold" } },
-            { content: group.name, styles: { fontStyle: "bold", fillColor: [248, 250, 252] } },
-            { content: `${ref.first_name || ""} ${ref.last_name || ""}`.trim() || "Unnamed Referrer", styles: { fontStyle: "bold", fillColor: [248, 250, 252] } },
-            { content: ref.email || "—", styles: { fillColor: [248, 250, 252] } },
-            { content: ref.referral_code || "—", styles: { fillColor: [248, 250, 252], fontStyle: "bold" } },
-            { content: `Total Referred: ${ref.referred_users ? ref.referred_users.length : 0}`, styles: { fillColor: [248, 250, 252], fontStyle: "bold" } }
-          ]);
+        if (ref.referred_users && ref.referred_users.length > 0) {
+          ref.referred_users.forEach((referee) => {
+            const refereeName = `${referee.first_name || ""} ${referee.last_name || ""}`.trim() || "—";
+            const joinedDate = referee.created_at
+              ? new Date(referee.created_at).toLocaleDateString("en-GB")
+              : "—";
 
-          // Add referee rows
-          if (ref.referred_users && ref.referred_users.length > 0) {
-            ref.referred_users.forEach((referee) => {
-              const refereeDate = referee.created_at
-                ? new Date(referee.created_at).toLocaleDateString("en-GB")
-                : "—";
-              tableRows.push([
-                "",
-                group.name,
-                `    - ${`${referee.first_name || ""} ${referee.last_name || ""}`.trim() || "—"}`,
-                referee.email || "—",
-                "—",
-                `Joined: ${refereeDate}`
-              ]);
-            });
-          }
-        });
+            tableRows.push([
+              "",
+              `  └ ${refereeName}`,
+              `  └ ${referee.email || "—"}`,
+              `Joined: ${joinedDate}`,
+              "",
+            ]);
+          });
+        }
       });
 
       autoTable(doc, {
-        head: tableHeaders,
+        startY: 36,
+        head: [["Sr No.", "Referrer / Referee Name", "Email Address", "Referral Code", "Ref. Count"]],
         body: tableRows,
-        startY: 32,
-        theme: "grid",
-        headStyles: { fillColor: [30, 58, 138], textColor: 255 },
-        styles: { fontSize: 9, cellPadding: 3, overflow: "linebreak" }
+        theme: "striped",
+        headStyles: {
+          fillColor: [18, 18, 18],
+          textColor: [24, 201, 139],
+          fontStyle: "bold",
+        },
+        styles: {
+          fontSize: 9,
+          textColor: [40, 40, 40],
+          cellPadding: 3,
+        },
+        alternateRowStyles: {
+          fillColor: [248, 248, 248],
+        },
       });
 
-      doc.save("referrals-activity-report.pdf");
-      toast.success("PDF exported successfully!", { id: toastId });
+      doc.save(`Referrals_Report_${timestamp}.pdf`);
+      toast.dismiss(toastId);
+      toast.success("PDF export downloaded successfully.");
     } catch (err) {
-      console.error("Referrals PDF export error:", err);
-      toast.error("Failed to export PDF.", { id: toastId });
+      console.error("PDF export error:", err);
+      toast.dismiss(toastId);
+      toast.error("Failed to export PDF. Please try again.");
     }
   };
 
   const loadUsersDropdown = useCallback(async () => {
     try {
-      const data = await fetchUsersForSelect();
-      const options = data.map((u) => ({
-        value: u.id,
-        label: `${u.first_name || ""} ${u.last_name || ""}`.trim() || u.email || "Unnamed User",
-        email: u.email,
-      }));
+      const users = await fetchUsersForSelect();
+      const options = users.map((u) => {
+        const fullName = `${u.first_name || ""} ${u.last_name || ""}`.trim();
+        const displayLabel = fullName
+          ? `${fullName} (${u.email || "No email"})`
+          : u.email || "Unnamed User";
+        return {
+          value: u.id,
+          label: displayLabel,
+        };
+      });
       setUsersOptions(options);
     } catch (err) {
-      toast.error("Failed to load users list.");
+      console.error("Failed to load users for filter dropdown:", err);
     }
   }, []);
 
@@ -242,62 +254,52 @@ export default function ReferralsPage() {
     setReferralsLoading(true);
     setReferralsError("");
     try {
-      let sortedUsers = [];
+      let data = [];
       try {
-        const res = await getReferralsFromSupabase(userId || null);
-        sortedUsers = Array.isArray(res) ? res : (res?.referrals || res?.data || []);
-      } catch (spErr) {
-        console.warn("Supabase fetch failed, trying backend API getReferrals:", spErr.message);
         const res = await getReferrals({ user_id: userId || undefined });
-        const data = res.data?.data || res.data?.referrals || res.data || [];
-        let rawUsers = Array.isArray(data) ? data : (data ? [data] : []);
-        sortedUsers = rawUsers.sort((a, b) => {
-          const countA = a.referred_users ? a.referred_users.length : (a.referred_count || 0);
-          const countB = b.referred_users ? b.referred_users.length : (b.referred_count || 0);
-          return countB - countA;
-        });
+        if (res && res.data && Array.isArray(res.data)) {
+          data = res.data;
+        } else if (Array.isArray(res)) {
+          data = res;
+        }
+      } catch (apiErr) {
+        console.warn("Backend referrals API error, falling back to direct Supabase:", apiErr?.message);
+        data = await getReferralsFromSupabase(userId || null);
       }
 
-      setReferrals(Array.isArray(sortedUsers) ? sortedUsers : []);
-      setExpandedUserIds([]); // reset expanded rows on filter
+      setReferrals(Array.isArray(data) ? data : []);
       setReferralsPage(1);
     } catch (err) {
+      console.error("Failed to fetch referrals:", err);
       setReferralsError(err.message || "Failed to load referrals.");
+      toast.error("Failed to load referrals list.");
     } finally {
       setReferralsLoading(false);
     }
   }, []);
 
-  // Load users on mount
   useEffect(() => {
-    if (canViewReferrals) {
-      loadUsersDropdown();
-    }
-  }, [loadUsersDropdown, canViewReferrals]);
+    loadUsersDropdown();
+  }, [loadUsersDropdown]);
 
-  // Reload referrals when filter changes
   useEffect(() => {
-    if (canViewReferrals) {
+    if (activeTab === "referrals") {
       loadReferralsData(selectedUserFilter?.value || "");
     }
-  }, [selectedUserFilter, loadReferralsData, canViewReferrals]);
+  }, [selectedUserFilter, activeTab, loadReferralsData]);
 
   const paginatedReferrals = useMemo(() => {
-    if (!Array.isArray(referrals)) return [];
     const start = (referralsPage - 1) * ITEMS_PER_PAGE;
     return referrals.slice(start, start + ITEMS_PER_PAGE);
   }, [referrals, referralsPage]);
 
-  // Expand / collapse sub table logic
   const toggleExpandRow = (userId) => {
     setExpandedUserIds((prev) =>
-      prev.includes(userId)
-        ? prev.filter((id) => id !== userId)
-        : [...prev, userId]
+      prev.includes(userId) ? prev.filter((id) => id !== userId) : [...prev, userId]
     );
   };
 
-  // Render Access Denied if user lacks referrals_management
+  // Render Access Denied if user lacks permission
   if (!canViewReferrals) {
     return (
       <div className={styles.accessDenied}>
@@ -309,219 +311,265 @@ export default function ReferralsPage() {
 
   return (
     <div className={styles.referralsPage}>
-  
+      {/* Page Header */}
+      <div className={styles.headerSection}>
+        <h2>Affiliate & Referral Management</h2>
+        <p>Manage user referral networks, review commission distributions, and approve crypto withdrawal payouts.</p>
+      </div>
 
-      <div className={styles.filtersBar}>
-        <label className={styles.filterLabel}>
-          Filter by Referrer
-          <div className={styles.selectWrap}>
-            <StyledSelect
-              options={usersOptions}
-              value={selectedUserFilter}
-              onChange={(val) => {
-                setSelectedUserFilter(val);
-                setReferralsPage(1);
-              }}
-              placeholder="All Users..."
-              isClearable
-              size="small"
-            />
-          </div>
-        </label>
-        {selectedUserFilter && (
-          <button
-            className={styles.clearBtn}
-            onClick={() => {
-              setSelectedUserFilter(null);
-              setReferralsPage(1);
-            }}
-          >
-            Clear Filter
-          </button>
-        )}
-
-        {/* Export Action Buttons */}
+      {/* Main Top Tab Navigation */}
+      <div className={styles.affiliateTabsBar}>
         <button
           type="button"
-          className={styles.exportExcelBtn}
-          onClick={handleExportExcel}
+          className={`${styles.tabButton} ${activeTab === "referrals" ? styles.activeTabButton : ""}`}
+          onClick={() => handleTabChange("referrals")}
         >
-          <FileSpreadsheet size={15} />
-          <span>Export Excel</span>
+          <Users size={16} />
+          <span>User Referrals</span>
+          {referrals.length > 0 && <span className={styles.tabBadge}>{referrals.length}</span>}
         </button>
+
         <button
           type="button"
-          className={styles.exportPdfBtn}
-          onClick={handleExportPDF}
+          className={`${styles.tabButton} ${activeTab === "commissions" ? styles.activeTabButton : ""}`}
+          onClick={() => handleTabChange("commissions")}
         >
-          <FileText size={15} />
-          <span>Export PDF</span>
+          <DollarSign size={16} />
+          <span>Commissions</span>
+        </button>
+
+        <button
+          type="button"
+          className={`${styles.tabButton} ${activeTab === "withdrawals" ? styles.activeTabButton : ""}`}
+          onClick={() => handleTabChange("withdrawals")}
+        >
+          <WalletCards size={16} />
+          <span>Withdrawal Requests</span>
         </button>
       </div>
 
-      {referralsError ? (
-        <div className={styles.lookupError}>{referralsError}</div>
-      ) : (
-        <>
-          <div className={styles.tableArea}>
-            <div className={styles.tableWrapper}>
-              <table className={styles.table}>
-                <thead>
-                  <tr>
-                    <th style={{ width: "80px" }}>Sr No.</th>
-                    <th>User (Referrer)</th>
-                    <th>Referral Code</th>
-                    <th style={{ width: "180px" }}>Referred Count</th>
-                    <th style={{ width: "60px" }}></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {referralsLoading ? (
-                    <tr>
-                      <td colSpan={5} className={styles.skeletonTd}>
-                        <TableSkeleton rows={8} columns={5} />
-                      </td>
-                    </tr>
-                  ) : referrals.length === 0 ? (
-                    <tr>
-                      <td colSpan={5} style={{ textAlign: "center", padding: "48px 16px" }}>
-                        <NoDataFound
-                          message="No referral records found"
-                          description="Try selecting a different user or check back later."
-                        />
-                      </td>
-                    </tr>
-                  ) : (
-                    paginatedReferrals.map((user, idx) => {
-                      const uId = user.user_id || user.id;
-                      const hasReferees = Array.isArray(user.referred_users) && user.referred_users.length > 0;
-                      const isExpanded = expandedUserIds.includes(uId);
-                      const userInitial = (user.first_name?.[0] || user.email?.[0] || "U").toUpperCase();
-
-                      return (
-                        <React.Fragment key={uId || idx}>
-                          <tr
-                            className={`${styles.tableRow} ${hasReferees ? styles.expandableRow : ""} ${
-                              isExpanded ? styles.expandedRowActive : ""
-                            }`}
-                            onClick={() => hasReferees && toggleExpandRow(uId)}
-                          >
-                            <td>{(referralsPage - 1) * ITEMS_PER_PAGE + idx + 1}</td>
-                            <td>
-                              <div className={styles.nameCell}>
-                                <div className={styles.avatar}>{userInitial}</div>
-                                <div className={styles.userInfo}>
-                                  <span className={styles.userName}>
-                                    {`${user.first_name || ""} ${user.last_name || ""}`.trim() || "Unnamed User"}
-                                  </span>
-                                  {user.email && <span className={styles.userEmail}>{user.email}</span>}
-                                </div>
-                              </div>
-                            </td>
-                            <td>
-                              <span className={styles.codeBadge}>{user.referral_code || "—"}</span>
-                            </td>
-                            <td>
-                              <span className={`${styles.countBadge} ${hasReferees ? styles.hasCount : ""}`}>
-                                {user.referred_users ? user.referred_users.length : 0}
-                              </span>
-                            </td>
-                            <td style={{ textAlign: "right" }}>
-                              {hasReferees && (
-                                <span className={`${styles.chevron} ${isExpanded ? styles.rotate : ""}`}>
-                                  <svg
-                                    xmlns="http://www.w3.org/2000/svg"
-                                    width="16"
-                                    height="16"
-                                    viewBox="0 0 24 24"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    strokeWidth="2"
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                  >
-                                    <polyline points="6 9 12 15 18 9"></polyline>
-                                  </svg>
-                                </span>
-                              )}
-                            </td>
-                          </tr>
-
-                          {hasReferees && isExpanded && (
-                            <tr className={styles.expandedSubRow}>
-                              <td colSpan={5} className={styles.expandedCell}>
-                                <div className={styles.refereeListContainer}>
-                                  <div className={styles.refereeListHeader}>
-                                    <h4>Referred Users</h4>
-                                    <span>
-                                      {user.referred_users.length}{" "}
-                                      {user.referred_users.length === 1 ? "referee" : "referees"} registered under this user
-                                    </span>
-                                  </div>
-
-                                  <div className={styles.subTableWrapper}>
-                                    <table className={styles.subTable}>
-                                      <thead>
-                                        <tr>
-                                          <th>Referee Name</th>
-                                          <th>Email Address</th>
-                                          <th>Joined Date</th>
-                                        </tr>
-                                      </thead>
-                                      <tbody>
-                                        {user.referred_users.map((referee, rIdx) => {
-                                          const refereeInitial = (
-                                            referee.first_name?.[0] ||
-                                            referee.email?.[0] ||
-                                            "R"
-                                          ).toUpperCase();
-                                          const refereeDate = referee.created_at
-                                            ? new Date(referee.created_at).toISOString().split("T")[0]
-                                            : "—";
-                                          return (
-                                            <tr key={referee.id || rIdx}>
-                                              <td>
-                                                <div className={styles.nameCell}>
-                                                  <div className={styles.avatarLg}>{refereeInitial}</div>
-                                                  <span className={styles.userName}>
-                                                    {`${referee.first_name || ""} ${referee.last_name || ""}`.trim() ||
-                                                      "Unnamed User"}
-                                                  </span>
-                                                </div>
-                                              </td>
-                                              <td>{referee.email || "—"}</td>
-                                              <td>{refereeDate}</td>
-                                            </tr>
-                                          );
-                                        })}
-                                      </tbody>
-                                    </table>
-                                  </div>
-                                </div>
-                              </td>
-                            </tr>
-                          )}
-                        </React.Fragment>
-                      );
-                    })
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-          <div className={styles.paginationWrapper}>
-            {!referralsLoading && referrals.length > ITEMS_PER_PAGE && (
-              <PagePagination
-                currentPage={referralsPage}
-                totalPages={Math.ceil(referrals.length / ITEMS_PER_PAGE)}
-                itemsPerPage={ITEMS_PER_PAGE}
-                totalItems={referrals.length}
-                onPageChange={setReferralsPage}
-              />
+      {/* Tab 1: User Referrals Tree & List */}
+      {activeTab === "referrals" && (
+        <div className={styles.tabContentWrap}>
+          <div className={styles.filtersBar}>
+            <label className={styles.filterLabel}>
+              Filter by Referrer
+              <div className={styles.selectWrap}>
+                <StyledSelect
+                  options={usersOptions}
+                  value={selectedUserFilter}
+                  onChange={(val) => {
+                    setSelectedUserFilter(val);
+                    setReferralsPage(1);
+                  }}
+                  placeholder="All Users..."
+                  isClearable
+                  size="small"
+                />
+              </div>
+            </label>
+            {selectedUserFilter && (
+              <button
+                className={styles.clearBtn}
+                onClick={() => {
+                  setSelectedUserFilter(null);
+                  setReferralsPage(1);
+                }}
+              >
+                Clear Filter
+              </button>
             )}
+
+            {/* Export Action Buttons */}
+            <button
+              type="button"
+              className={styles.exportExcelBtn}
+              onClick={handleExportExcel}
+            >
+              <FileSpreadsheet size={15} />
+              <span>Export Excel</span>
+            </button>
+            <button
+              type="button"
+              className={styles.exportPdfBtn}
+              onClick={handleExportPDF}
+            >
+              <FileText size={15} />
+              <span>Export PDF</span>
+            </button>
           </div>
-        </>
+
+          {referralsError ? (
+            <div className={styles.lookupError}>{referralsError}</div>
+          ) : (
+            <>
+              <div className={styles.tableArea}>
+                <div className={styles.tableWrapper}>
+                  <table className={styles.table}>
+                    <thead>
+                      <tr>
+                        <th style={{ width: "80px" }}>Sr No.</th>
+                        <th>User (Referrer)</th>
+                        <th>Referral Code</th>
+                        <th style={{ width: "180px" }}>Referred Count</th>
+                        <th style={{ width: "60px" }}></th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {referralsLoading ? (
+                        <tr>
+                          <td colSpan={5} className={styles.skeletonTd}>
+                            <TableSkeleton rows={8} columns={5} />
+                          </td>
+                        </tr>
+                      ) : referrals.length === 0 ? (
+                        <tr>
+                          <td colSpan={5} style={{ textAlign: "center", padding: "48px 16px" }}>
+                            <NoDataFound
+                              message="No referral records found"
+                              description="Try selecting a different user or check back later."
+                            />
+                          </td>
+                        </tr>
+                      ) : (
+                        paginatedReferrals.map((user, idx) => {
+                          const uId = user.user_id || user.id;
+                          const hasReferees = Array.isArray(user.referred_users) && user.referred_users.length > 0;
+                          const isExpanded = expandedUserIds.includes(uId);
+                          const userInitial = (user.first_name?.[0] || user.email?.[0] || "U").toUpperCase();
+
+                          return (
+                            <React.Fragment key={uId || idx}>
+                              <tr
+                                className={`${styles.tableRow} ${hasReferees ? styles.expandableRow : ""} ${
+                                  isExpanded ? styles.expandedRowActive : ""
+                                }`}
+                                onClick={() => hasReferees && toggleExpandRow(uId)}
+                              >
+                                <td>{(referralsPage - 1) * ITEMS_PER_PAGE + idx + 1}</td>
+                                <td>
+                                  <div className={styles.nameCell}>
+                                    <div className={styles.avatar}>{userInitial}</div>
+                                    <div className={styles.userInfo}>
+                                      <span className={styles.userName}>
+                                        {`${user.first_name || ""} ${user.last_name || ""}`.trim() || "Unnamed User"}
+                                      </span>
+                                      {user.email && <span className={styles.userEmail}>{user.email}</span>}
+                                    </div>
+                                  </div>
+                                </td>
+                                <td>
+                                  <span className={styles.codeBadge}>{user.referral_code || "—"}</span>
+                                </td>
+                                <td>
+                                  <span className={`${styles.countBadge} ${hasReferees ? styles.hasCount : ""}`}>
+                                    {user.referred_users ? user.referred_users.length : 0}
+                                  </span>
+                                </td>
+                                <td style={{ textAlign: "right" }}>
+                                  {hasReferees && (
+                                    <span className={`${styles.chevron} ${isExpanded ? styles.rotate : ""}`}>
+                                      <svg
+                                        xmlns="http://www.w3.org/2000/svg"
+                                        width="16"
+                                        height="16"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        strokeWidth="2"
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                      >
+                                        <polyline points="6 9 12 15 18 9"></polyline>
+                                      </svg>
+                                    </span>
+                                  )}
+                                </td>
+                              </tr>
+
+                              {hasReferees && isExpanded && (
+                                <tr className={styles.expandedSubRow}>
+                                  <td colSpan={5} className={styles.expandedCell}>
+                                    <div className={styles.refereeListContainer}>
+                                      <div className={styles.refereeListHeader}>
+                                        <h4>Referred Users</h4>
+                                        <span>
+                                          {user.referred_users.length}{" "}
+                                          {user.referred_users.length === 1 ? "referee" : "referees"} registered under this user
+                                        </span>
+                                      </div>
+
+                                      <div className={styles.subTableWrapper}>
+                                        <table className={styles.subTable}>
+                                          <thead>
+                                            <tr>
+                                              <th>Referee Name</th>
+                                              <th>Email Address</th>
+                                              <th>Joined Date</th>
+                                            </tr>
+                                          </thead>
+                                          <tbody>
+                                            {user.referred_users.map((referee, rIdx) => {
+                                              const refereeInitial = (
+                                                referee.first_name?.[0] ||
+                                                referee.email?.[0] ||
+                                                "R"
+                                              ).toUpperCase();
+                                              const refereeDate = referee.created_at
+                                                ? new Date(referee.created_at).toISOString().split("T")[0]
+                                                : "—";
+                                              return (
+                                                <tr key={referee.id || rIdx}>
+                                                  <td>
+                                                    <div className={styles.nameCell}>
+                                                      <div className={styles.avatarLg}>{refereeInitial}</div>
+                                                      <span className={styles.userName}>
+                                                        {`${referee.first_name || ""} ${referee.last_name || ""}`.trim() ||
+                                                          "Unnamed User"}
+                                                      </span>
+                                                    </div>
+                                                  </td>
+                                                  <td>{referee.email || "—"}</td>
+                                                  <td>{refereeDate}</td>
+                                                </tr>
+                                              );
+                                            })}
+                                          </tbody>
+                                        </table>
+                                      </div>
+                                    </div>
+                                  </td>
+                                </tr>
+                              )}
+                            </React.Fragment>
+                          );
+                        })
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+              <div className={styles.paginationWrapper}>
+                {!referralsLoading && referrals.length > ITEMS_PER_PAGE && (
+                  <PagePagination
+                    currentPage={referralsPage}
+                    totalPages={Math.ceil(referrals.length / ITEMS_PER_PAGE)}
+                    itemsPerPage={ITEMS_PER_PAGE}
+                    totalItems={referrals.length}
+                    onPageChange={setReferralsPage}
+                  />
+                )}
+              </div>
+            </>
+          )}
+        </div>
       )}
+
+      {/* Tab 2: Affiliate Commissions */}
+      {activeTab === "commissions" && <AffiliateCommissionsTab />}
+
+      {/* Tab 3: Withdrawal Requests */}
+      {activeTab === "withdrawals" && <AffiliateWithdrawalsTab />}
     </div>
   );
 }

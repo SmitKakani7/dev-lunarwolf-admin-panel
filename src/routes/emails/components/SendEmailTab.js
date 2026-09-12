@@ -1,0 +1,578 @@
+"use client";
+import React, { useState, useEffect, useRef } from "react";
+import styles from "../emails.module.scss";
+import {
+  Send,
+  Eye,
+  Plus,
+  Paperclip,
+  Upload,
+  FileSpreadsheet,
+  X,
+  Sparkles,
+  CheckCircle2,
+  Code,
+  FileText,
+  Filter,
+  Download,
+  Mail,
+  Users,
+  Layers,
+  Inbox
+} from "lucide-react";
+import UploadRecipientsModal from "./UploadRecipientsModal";
+import TemplatePreviewModal from "./TemplatePreviewModal";
+import { toast } from "sonner";
+
+const AUDIENCE_FILTERS = [
+  { label: "Active Users (active)", value: "active" },
+  { label: "All Users (all)", value: "all" },
+  { label: "Inactive Users (inactive)", value: "inactive" },
+  { label: "Email Verified Users (verified)", value: "verified" },
+  { label: "Email Unverified Users (unverified)", value: "unverified" },
+  { label: "Phone Verified Users (phone_verified)", value: "phone_verified" },
+  { label: "Phone Unverified Users (phone_unverified)", value: "phone_unverified" },
+  { label: "Approved Users (approved)", value: "approved" },
+  { label: "Pending Users (pending)", value: "pending" },
+  { label: "Rejected Users (rejected)", value: "rejected" },
+  { label: "Traders (Trader Role)", value: "Trader" },
+  { label: "Admins (Admin Role)", value: "Admin" },
+  { label: "Custom Filter / Role Name...", value: "custom" }
+];
+
+export default function SendEmailTab({
+  templates = [],
+  selectedTemplateFromGrid = null,
+  onSendEmail,
+  isSending = false
+}) {
+  // Modal Open State (Form opens in center on button click)
+  const [isComposeModalOpen, setIsComposeModalOpen] = useState(false);
+
+  // Form State
+  const [subject, setSubject] = useState("");
+  const [selectedTemplateId, setSelectedTemplateId] = useState("none");
+  const [contentType, setContentType] = useState("html"); // 'html' | 'plain'
+  const [htmlMessage, setHtmlMessage] = useState("");
+  const [plainTextMessage, setPlainTextMessage] = useState("");
+  const [audienceFilter, setAudienceFilter] = useState("active");
+  const [customFilterQuery, setCustomFilterQuery] = useState("");
+  const [attachments, setAttachments] = useState([]);
+  const [uploadedRecipients, setUploadedRecipients] = useState([]);
+
+  // Modals
+  const [showUploadModal, setShowUploadModal] = useState(false);
+  const [showPreviewModal, setShowPreviewModal] = useState(false);
+  const [errors, setErrors] = useState({});
+
+  const templateIframeRef = useRef(null);
+  const fileInputRef = useRef(null);
+
+  // If a template was picked from the grid, auto-open compose modal with template loaded
+  useEffect(() => {
+    if (selectedTemplateFromGrid) {
+      setSelectedTemplateId(selectedTemplateFromGrid.id);
+      setSubject(selectedTemplateFromGrid.subject || "");
+      setHtmlMessage(selectedTemplateFromGrid.html_content || "");
+      setPlainTextMessage(selectedTemplateFromGrid.plain_text || "");
+      setIsComposeModalOpen(true);
+    }
+  }, [selectedTemplateFromGrid]);
+
+  // Handle template dropdown selection change
+  const handleTemplateChange = (e) => {
+    const tId = e.target.value;
+    setSelectedTemplateId(tId);
+
+    if (tId === "none") {
+      // Keep custom message
+    } else {
+      const found = templates.find((t) => String(t.id) === String(tId));
+      if (found) {
+        setSubject(found.subject || "");
+        setHtmlMessage(found.html_content || "");
+        setPlainTextMessage(found.plain_text || "");
+        toast.info(`Loaded "${found.name}" template into email!`);
+      }
+    }
+  };
+
+  // Update iframe preview when template or html changes
+  const activeTemplate = templates.find((t) => String(t.id) === String(selectedTemplateId));
+
+  useEffect(() => {
+    if (templateIframeRef.current && isComposeModalOpen) {
+      const doc = templateIframeRef.current.contentDocument || templateIframeRef.current.contentWindow?.document;
+      if (doc) {
+        doc.open();
+        doc.write(`
+          <!DOCTYPE html>
+          <html>
+            <head>
+              <meta charset="utf-8">
+              <base target="_blank">
+              <style>
+                * { box-sizing: border-box; }
+                body { 
+                  margin: 0; 
+                  padding: 16px; 
+                  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+                  background: #ffffff;
+                }
+              </style>
+            </head>
+            <body>
+              ${htmlMessage || "<div style='color:#94a3b8;padding:20px;text-align:center;'>No message content yet</div>"}
+            </body>
+          </html>
+        `);
+        doc.close();
+      }
+    }
+  }, [htmlMessage, selectedTemplateId, isComposeModalOpen]);
+
+  // Handle recipients uploaded via modal
+  const handleApplyRecipients = (recipients) => {
+    setUploadedRecipients(recipients);
+    toast.success(`Loaded ${recipients.length} recipients for dispatch`);
+  };
+
+  // Attachments handler
+  const handleAttachmentChange = (e) => {
+    if (e.target.files) {
+      const filesArray = Array.from(e.target.files);
+      setAttachments((prev) => [...prev, ...filesArray]);
+    }
+  };
+
+  const removeAttachment = (index) => {
+    setAttachments((prev) => prev.filter((_, idx) => idx !== index));
+  };
+
+  // Handle Form Submit to POST /api/v1/users/send-email
+  const handleSend = async (e) => {
+    e.preventDefault();
+    const newErrors = {};
+
+    const effectiveFilter = audienceFilter === "custom" ? customFilterQuery.trim() : audienceFilter;
+    if (!effectiveFilter) {
+      newErrors.filter = "Please select or enter an audience filter";
+    }
+
+    if (selectedTemplateId === "none") {
+      if (!subject.trim()) newErrors.subject = "Subject is required";
+      const messageContent = contentType === "html" ? htmlMessage : plainTextMessage;
+      if (!messageContent.trim()) {
+        newErrors.message = "Message body content is required";
+      }
+    }
+
+    if (Object.keys(newErrors).length > 0) {
+      setErrors(newErrors);
+      toast.error("Please complete all required fields.");
+      return;
+    }
+
+    setErrors({});
+
+    const payload = {
+      filter: effectiveFilter,
+      template_id: selectedTemplateId !== "none" ? selectedTemplateId : undefined,
+      subject: subject.trim() || undefined,
+      body: contentType === "html" ? htmlMessage : plainTextMessage,
+      htmlContent: htmlMessage,
+      attachments: attachments
+    };
+
+    if (onSendEmail) {
+      const result = await onSendEmail(payload);
+      if (result?.success) {
+        setIsComposeModalOpen(false);
+        setSubject("");
+        setHtmlMessage("");
+        setPlainTextMessage("");
+        setSelectedTemplateId("none");
+        setAttachments([]);
+      }
+    }
+  };
+
+  return (
+    <div className={styles.sendEmailTabWrapper}>
+      {/* Top Title Banner with "+ Compose Email" Button */}
+      <div className={styles.tabHeadingBar}>
+        <div>
+          <h1 className={styles.pageMainTitle}>Send Email</h1>
+          <p className={styles.pageMainSubtitle}>
+            Compose and dispatch emails to your users via the backend dispatch service
+          </p>
+        </div>
+
+        <button
+          type="button"
+          className={styles.createTemplateBtn}
+          onClick={() => setIsComposeModalOpen(true)}
+        >
+          <Plus size={16} />
+          <span>Compose Email</span>
+        </button>
+      </div>
+
+      {/* Overview Cards & Quick Action Hero */}
+      <div className={styles.sendEmailOverviewGrid}>
+        <div className={styles.overviewFeatureCard}>
+          <div className={styles.cardIconCircle}>
+            <Mail size={22} color="#18C98B" />
+          </div>
+          <h3>Automated & Targeted Delivery</h3>
+          <p>
+            Filter by user activity, email verification, approval state, or user roles with merge tag personalization.
+          </p>
+          <button
+            type="button"
+            className={styles.overviewCardBtn}
+            onClick={() => setIsComposeModalOpen(true)}
+          >
+            <Send size={14} /> Open Compose Window
+          </button>
+        </div>
+
+        <div className={styles.overviewFeatureCard}>
+          <div className={styles.cardIconCircle}>
+            <Layers size={22} color="#18C98B" />
+          </div>
+          <h3>Database Email Templates</h3>
+          <p>
+            Pass registered `template_id` directly to render dynamic template designs stored in Supabase.
+          </p>
+          <div className={styles.cardStatBadge}>
+            <strong>{templates.length}</strong> Templates Available
+          </div>
+        </div>
+
+        <div className={styles.overviewFeatureCard}>
+          <div className={styles.cardIconCircle}>
+            <Filter size={22} color="#18C98B" />
+          </div>
+          <h3>Audience Segment Filtering</h3>
+          <p>
+            Presets for `active`, `verified`, `approved`, `Trader`, `Admin`, or custom role expressions.
+          </p>
+          <div className={styles.cardStatBadge}>
+            POST /api/v1/users/send-email Ready
+          </div>
+        </div>
+      </div>
+
+      {/* Center Compose Email Modal */}
+      {isComposeModalOpen && (
+        <div className={styles.modalOverlay} onClick={() => setIsComposeModalOpen(false)}>
+          <div className={styles.composeModalContainer} onClick={(e) => e.stopPropagation()}>
+            {/* Modal Header */}
+            <div className={styles.formModalHeader}>
+              <div className={styles.headerLeft}>
+                <h2>Compose Email</h2>
+                <p className={styles.subhead}>
+                  Dispatch emails to targeted audience groups or using template designs
+                </p>
+              </div>
+
+              <button
+                type="button"
+                className={styles.closeBtn}
+                onClick={() => setIsComposeModalOpen(false)}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {/* Modal Form Body */}
+            <form onSubmit={handleSend} className={styles.composeModalBody}>
+              {/* Audience Filter Field (Required by backend API) */}
+              <div className={styles.formGroup}>
+                <div className={styles.labelWithInfo}>
+                  <label className={styles.fieldLabel}>
+                    <Filter size={14} color="#18C98B" />
+                    <span>Target Audience Filter <span className={styles.required}>*</span></span>
+                  </label>
+                  <span className={styles.apiReadyBadge}>API Filter</span>
+                </div>
+
+                <div className={styles.filterControlRow}>
+                  <select
+                    value={audienceFilter}
+                    onChange={(e) => {
+                      setAudienceFilter(e.target.value);
+                      if (errors.filter) setErrors({ ...errors, filter: null });
+                    }}
+                    className={styles.selectField}
+                  >
+                    {AUDIENCE_FILTERS.map((f) => (
+                      <option key={f.value} value={f.value}>
+                        {f.label}
+                      </option>
+                    ))}
+                  </select>
+
+                  {audienceFilter === "custom" && (
+                    <input
+                      type="text"
+                      placeholder="e.g. Trader, VIP, active, etc."
+                      value={customFilterQuery}
+                      onChange={(e) => {
+                        setCustomFilterQuery(e.target.value);
+                        if (errors.filter) setErrors({ ...errors, filter: null });
+                      }}
+                      className={styles.inputField}
+                    />
+                  )}
+                </div>
+                {errors.filter && <span className={styles.errorText}>{errors.filter}</span>}
+                <div className={styles.fieldHint}>
+                  Presets: <code>active</code>, <code>all</code>, <code>inactive</code>, <code>verified</code>, <code>Trader</code>, <code>Admin</code>
+                </div>
+              </div>
+
+              {/* Use Database Template (template_id) */}
+              <div className={styles.formGroup}>
+                <label className={styles.fieldLabel}>Use Database Template (Optional)</label>
+                <select
+                  value={selectedTemplateId}
+                  onChange={handleTemplateChange}
+                  className={styles.selectField}
+                >
+                  <option value="none">None (Custom Subject & Body)</option>
+                  {templates.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.name} ({t.category || "General"})
+                    </option>
+                  ))}
+                </select>
+                <div className={styles.fieldHint}>
+                  Select a template to pass its <code>template_id</code> to the backend.
+                </div>
+              </div>
+
+              {/* Subject */}
+              <div className={styles.formGroup}>
+                <label className={styles.fieldLabel}>
+                  Subject {selectedTemplateId === "none" && <span className={styles.required}>*</span>}
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. Welcome to ChronosX, {first_name}!"
+                  value={subject}
+                  onChange={(e) => {
+                    setSubject(e.target.value);
+                    if (errors.subject) setErrors({ ...errors, subject: null });
+                  }}
+                  className={`${styles.inputField} ${errors.subject ? styles.inputError : ""}`}
+                />
+                {errors.subject && <span className={styles.errorText}>{errors.subject}</span>}
+                <div className={styles.fieldHint}>
+                  Supports dynamic placeholders like <code>{`{first_name}`}</code>, <code>{`{name}`}</code>, <code>{`{email}`}</code>
+                </div>
+              </div>
+
+              {/* Message Content Section */}
+              <div className={styles.messageContentWrapper}>
+                {/* HTML Content vs Plain Text Toggle */}
+                <div className={styles.contentHeaderRow}>
+                  <div className={styles.segmentedToggle}>
+                    <button
+                      type="button"
+                      className={contentType === "html" ? styles.activeSeg : ""}
+                      onClick={() => setContentType("html")}
+                    >
+                      <Code size={14} />
+                      <span>HTML Content</span>
+                    </button>
+                    <button
+                      type="button"
+                      className={contentType === "plain" ? styles.activeSeg : ""}
+                      onClick={() => setContentType("plain")}
+                    >
+                      <FileText size={14} />
+                      <span>Plain Text</span>
+                    </button>
+                  </div>
+
+                  {contentType === "html" && (
+                    <button
+                      type="button"
+                      className={styles.previewPopupBtn}
+                      onClick={() => setShowPreviewModal(true)}
+                      disabled={!htmlMessage}
+                    >
+                      <Eye size={14} />
+                      <span>Full Screen Preview</span>
+                    </button>
+                  )}
+                </div>
+
+                {/* If a template is selected, show banner */}
+                {selectedTemplateId !== "none" && activeTemplate && (
+                  <div className={styles.selectedTemplateBanner}>
+                    <div className={styles.templateInfoLeft}>
+                      <Sparkles size={16} color="#18C98B" />
+                      <span>
+                        Loaded Template: <strong>{activeTemplate.name}</strong> (ID: {activeTemplate.id})
+                      </span>
+                    </div>
+                    <div className={styles.templateInfoRight}>
+                      <span className={styles.categoryPill}>{activeTemplate.category || "Template"}</span>
+                    </div>
+                  </div>
+                )}
+
+                {/* Textarea or Split Preview */}
+                {contentType === "html" ? (
+                  <div className={styles.htmlEditorContainer}>
+                    <textarea
+                      value={htmlMessage}
+                      onChange={(e) => {
+                        setHtmlMessage(e.target.value);
+                        if (errors.message) setErrors({ ...errors, message: null });
+                      }}
+                      placeholder="Write your HTML message body here... Supports {first_name}, {name}, {email}"
+                      className={styles.messageTextarea}
+                      rows={8}
+                    />
+
+                    {/* Inline Live Mini-Preview */}
+                    {htmlMessage && (
+                      <div className={styles.liveMessagePreviewBox}>
+                        <div className={styles.livePreviewHeader}>
+                          <Eye size={13} color="#18C98B" />
+                          <span>Live Message Preview</span>
+                        </div>
+                        <div className={styles.livePreviewIframeContainer}>
+                          <iframe
+                            ref={templateIframeRef}
+                            title="Live Compose Preview"
+                            className={styles.composeLiveIframe}
+                            sandbox="allow-same-origin"
+                          />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className={styles.plainTextEditorContainer}>
+                    <textarea
+                      value={plainTextMessage}
+                      onChange={(e) => {
+                        setPlainTextMessage(e.target.value);
+                        if (errors.message) setErrors({ ...errors, message: null });
+                      }}
+                      placeholder="Write your plain text message body here..."
+                      className={styles.messageTextarea}
+                      rows={8}
+                    />
+                  </div>
+                )}
+
+                {errors.message && <span className={styles.errorText}>{errors.message}</span>}
+              </div>
+
+              {/* Attachment Section (PDF, Document, Images) */}
+              <div className={styles.formGroup}>
+                <label className={styles.fieldLabel}>
+                  <Paperclip size={14} />
+                  <span>Attachment (PDF, CSV, Image)</span>
+                </label>
+
+                <div className={styles.attachmentDropArea}>
+                  <input
+                    type="file"
+                    ref={fileInputRef}
+                    onChange={handleAttachmentChange}
+                    className={styles.hiddenFileInput}
+                  />
+                  <button
+                    type="button"
+                    className={styles.uploadAttachBtn}
+                    onClick={() => fileInputRef.current?.click()}
+                  >
+                    <Upload size={14} />
+                    <span>Select Attachment File</span>
+                  </button>
+
+                  {attachments.length > 0 && (
+                    <div className={styles.attachmentChips}>
+                      {attachments.map((file, idx) => (
+                        <div key={idx} className={styles.attachmentChip}>
+                          <span className={styles.chipFileName}>{file.name}</span>
+                          <span className={styles.chipFileSize}>
+                            ({(file.size / 1024).toFixed(1)} KB)
+                          </span>
+                          <button
+                            type="button"
+                            className={styles.removeChipBtn}
+                            onClick={() => removeAttachment(idx)}
+                          >
+                            <X size={12} />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Form Footer Actions */}
+              <div className={styles.composeFormFooter}>
+                <div className={styles.footerLeftNote}>
+                  <span className={styles.recipientsCountInfo}>
+                    <CheckCircle2 size={15} color="#18C98B" />
+                    Target: <strong>{audienceFilter === "custom" ? customFilterQuery || "Custom" : audienceFilter}</strong>
+                  </span>
+                </div>
+
+                <div className={styles.footerRightButtons}>
+                  <button
+                    type="button"
+                    className={styles.outlineActionBtn}
+                    onClick={() => {
+                      setSubject("");
+                      setHtmlMessage("");
+                      setPlainTextMessage("");
+                      setSelectedTemplateId("none");
+                      setAttachments([]);
+                      toast.info("Form cleared.");
+                    }}
+                  >
+                    Clear
+                  </button>
+
+                  <button
+                    type="submit"
+                    className={styles.sendPrimaryBtn}
+                    disabled={isSending}
+                  >
+                    <Send size={16} />
+                    <span>{isSending ? "Dispatching..." : "Send Email"}</span>
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Full Preview Modal */}
+      {showPreviewModal && (
+        <TemplatePreviewModal
+          template={{
+            name: subject || "Custom Email Preview",
+            subject: subject || "No Subject",
+            html_content: htmlMessage,
+            plain_text: plainTextMessage,
+            category: "Draft"
+          }}
+          onClose={() => setShowPreviewModal(false)}
+        />
+      )}
+    </div>
+  );
+}

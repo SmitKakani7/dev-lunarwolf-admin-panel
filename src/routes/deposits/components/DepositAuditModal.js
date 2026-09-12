@@ -367,10 +367,6 @@ export default function DepositAuditModal({
               </div>
             </div>
           </div>
-
-  
-
-      
         </div>
 
         {/* Modal Footer */}

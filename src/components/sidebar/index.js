@@ -12,23 +12,21 @@ import UsersIcon from "@/icons/usersIcon";
 import UtilityIcon from "@/icons/utilityIcon";
 import CourseCategoriesIcon from "@/icons/courseCategoriesIcon";
 import LogoutIcon from "@/icons/logoutIcon";
-import { Settings, CreditCard, FolderOpen, Radio, Tag, ShieldCheck, Briefcase, Clock, Calendar, DollarSign, ListFilter, KeyRound, Link2, Receipt, Mail, Globe, Building2, MessageSquareText, Coins } from "lucide-react";
+import { Settings, CreditCard, FolderOpen, Radio, Tag, ShieldCheck, Briefcase, Clock, Calendar, DollarSign, ListFilter, KeyRound, Link2, Receipt, Mail, Globe, Building2, MessageSquareText, Coins, Send, LayoutTemplate } from "lucide-react";
 import { useSelector, useDispatch } from "react-redux";
 import { logoutUser } from "@/store/slices/authSlice";
 import { SYSTEM_PERMISSIONS } from "@/config/permissions";
 
 const Logo = "/assets/logo/logo.png";
 
+const EMAIL_SUBMENUS = [
+  { key: "templates", label: "Email Templates", icon: LayoutTemplate, path: "/emails?tab=templates" },
+  { key: "send", label: "Send Email", icon: Send, path: "/emails?tab=send" },
+];
+
 const SETTINGS_SUBMENUS = [
   { key: "credits", label: "Credits Management", icon: CreditCard, permission: "credits_management" },
   { key: "dashboard-tabs", label: "Dashboard Tabs", icon: ListFilter, permission: "credits_management" },
-  /* { key: "projects", label: "Projects", icon: FolderOpen, permission: "projects_management" },
-  { key: "sources", label: "Sources", icon: Radio, permission: "sources_management" },
-  { key: "statuses", label: "Lead Status", icon: Tag, permission: "statuses_management" },
-  { key: "roles", label: "Role Management", icon: ShieldCheck, permission: "role_management" },
-  { key: "role-permissions", label: "Role Permissions", icon: Link2, permission: "role_permissions_management" },
-  { key: "languages", label: "Languages", icon: Globe, permission: "languages_management" },
-  { key: "departments", label: "Departments", icon: Building2, permission: "departments_management" }, */
 ];
 
 const CRM_SUBMENUS = [
@@ -57,6 +55,7 @@ const NAV_ITEMS = [
   // { path: "/crm", label: "CRM", icon: UtilityIcon },
   // { path: "/hrms", label: "HRMS", icon: Briefcase },
   // { path: "/expenses", label: "Expenses", icon: Receipt },
+  { path: "/emails", label: "Email Marketing", icon: Mail },
   { path: "/newsletter", label: "Newsletter", icon: Mail },
   { path: "/contact-inquiries", label: "Contact Inquiries", icon: MessageSquareText },
   { path: "/settings", label: "Settings", icon: Settings },
@@ -122,10 +121,12 @@ function SidebarInner() {
       })
     : []; // render nothing until permissions are known
 
-  const activeTab = searchParams.get("tab") || (pathname.startsWith("/settings") ? "credits" : pathname.startsWith("/hrms") ? "dashboard" : "");
+  const activeTab = searchParams.get("tab") || (pathname.startsWith("/settings") ? "credits" : pathname.startsWith("/hrms") ? "dashboard" : pathname.startsWith("/emails") ? "templates" : "");
   const isSettingsActive = pathname.startsWith("/settings");
   const isHrmsActive = pathname.startsWith("/hrms");
   const isCrmActive = pathname.startsWith("/crm");
+  const isEmailActive = pathname.startsWith("/emails") || pathname.startsWith("/email-templates") || pathname.startsWith("/send-email");
+  const emailActiveKey = searchParams.get("tab") || (pathname.startsWith("/send-email") ? "send" : "templates");
 
   // active key for CRM: tab param or "report" if on /crm/report
   const crmActiveKey = pathname.startsWith("/crm/report") ? "report" : (searchParams.get("tab") || "dashboard");
@@ -214,13 +215,36 @@ function SidebarInner() {
                   className={classNames(styles.menu, { [styles.active]: isActive(path) })}
                   data-active={isActive(path) ? "true" : undefined}
                   aria-current={isActive(path) ? "page" : undefined}
-                  onClick={() => router.push(path === "/settings" ? `/settings?tab=credits` : path === "/hrms" ? `/hrms?tab=dashboard` : path === "/crm" ? `/crm?tab=dashboard` : path)}
+                  onClick={() => router.push(path === "/settings" ? `/settings?tab=credits` : path === "/hrms" ? `/hrms?tab=dashboard` : path === "/crm" ? `/crm?tab=dashboard` : path === "/emails" ? `/emails?tab=templates` : path)}
                 >
                   <div className={styles.iconWrap}>
                     <Icon size={18} />
                   </div>
                   <span className={styles.menuLabel}>{label}</span>
                 </div>
+
+                {/* Email Marketing submenus */}
+                {path === "/emails" && isEmailActive && (
+                  <div className={styles.subMenu}>
+                    {EMAIL_SUBMENUS.map((sub) => {
+                      const SubIcon = sub.icon;
+                      const isSubActive = emailActiveKey === sub.key;
+                      return (
+                        <div
+                          key={sub.key}
+                          className={classNames(styles.subMenuItem, {
+                            [styles.subMenuItemActive]: isSubActive,
+                          })}
+                          data-active={isSubActive ? "true" : undefined}
+                          onClick={() => router.push(sub.path)}
+                        >
+                          <div className={styles.iconWrap}><SubIcon size={18} /></div>
+                          <span>{sub.label}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
 
                 {/* CRM submenus */}
                 {path === "/crm" && isCrmActive && (

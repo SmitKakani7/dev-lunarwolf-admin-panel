@@ -132,40 +132,7 @@ export default function DepositFilters({
 
       {/* Right Controls: Auto-refresh Toggle & Manual Refresh */}
       <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
-        {/* Auto-refresh 30s toggle */}
-        {onToggleAutoRefresh && (
-          <button
-            type="button"
-            className={styles.autoRefreshBtn}
-            onClick={onToggleAutoRefresh}
-            title={autoRefresh ? "Disable 30s auto-refresh" : "Enable 30s auto-refresh"}
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 6,
-              padding: "8px 12px",
-              borderRadius: 9,
-              fontSize: 12.5,
-              fontWeight: 600,
-              cursor: "pointer",
-              border: autoRefresh ? "1px solid rgba(24, 201, 139, 0.4)" : "1px solid #262626",
-              background: autoRefresh ? "rgba(24, 201, 139, 0.1)" : "#111111",
-              color: autoRefresh ? "#18C98B" : "#9CA3AF",
-              transition: "all 0.2s ease",
-            }}
-          >
-            <span
-              style={{
-                width: 7,
-                height: 7,
-                borderRadius: "50%",
-                background: autoRefresh ? "#18C98B" : "#6B7280",
-                boxShadow: autoRefresh ? "0 0 8px #18C98B" : "none",
-              }}
-            />
-            <span>Live 30s</span>
-          </button>
-        )}
+
 
         <div className={styles.resultsCount}>
           <span>Records:</span>

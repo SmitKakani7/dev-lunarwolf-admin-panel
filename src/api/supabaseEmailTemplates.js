@@ -1,0 +1,238 @@
+import { supabase } from "@/lib/supabaseClient";
+import axiosInstance from "@/lib/axiosInstance";
+
+export const EMAIL_TEMPLATES_TABLE = "email_templates";
+
+/**
+ * Fetch all email templates from Supabase
+ */
+export async function fetchEmailTemplates({ search = "", category = "all", page = 1, limit = 50 } = {}) {
+  try {
+    let query = supabase
+      .from(EMAIL_TEMPLATES_TABLE)
+      .select("*", { count: "exact" })
+      .order("created_at", { ascending: false });
+
+    if (search && search.trim()) {
+      query = query.or(`name.ilike.%${search.trim()}%,subject.ilike.%${search.trim()}%,category.ilike.%${search.trim()}%`);
+    }
+
+    if (category && category !== "all") {
+      query = query.eq("category", category);
+    }
+
+    if (limit) {
+      const from = (page - 1) * limit;
+      const to = from + limit - 1;
+      query = query.range(from, to);
+    }
+
+    const { data, error, count } = await query;
+
+    if (error) {
+      console.error("Supabase fetchEmailTemplates error:", error.message);
+      return {
+        data: [],
+        total: 0,
+        page,
+        limit,
+        totalPages: 0,
+        error: error.message
+      };
+    }
+
+    return {
+      data: data || [],
+      total: count ?? (data ? data.length : 0),
+      page,
+      limit,
+      totalPages: Math.ceil((count ?? (data ? data.length : 0)) / limit)
+    };
+  } catch (err) {
+    console.error("fetchEmailTemplates catch error:", err);
+    return {
+      data: [],
+      total: 0,
+      page,
+      limit,
+      totalPages: 0,
+      error: err.message
+    };
+  }
+}
+
+/**
+ * Fetch a single template by ID
+ */
+export async function fetchEmailTemplateById(id) {
+  const { data, error } = await supabase
+    .from(EMAIL_TEMPLATES_TABLE)
+    .select("*")
+    .eq("id", id)
+    .single();
+
+  if (error) throw error;
+  return data;
+}
+
+/**
+ * Create a new email template in Supabase
+ */
+export async function createEmailTemplate(templateData) {
+  const {
+    name,
+    subject,
+    description = "",
+    category = "General",
+    html_content,
+    plain_text = "",
+    preview_image_url = null,
+    is_active = true
+  } = templateData;
+
+  if (!name?.trim()) throw new Error("Template name is required.");
+  if (!subject?.trim()) throw new Error("Template subject is required.");
+  if (!html_content?.trim()) throw new Error("HTML content is required.");
+
+  const payload = {
+    name: name.trim(),
+    subject: subject.trim(),
+    description: description?.trim() || "",
+    category: category?.trim() || "General",
+    html_content: html_content.trim(),
+    plain_text: plain_text?.trim() || "",
+    preview_image_url: preview_image_url || null,
+    is_active: is_active ?? true,
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString()
+  };
+
+  const { data, error } = await supabase
+    .from(EMAIL_TEMPLATES_TABLE)
+    .insert([payload])
+    .select()
+    .single();
+
+  if (error) {
+    console.error("Error creating email template in Supabase:", error);
+    throw error;
+  }
+
+  return data;
+}
+
+/**
+ * Update an existing email template in Supabase
+ */
+export async function updateEmailTemplate(id, templateData) {
+  if (!id) throw new Error("Template ID is required for update.");
+
+  const payload = {
+    ...templateData,
+    updated_at: new Date().toISOString()
+  };
+
+  const { data, error } = await supabase
+    .from(EMAIL_TEMPLATES_TABLE)
+    .update(payload)
+    .eq("id", id)
+    .select()
+    .single();
+
+  if (error) {
+    console.error("Error updating email template in Supabase:", error);
+    throw error;
+  }
+
+  return data;
+}
+
+/**
+ * Delete an email template from Supabase
+ */
+export async function deleteEmailTemplate(id) {
+  if (!id) throw new Error("Template ID is required for deletion.");
+
+  const { error } = await supabase
+    .from(EMAIL_TEMPLATES_TABLE)
+    .delete()
+    .eq("id", id);
+
+  if (error) {
+    console.error("Error deleting email template in Supabase:", error);
+    throw error;
+  }
+
+  return true;
+}
+
+/**
+ * Send email via backend endpoint POST /api/v1/users/send-email (multipart/form-data)
+ */
+export async function sendEmailMessage(payload) {
+  const {
+    filter = "active",
+    subject,
+    body,
+    htmlContent,
+    template_id,
+    templateId,
+    attachment,
+    attachments
+  } = payload;
+
+  const formData = new FormData();
+
+  // 1. Audience Filter
+  const effectiveFilter = filter?.query || filter?.type || filter || "active";
+  if (effectiveFilter && effectiveFilter !== "none") {
+    formData.append("filter", effectiveFilter);
+  } else {
+    formData.append("filter", "all");
+  }
+
+  // 2. Template ID if selected
+  const activeTemplateId = template_id || templateId;
+  if (activeTemplateId && activeTemplateId !== "none") {
+    formData.append("template_id", activeTemplateId);
+  }
+
+  // 3. Subject (optional with template or custom)
+  if (subject && subject.trim()) {
+    formData.append("subject", subject.trim());
+  }
+
+  // 4. Body Content (HTML or Plain text)
+  const messageBody = body || htmlContent || payload.content || "";
+  if (messageBody && messageBody.trim()) {
+    formData.append("body", messageBody.trim());
+  }
+
+  // 5. File Attachment
+  const attachedFile = attachment || (Array.isArray(attachments) && attachments[0]?.rawFile ? attachments[0].rawFile : (Array.isArray(attachments) && attachments[0] instanceof File ? attachments[0] : null));
+  if (attachedFile instanceof File || attachedFile instanceof Blob) {
+    formData.append("attachment", attachedFile, attachedFile.name || "attachment.pdf");
+  }
+
+  // Determine endpoint depending on BASE_URL
+  const baseURL = process.env.NEXT_PUBLIC_BACKEND_URL || "";
+  const endpoint = baseURL.endsWith("/api/v1") ? "/users/send-email" : "/api/v1/users/send-email";
+
+  try {
+    const response = await axiosInstance.post(endpoint, formData);
+    return {
+      success: true,
+      data: response.data,
+      message: response.data?.message || "Email dispatched successfully"
+    };
+  } catch (error) {
+    console.error("sendEmailMessage error:", error);
+    const errorMsg =
+      error.response?.data?.detail ||
+      error.response?.data?.message ||
+      error.response?.data?.error ||
+      error.message ||
+      "Failed to dispatch email.";
+    throw new Error(errorMsg);
+  }
+}

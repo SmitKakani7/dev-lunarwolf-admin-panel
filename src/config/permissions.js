@@ -61,6 +61,12 @@ export const SYSTEM_PERMISSIONS = [
     path: "/expenses"
   },
   {
+    name: "emails",
+    label: "Email Marketing Module",
+    description: "Access to email templates and compose send email",
+    path: "/emails"
+  },
+  {
     name: "newsletter",
     label: "Newsletter Module",
     description: "Access to manage newsletter subscribers",

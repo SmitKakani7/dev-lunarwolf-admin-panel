@@ -17,7 +17,7 @@ import AffiliateWithdrawalsTab from "./components/AffiliateWithdrawalsTab";
 import { toast } from "sonner";
 import * as XLSX from "xlsx";
 import { groupDataByMonth } from "@/utils/exportHelpers";
-import { FileSpreadsheet, FileText, Users, DollarSign, WalletCards } from "lucide-react";
+import { FileSpreadsheet, FileText } from "lucide-react";
 
 const ITEMS_PER_PAGE = 10;
 
@@ -33,7 +33,7 @@ function ReferralsPageInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  // Tab State: 'referrals' | 'commissions' | 'withdrawals'
+  // Tab State: 'referrals' | 'commissions' | 'withdrawals' (controlled via sidebar)
   const tabParam = searchParams?.get("tab");
   const activeTab =
     tabParam === "commissions"
@@ -41,10 +41,6 @@ function ReferralsPageInner() {
       : tabParam === "withdrawals"
       ? "withdrawals"
       : "referrals";
-
-  const handleTabChange = (newTab) => {
-    router.push(`/referrals?tab=${newTab}`, { scroll: false });
-  };
 
   // Authentication & Permissions check
   const authState = useSelector((state) => state.auth);
@@ -257,10 +253,11 @@ function ReferralsPageInner() {
       let data = [];
       try {
         const res = await getReferrals({ user_id: userId || undefined });
-        if (res && res.data && Array.isArray(res.data)) {
-          data = res.data;
-        } else if (Array.isArray(res)) {
-          data = res;
+        const list = res?.data?.data || res?.data?.referrals || res?.data || res?.referrals || res;
+        if (Array.isArray(list)) {
+          data = list;
+        } else if (list && typeof list === "object") {
+          data = list.referrals || list.data || list.items || [];
         }
       } catch (apiErr) {
         console.warn("Backend referrals API error, falling back to direct Supabase:", apiErr?.message);
@@ -313,39 +310,20 @@ function ReferralsPageInner() {
     <div className={styles.referralsPage}>
       {/* Page Header */}
       <div className={styles.headerSection}>
-        <h2>Affiliate & Referral Management</h2>
-        <p>Manage user referral networks, review commission distributions, and approve crypto withdrawal payouts.</p>
-      </div>
-
-      {/* Main Top Tab Navigation */}
-      <div className={styles.affiliateTabsBar}>
-        <button
-          type="button"
-          className={`${styles.tabButton} ${activeTab === "referrals" ? styles.activeTabButton : ""}`}
-          onClick={() => handleTabChange("referrals")}
-        >
-          <Users size={16} />
-          <span>User Referrals</span>
-          {referrals.length > 0 && <span className={styles.tabBadge}>{referrals.length}</span>}
-        </button>
-
-        <button
-          type="button"
-          className={`${styles.tabButton} ${activeTab === "commissions" ? styles.activeTabButton : ""}`}
-          onClick={() => handleTabChange("commissions")}
-        >
-          <DollarSign size={16} />
-          <span>Commissions</span>
-        </button>
-
-        <button
-          type="button"
-          className={`${styles.tabButton} ${activeTab === "withdrawals" ? styles.activeTabButton : ""}`}
-          onClick={() => handleTabChange("withdrawals")}
-        >
-          <WalletCards size={16} />
-          <span>Withdrawal Requests</span>
-        </button>
+        <h2>
+          {activeTab === "commissions"
+            ? "Affiliate Commissions"
+            : activeTab === "withdrawals"
+            ? "Affiliate Withdrawal Requests"
+            : "Affiliate & Referral Management"}
+        </h2>
+        <p>
+          {activeTab === "commissions"
+            ? "Track and manage all affiliate commissions generated across user subscriptions."
+            : activeTab === "withdrawals"
+            ? "Review, approve on-chain crypto payouts, and manage affiliate withdrawal requests."
+            : "Manage user referral networks and track referred users."}
+        </p>
       </div>
 
       {/* Tab 1: User Referrals Tree & List */}
@@ -550,10 +528,10 @@ function ReferralsPageInner() {
                 </div>
               </div>
               <div className={styles.paginationWrapper}>
-                {!referralsLoading && referrals.length > ITEMS_PER_PAGE && (
+                {!referralsLoading && referrals.length > 0 && (
                   <PagePagination
                     currentPage={referralsPage}
-                    totalPages={Math.ceil(referrals.length / ITEMS_PER_PAGE)}
+                    totalPages={Math.ceil(referrals.length / ITEMS_PER_PAGE) || 1}
                     itemsPerPage={ITEMS_PER_PAGE}
                     totalItems={referrals.length}
                     onPageChange={setReferralsPage}

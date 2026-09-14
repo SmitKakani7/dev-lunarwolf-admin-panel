@@ -46,11 +46,32 @@ export const fetchAdminCommissions = async ({
       params,
     });
 
-    if (response?.data?.success && response?.data?.data) {
-      return response.data.data;
-    }
-    if (response?.data && (response.data.items || Array.isArray(response.data))) {
-      return response.data;
+    const rawData = response?.data?.data !== undefined ? response.data.data : response?.data;
+    if (rawData) {
+      const items = Array.isArray(rawData)
+        ? rawData
+        : Array.isArray(rawData?.commissions)
+        ? rawData.commissions
+        : Array.isArray(rawData?.items)
+        ? rawData.items
+        : Array.isArray(rawData?.data)
+        ? rawData.data
+        : [];
+
+      const total =
+        typeof rawData.total === "number"
+          ? rawData.total
+          : typeof rawData.count === "number"
+          ? rawData.count
+          : items.length;
+
+      return {
+        items,
+        commissions: items,
+        total,
+        page: rawData.page || page,
+        limit: rawData.limit || limit,
+      };
     }
   } catch (err) {
     console.warn(
@@ -130,11 +151,32 @@ export const fetchAdminWithdrawals = async ({
       params,
     });
 
-    if (response?.data?.success && response?.data?.data) {
-      return response.data.data;
-    }
-    if (response?.data && (response.data.items || Array.isArray(response.data))) {
-      return response.data;
+    const rawData = response?.data?.data !== undefined ? response.data.data : response?.data;
+    if (rawData) {
+      const items = Array.isArray(rawData)
+        ? rawData
+        : Array.isArray(rawData?.withdrawals)
+        ? rawData.withdrawals
+        : Array.isArray(rawData?.items)
+        ? rawData.items
+        : Array.isArray(rawData?.data)
+        ? rawData.data
+        : [];
+
+      const total =
+        typeof rawData.total === "number"
+          ? rawData.total
+          : typeof rawData.count === "number"
+          ? rawData.count
+          : items.length;
+
+      return {
+        items,
+        withdrawals: items,
+        total,
+        page: rawData.page || page,
+        limit: rawData.limit || limit,
+      };
     }
   } catch (err) {
     console.warn(

@@ -15,8 +15,14 @@ export default function RejectWithdrawalModal({
 
   if (!isOpen || !withdrawal) return null;
 
-  const user = withdrawal.users || withdrawal.user || {};
-  const userName = `${user.first_name || ""} ${user.last_name || ""}`.trim() || user.email || "Affiliate User";
+  const user = withdrawal.users || withdrawal.user || withdrawal.affiliate || {};
+  const userEmail = withdrawal.affiliate_email || withdrawal.email || user.email || "";
+  const userName =
+    `${user.first_name || ""} ${user.last_name || ""}`.trim() ||
+    withdrawal.affiliate_name ||
+    withdrawal.name ||
+    userEmail ||
+    "Affiliate User";
   const amount = Number(withdrawal.amount || withdrawal.usd_amount || 0).toLocaleString(undefined, {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,

@@ -41,16 +41,24 @@ export default function AffiliateCommissionsTab() {
         status: statusFilter,
       });
 
-      if (res?.items) {
-        setCommissions(res.items);
-        setTotalRecords(res.total || res.items.length);
-      } else if (Array.isArray(res)) {
-        setCommissions(res);
-        setTotalRecords(res.length);
-      } else {
-        setCommissions([]);
-        setTotalRecords(0);
-      }
+      const list =
+        res?.commissions ||
+        res?.items ||
+        res?.data?.commissions ||
+        res?.data?.items ||
+        (Array.isArray(res) ? res : Array.isArray(res?.data) ? res.data : []);
+
+      const total =
+        typeof res?.total === "number"
+          ? res.total
+          : typeof res?.data?.total === "number"
+          ? res.data.total
+          : typeof res?.count === "number"
+          ? res.count
+          : list.length;
+
+      setCommissions(Array.isArray(list) ? list : []);
+      setTotalRecords(total);
     } catch (err) {
       console.error("Failed to load affiliate commissions:", err);
       setError(err.message || "Failed to load commissions data");
@@ -102,17 +110,29 @@ export default function AffiliateCommissionsTab() {
     try {
       const rows = commissions.map((c, index) => {
         const affiliate = c.affiliate_user || c.affiliate || {};
-        const referee = c.referee_user || c.referee || {};
+        const referee = c.referee_user || c.referee || c.referred_user || {};
+        const affEmail = c.affiliate_email || affiliate.email || "—";
+        const affName =
+          `${affiliate.first_name || ""} ${affiliate.last_name || ""}`.trim() ||
+          c.affiliate_name ||
+          affEmail;
+        const refEmail = c.referred_user_email || referee.email || "—";
+        const refName =
+          `${referee.first_name || ""} ${referee.last_name || ""}`.trim() ||
+          c.referred_user_name ||
+          c.referee_name ||
+          refEmail;
+
         return {
           "Sr No.": (page - 1) * limit + index + 1,
           "Commission ID": c.id || `COMM-${index + 1}`,
-          "Affiliate Name": `${affiliate.first_name || ""} ${affiliate.last_name || ""}`.trim() || affiliate.email || "—",
-          "Affiliate Email": affiliate.email || "—",
-          "Referee Name": `${referee.first_name || ""} ${referee.last_name || ""}`.trim() || referee.email || "—",
-          "Referee Email": referee.email || "—",
+          "Affiliate Name": affName,
+          "Affiliate Email": affEmail,
+          "Referee Name": refName,
+          "Referee Email": refEmail,
           "Plan / Source": c.plan_name || c.tier_name || c.source || "Subscription Plan",
           "Order Amount ($)": Number(c.order_amount || c.base_amount || 0).toFixed(2),
-          "Commission Rate (%)": c.rate_percent || c.commission_rate || 20,
+          "Commission Rate (%)": c.rate_percent || c.commission_rate || c.rate || 20,
           "Commission Earned ($)": Number(c.amount || c.commission_amount || 0).toFixed(2),
           "Status": (c.status || "COMPLETED").toUpperCase(),
           "Date": c.created_at ? new Date(c.created_at).toLocaleString() : "—",
@@ -247,21 +267,32 @@ export default function AffiliateCommissionsTab() {
                 <TableSkeleton cols={8} rows={6} />
               ) : commissions.length === 0 ? (
                 <tr>
-                  <td colSpan={8}>
+                  <td colSpan={8} style={{ textAlign: "center", padding: "48px 16px" }}>
                     <NoDataFound message="No affiliate commissions found matching the current criteria." />
                   </td>
                 </tr>
               ) : (
                 commissions.map((item, index) => {
                   const affiliate = item.affiliate_user || item.affiliate || {};
-                  const referee = item.referee_user || item.referee || {};
-                  const affName = `${affiliate.first_name || ""} ${affiliate.last_name || ""}`.trim() || affiliate.email || "Affiliate User";
-                  const refName = `${referee.first_name || ""} ${referee.last_name || ""}`.trim() || referee.email || "Referred User";
+                  const referee = item.referee_user || item.referee || item.referred_user || {};
+                  const affEmail = item.affiliate_email || affiliate.email || "";
+                  const affName =
+                    `${affiliate.first_name || ""} ${affiliate.last_name || ""}`.trim() ||
+                    item.affiliate_name ||
+                    affEmail ||
+                    "Affiliate User";
+                  const refEmail = item.referred_user_email || referee.email || "";
+                  const refName =
+                    `${referee.first_name || ""} ${referee.last_name || ""}`.trim() ||
+                    item.referred_user_name ||
+                    item.referee_name ||
+                    refEmail ||
+                    "Referred User";
                   const amt = Number(item.amount || item.commission_amount || 0).toLocaleString(undefined, {
                     minimumFractionDigits: 2,
                     maximumFractionDigits: 2,
                   });
-                  const rate = item.rate_percent || item.commission_rate || 20;
+                  const rate = item.rate_percent || item.commission_rate || item.rate || 20;
                   const status = (item.status || "COMPLETED").toUpperCase();
 
                   return (
@@ -276,7 +307,7 @@ export default function AffiliateCommissionsTab() {
                       <td>
                         <div className={styles.userCell}>
                           <span className={styles.userName}>{affName}</span>
-                          {affiliate.email && <span className={styles.userEmail}>{affiliate.email}</span>}
+                          {affEmail && <span className={styles.userEmail}>{affEmail}</span>}
                         </div>
                       </td>
 
@@ -284,7 +315,7 @@ export default function AffiliateCommissionsTab() {
                       <td>
                         <div className={styles.userCell}>
                           <span className={styles.userName}>{refName}</span>
-                          {referee.email && <span className={styles.userEmail}>{referee.email}</span>}
+                          {refEmail && <span className={styles.userEmail}>{refEmail}</span>}
                         </div>
                       </td>
 
@@ -339,11 +370,13 @@ export default function AffiliateCommissionsTab() {
         </div>
 
         {/* Pagination */}
-        {!loading && totalRecords > limit && (
+        {!loading && totalRecords > 0 && (
           <div className={styles.paginationRow}>
             <PagePagination
               currentPage={page}
-              totalPages={Math.ceil(totalRecords / limit)}
+              totalPages={Math.ceil(totalRecords / limit) || 1}
+              itemsPerPage={limit}
+              totalItems={totalRecords}
               onPageChange={(newPage) => setPage(newPage)}
             />
           </div>

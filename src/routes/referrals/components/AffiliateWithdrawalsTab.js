@@ -68,16 +68,24 @@ export default function AffiliateWithdrawalsTab() {
         search: debouncedSearch,
       });
 
-      if (res?.items) {
-        setWithdrawals(res.items);
-        setTotalRecords(res.total || res.items.length);
-      } else if (Array.isArray(res)) {
-        setWithdrawals(res);
-        setTotalRecords(res.length);
-      } else {
-        setWithdrawals([]);
-        setTotalRecords(0);
-      }
+      const list =
+        res?.withdrawals ||
+        res?.items ||
+        res?.data?.withdrawals ||
+        res?.data?.items ||
+        (Array.isArray(res) ? res : Array.isArray(res?.data) ? res.data : []);
+
+      const total =
+        typeof res?.total === "number"
+          ? res.total
+          : typeof res?.data?.total === "number"
+          ? res.data.total
+          : typeof res?.count === "number"
+          ? res.count
+          : list.length;
+
+      setWithdrawals(Array.isArray(list) ? list : []);
+      setTotalRecords(total);
     } catch (err) {
       console.error("Failed to load affiliate withdrawals:", err);
       setError(err.message || "Failed to load withdrawals data");
@@ -273,14 +281,20 @@ export default function AffiliateWithdrawalsTab() {
                 <TableSkeleton cols={9} rows={6} />
               ) : withdrawals.length === 0 ? (
                 <tr>
-                  <td colSpan={9}>
+                  <td colSpan={9} style={{ textAlign: "center", padding: "48px 16px" }}>
                     <NoDataFound message="No withdrawal requests found matching the current criteria." />
                   </td>
                 </tr>
               ) : (
                 withdrawals.map((item, index) => {
-                  const user = item.users || item.user || {};
-                  const userName = `${user.first_name || ""} ${user.last_name || ""}`.trim() || user.email || "Affiliate User";
+                  const user = item.users || item.user || item.affiliate || {};
+                  const userEmail = item.affiliate_email || item.email || user.email || "";
+                  const userName =
+                    `${user.first_name || ""} ${user.last_name || ""}`.trim() ||
+                    item.affiliate_name ||
+                    item.name ||
+                    userEmail ||
+                    "Affiliate User";
                   const amt = Number(item.amount || item.usd_amount || 0).toLocaleString(undefined, {
                     minimumFractionDigits: 2,
                     maximumFractionDigits: 2,
@@ -308,7 +322,7 @@ export default function AffiliateWithdrawalsTab() {
                       <td>
                         <div className={styles.userCell}>
                           <span className={styles.userName}>{userName}</span>
-                          {user.email && <span className={styles.userEmail}>{user.email}</span>}
+                          {userEmail && <span className={styles.userEmail}>{userEmail}</span>}
                         </div>
                       </td>
 
@@ -457,11 +471,13 @@ export default function AffiliateWithdrawalsTab() {
         </div>
 
         {/* Pagination */}
-        {!loading && totalRecords > limit && (
+        {!loading && totalRecords > 0 && (
           <div className={styles.paginationRow}>
             <PagePagination
               currentPage={page}
-              totalPages={Math.ceil(totalRecords / limit)}
+              totalPages={Math.ceil(totalRecords / limit) || 1}
+              itemsPerPage={limit}
+              totalItems={totalRecords}
               onPageChange={(newPage) => setPage(newPage)}
             />
           </div>

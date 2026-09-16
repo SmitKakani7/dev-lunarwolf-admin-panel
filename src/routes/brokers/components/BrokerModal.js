@@ -25,6 +25,7 @@ export default function BrokerModal({ editTarget, categories = [], saving, onClo
   const [formLogoUrl, setFormLogoUrl] = useState(editTarget?.logo || "");
   const [formLogoFile, setFormLogoFile] = useState(null);
   const [formWebsiteUrl, setFormWebsiteUrl] = useState(editTarget?.website_url || "");
+  const [formIsActive, setFormIsActive] = useState(editTarget?.is_active !== undefined ? Boolean(editTarget.is_active) : true);
 
   // Multilingual fields
   const [formName, setFormName] = useState(editTarget?.name || "");
@@ -193,6 +194,7 @@ export default function BrokerModal({ editTarget, categories = [], saving, onClo
       category: safeTrim(formCategory) || "Brokers",
       logo: safeTrim(formLogoUrl),
       website_url: safeTrim(formWebsiteUrl),
+      is_active: Boolean(formIsActive),
       name: safeTrim(formName),
       name_ar: safeTrim(formNameAr),
       name_ph: safeTrim(formNamePh),
@@ -330,6 +332,30 @@ export default function BrokerModal({ editTarget, categories = [], saving, onClo
                     <AlertCircle size={12} /> {fieldErrors.logo}
                   </span>
                 )}
+              </div>
+
+              <div className={`${styles.fieldGroup} ${styles.fullWidth}`}>
+                <label>Broker Status</label>
+                <div className={styles.modalStatusToggle}>
+                  <label className={styles.switchLabel} title={formIsActive ? "Active" : "Inactive"}>
+                    <input
+                      type="checkbox"
+                      checked={formIsActive}
+                      onChange={(e) => setFormIsActive(e.target.checked)}
+                    />
+                    <span className={styles.slider} />
+                  </label>
+                  <div className={styles.modalStatusInfo}>
+                    <span className={formIsActive ? styles.statusTextActive : styles.statusTextInactive}>
+                      {formIsActive ? "● Active (Visible on Web App)" : "○ Inactive (Hidden on Web App)"}
+                    </span>
+                    <small>
+                      {formIsActive
+                        ? "This broker will be listed and available to users on the client platform."
+                        : "This broker is saved but hidden from users on the client platform."}
+                    </small>
+                  </div>
+                </div>
               </div>
             </div>
 

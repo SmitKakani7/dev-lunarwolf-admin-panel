@@ -8,6 +8,7 @@ import {
   upsertBroker as apiUpsertBroker,
   deleteBroker,
   uploadBrokerLogo,
+  toggleBrokerActive,
 } from "@/api/supabaseBrokers";
 import { toast } from "sonner";
 
@@ -19,6 +20,7 @@ export function useBrokers() {
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [togglingId, setTogglingId] = useState(null);
 
   const getCategories = useCallback(async () => {
     try {
@@ -43,6 +45,31 @@ export function useBrokers() {
       setTotalPages(0);
     } finally {
       setLoading(false);
+    }
+  }, []);
+
+  const toggleBrokerStatus = useCallback(async (id, currentStatus) => {
+    const nextStatus = !currentStatus;
+    setTogglingId(id);
+
+    // Optimistic UI update
+    setBrokers((prev) =>
+      prev.map((b) => (b.id === id ? { ...b, is_active: nextStatus } : b))
+    );
+
+    try {
+      await toggleBrokerActive(id, nextStatus);
+      toast.success(`Broker ${nextStatus ? "activated" : "deactivated"} successfully`);
+      return true;
+    } catch (e) {
+      // Rollback on error
+      setBrokers((prev) =>
+        prev.map((b) => (b.id === id ? { ...b, is_active: currentStatus } : b))
+      );
+      toast.error(e.message || "Failed to update broker status");
+      return false;
+    } finally {
+      setTogglingId(null);
     }
   }, []);
 
@@ -105,11 +132,13 @@ export function useBrokers() {
     loading,
     saving,
     deleting,
+    togglingId,
     getCategories,
     getBrokers,
     addBroker,
     editBroker,
     upsertBroker: saveBroker,
     removeBroker,
+    toggleBrokerStatus,
   };
 }

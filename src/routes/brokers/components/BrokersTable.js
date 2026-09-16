@@ -44,6 +44,8 @@ export default function BrokersTable({
   onPreview,
   onOpenCreate,
   searchTerm,
+  onToggleActive,
+  togglingId,
 }) {
   if (loading) {
     return (
@@ -93,9 +95,13 @@ export default function BrokersTable({
       {brokers.map((broker) => {
         const hasFeatures = Array.isArray(broker.features) && broker.features.length > 0;
         const hasHighlights = Array.isArray(broker.highlights) && broker.highlights.length > 0;
+        const isActive = broker.is_active !== false;
 
         return (
-          <div key={broker.id} className={styles.brokerCard}>
+          <div
+            key={broker.id}
+            className={`${styles.brokerCard} ${!isActive ? styles.inactiveCard : ""}`}
+          >
             <div>
               {/* Card Header (English Only) */}
               <div className={styles.cardHeader}>
@@ -106,6 +112,25 @@ export default function BrokersTable({
                 <div className={styles.titleArea}>
                   <h3 className={styles.brokerName}>{broker.name || broker.id}</h3>
                   {broker.subtitle && <p className={styles.brokerSubtitle}>{broker.subtitle}</p>}
+                </div>
+
+                {/* Status Toggle Switch */}
+                <div className={styles.cardStatusWrap}>
+                  <label
+                    className={styles.switchLabel}
+                    title={isActive ? "Broker is Active (Click to Deactivate)" : "Broker is Inactive (Click to Activate)"}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={isActive}
+                      disabled={togglingId === broker.id || !canManageBrokers}
+                      onChange={() => onToggleActive && onToggleActive(broker.id, isActive)}
+                    />
+                    <span className={styles.slider} />
+                  </label>
+                  <span className={`${styles.statusBadge} ${isActive ? styles.active : styles.inactive}`}>
+                    {togglingId === broker.id ? "..." : isActive ? "Active" : "Inactive"}
+                  </span>
                 </div>
               </div>
 

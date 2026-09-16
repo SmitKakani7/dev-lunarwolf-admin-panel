@@ -41,15 +41,18 @@ export default function BrokersPage() {
     totalPages,
     loading,
     saving,
+    togglingId,
     getCategories,
     getBrokers,
     upsertBroker,
     removeBroker,
+    toggleBrokerStatus,
   } = useBrokers();
 
   const [searchTerm, setSearchTerm] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("All");
+  const [statusFilter, setStatusFilter] = useState("All");
   const [page, setPage] = useState(1);
   const limit = 4;
 
@@ -72,9 +75,15 @@ export default function BrokersPage() {
 
   const loadData = useCallback(() => {
     if (canViewBrokers) {
-      getBrokers({ page, limit, search: debouncedSearch, category: categoryFilter });
+      getBrokers({
+        page,
+        limit,
+        search: debouncedSearch,
+        category: categoryFilter,
+        status: statusFilter !== "All" ? statusFilter : "",
+      });
     }
-  }, [canViewBrokers, getBrokers, page, limit, debouncedSearch, categoryFilter]);
+  }, [canViewBrokers, getBrokers, page, limit, debouncedSearch, categoryFilter, statusFilter]);
 
   useEffect(() => {
     loadData();
@@ -97,7 +106,13 @@ export default function BrokersPage() {
       setEditTarget(null);
       getCategories();
       // Immediately re-fetch brokers list directly from Supabase
-      getBrokers({ page: 1, limit, search: debouncedSearch, category: categoryFilter });
+      getBrokers({
+        page: 1,
+        limit,
+        search: debouncedSearch,
+        category: categoryFilter,
+        status: statusFilter !== "All" ? statusFilter : "",
+      });
     }
   };
 
@@ -108,7 +123,13 @@ export default function BrokersPage() {
       setDeleteTarget(null);
       getCategories();
       // Immediately re-fetch brokers list directly from Supabase
-      getBrokers({ page, limit, search: debouncedSearch, category: categoryFilter });
+      getBrokers({
+        page,
+        limit,
+        search: debouncedSearch,
+        category: categoryFilter,
+        status: statusFilter !== "All" ? statusFilter : "",
+      });
     }
   };
 
@@ -141,7 +162,7 @@ export default function BrokersPage() {
         <div>
           <h1 className={styles.pageTitle}>Brokers Management</h1>
           <p className={styles.pageSubtitle}>
-            Manage partner brokerages, bilingual content (EN/AR), liquidity features, and highlights
+            Manage partner brokerages, active/inactive availability, bilingual content (EN/AR), liquidity features, and highlights
           </p>
         </div>
         {canManageBrokers && (
@@ -178,12 +199,29 @@ export default function BrokersPage() {
                 }}
                 style={{ width: 160 }}
               >
-                <option value="All">All</option>
+                <option value="All">All Categories</option>
                 {categories.map((catName) => (
                   <option key={catName} value={catName}>
                     {catName}
                   </option>
                 ))}
+              </select>
+            </div>
+
+            <div className={styles.filterGroup}>
+              <label>STATUS</label>
+              <select
+                className={styles.select}
+                value={statusFilter}
+                onChange={(e) => {
+                  setStatusFilter(e.target.value);
+                  setPage(1);
+                }}
+                style={{ width: 130 }}
+              >
+                <option value="All">All Status</option>
+                <option value="active">Active Only</option>
+                <option value="inactive">Inactive Only</option>
               </select>
             </div>
 
@@ -205,6 +243,8 @@ export default function BrokersPage() {
           onPreview={setPreviewTarget}
           onOpenCreate={handleOpenCreateModal}
           searchTerm={searchTerm}
+          onToggleActive={toggleBrokerStatus}
+          togglingId={togglingId}
         />
 
         {/* Common Pagination Footer */}

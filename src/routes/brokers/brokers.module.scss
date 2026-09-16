@@ -227,6 +227,18 @@
     border-color: #18C98B;
     box-shadow: 0 4px 22px rgba(24, 201, 139, 0.35);
   }
+
+  &.inactiveCard {
+    opacity: 0.72;
+    border-color: #27272a;
+    background: #080808;
+
+    &:hover {
+      opacity: 1;
+      border-color: #3f3f46;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
+    }
+  }
 }
 
 .cardHeader {
@@ -283,6 +295,131 @@
 .titleArea {
   flex: 1;
   min-width: 0;
+}
+
+.cardStatusWrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  flex-shrink: 0;
+  margin-left: 8px;
+}
+
+.switchLabel {
+  position: relative;
+  display: inline-block;
+  width: 36px;
+  height: 20px;
+  cursor: pointer;
+  user-select: none;
+
+  input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+    position: absolute;
+    pointer-events: none;
+  }
+
+  .slider {
+    position: absolute;
+    cursor: pointer;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: #262626;
+    border: 1px solid #3f3f46;
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    border-radius: 9999px;
+
+    &::before {
+      position: absolute;
+      content: "";
+      height: 14px;
+      width: 14px;
+      left: 2px;
+      bottom: 2px;
+      background-color: #a1a1aa;
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+      border-radius: 50%;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+    }
+  }
+
+  input:checked + .slider {
+    background: linear-gradient(135deg, #20DF9A 0%, #18C98B 50%, #129A6A 100%);
+    border-color: #20DF9A;
+
+    &::before {
+      transform: translateX(16px);
+      background-color: #000000;
+    }
+  }
+
+  input:disabled + .slider {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+.statusBadge {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  padding: 1px 6px;
+  border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+
+  &.active {
+    color: #34d399;
+    background: rgba(34, 197, 94, 0.12);
+    border: 1px solid rgba(34, 197, 94, 0.25);
+  }
+
+  &.inactive {
+    color: #a1a1aa;
+    background: rgba(161, 161, 170, 0.1);
+    border: 1px solid rgba(161, 161, 170, 0.2);
+  }
+}
+
+.modalStatusToggle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  background: #111111;
+  border: 1px solid #262626;
+  border-radius: 8px;
+}
+
+.modalStatusInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+
+  small {
+    font-size: 11px;
+    color: #71717a;
+    line-height: 1.3;
+  }
+}
+
+.statusTextActive {
+  font-size: 12px;
+  font-weight: 700;
+  color: #34d399;
+}
+
+.statusTextInactive {
+  font-size: 12px;
+  font-weight: 700;
+  color: #a1a1aa;
 }
 
 .brokerName {

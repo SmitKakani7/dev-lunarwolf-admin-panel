@@ -3,7 +3,7 @@ import { supabase } from "@/lib/supabaseClient";
 /**
  * Fetch list of brokers from Supabase table `brokers` with pagination, search & category filtering
  */
-export async function fetchBrokers({ page = 1, limit = 10, search = "", category = "" } = {}) {
+export async function fetchBrokers({ page = 1, limit = 10, search = "", category = "", status = "" } = {}) {
   const from = (page - 1) * limit;
   const to = from + limit - 1;
 
@@ -15,6 +15,12 @@ export async function fetchBrokers({ page = 1, limit = 10, search = "", category
 
   if (category && category !== "All") {
     query = query.eq("category", category);
+  }
+
+  if (status === "active") {
+    query = query.eq("is_active", true);
+  } else if (status === "inactive") {
+    query = query.eq("is_active", false);
   }
 
   if (search && search.trim()) {
@@ -88,6 +94,7 @@ export async function manageBrokerRPC(action, brokerData = {}) {
     category: safeTrim(brokerData.category) || "Brokers",
     logo: safeTrim(brokerData.logo),
     website_url: safeTrim(brokerData.website_url),
+    is_active: brokerData.is_active !== undefined ? Boolean(brokerData.is_active) : true,
 
     // Multilingual Name & Subtitle
     name: safeTrim(brokerData.name) || "",
@@ -177,6 +184,27 @@ export async function updateBroker(id, brokerData) {
  */
 export async function deleteBroker(id) {
   return manageBrokerRPC("delete", { id });
+}
+
+/**
+ * Inline toggle `is_active` status for a broker
+ */
+export async function toggleBrokerActive(id, isActive) {
+  if (!id) throw new Error("Broker ID is required");
+  const bodyData = { is_active: Boolean(isActive) };
+
+  const { data, error } = await supabase
+    .from("brokers")
+    .update(bodyData)
+    .eq("id", id)
+    .select("*");
+
+  if (error) {
+    console.error(`toggleBrokerActive error for id ${id}:`, error);
+    throw error;
+  }
+
+  return data?.[0] || { id, is_active: Boolean(isActive) };
 }
 
 /**

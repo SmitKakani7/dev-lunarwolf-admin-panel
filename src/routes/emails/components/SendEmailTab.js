@@ -57,6 +57,7 @@ export default function SendEmailTab({
   const [plainTextMessage, setPlainTextMessage] = useState("");
   const [audienceFilter, setAudienceFilter] = useState("active");
   const [customFilterQuery, setCustomFilterQuery] = useState("");
+  const [emails, setEmails] = useState("");
   const [attachments, setAttachments] = useState([]);
   const [uploadedRecipients, setUploadedRecipients] = useState([]);
 
@@ -154,9 +155,12 @@ export default function SendEmailTab({
     e.preventDefault();
     const newErrors = {};
 
+    const trimmedEmails = emails.trim();
     const effectiveFilter = audienceFilter === "custom" ? customFilterQuery.trim() : audienceFilter;
-    if (!effectiveFilter) {
-      newErrors.filter = "Please select or enter an audience filter";
+
+    // Either a filter OR an email must be provided
+    if (!effectiveFilter && !trimmedEmails) {
+      newErrors.filter = "Please select an audience filter or enter recipient email(s)";
     }
 
     if (selectedTemplateId === "none") {
@@ -175,8 +179,10 @@ export default function SendEmailTab({
 
     setErrors({});
 
+    // When emails are entered, filter must be blank ("") according to API specification
     const payload = {
-      filter: effectiveFilter,
+      filter: trimmedEmails ? "" : (effectiveFilter || ""),
+      emails: trimmedEmails || "",
       template_id: selectedTemplateId !== "none" ? selectedTemplateId : undefined,
       subject: subject.trim() || undefined,
       body: contentType === "html" ? htmlMessage : plainTextMessage,
@@ -189,6 +195,9 @@ export default function SendEmailTab({
       if (result?.success) {
         setIsComposeModalOpen(false);
         setSubject("");
+        setEmails("");
+        setAudienceFilter("active");
+        setCustomFilterQuery("");
         setHtmlMessage("");
         setPlainTextMessage("");
         setSelectedTemplateId("none");
@@ -302,11 +311,18 @@ export default function SendEmailTab({
                   <select
                     value={audienceFilter}
                     onChange={(e) => {
-                      setAudienceFilter(e.target.value);
+                      const val = e.target.value;
+                      setAudienceFilter(val);
+                      if (val) {
+                        setEmails("");
+                      }
                       if (errors.filter) setErrors({ ...errors, filter: null });
                     }}
                     className={styles.selectField}
                   >
+                    {audienceFilter === "" && (
+                      <option value="">-- None (Sending to Specific Email) --</option>
+                    )}
                     {AUDIENCE_FILTERS.map((f) => (
                       <option key={f.value} value={f.value}>
                         {f.label}
@@ -330,6 +346,34 @@ export default function SendEmailTab({
                 {errors.filter && <span className={styles.errorText}>{errors.filter}</span>}
                 <div className={styles.fieldHint}>
                   Presets: <code>active</code>, <code>all</code>, <code>inactive</code>, <code>verified</code>, <code>Trader</code>, <code>Admin</code>
+                </div>
+              </div>
+
+              {/* Specific Recipient Emails (emails from curl) */}
+              <div className={styles.formGroup}>
+                <label className={styles.fieldLabel}>
+                  <Mail size={14} color="#18C98B" />
+                  <span>Specific Recipient Email(s) (Optional)</span>
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. user1@example.com, user2@example.com (Leave empty to use audience filter)"
+                  value={emails}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setEmails(val);
+                    if (val.trim()) {
+                      setAudienceFilter("");
+                      setCustomFilterQuery("");
+                    } else {
+                      setAudienceFilter("active");
+                    }
+                    if (errors.filter) setErrors({ ...errors, filter: null });
+                  }}
+                  className={styles.inputField}
+                />
+                <div className={styles.fieldHint}>
+                  Optional comma-separated email addresses to send directly to specific users.
                 </div>
               </div>
 
@@ -525,7 +569,14 @@ export default function SendEmailTab({
                 <div className={styles.footerLeftNote}>
                   <span className={styles.recipientsCountInfo}>
                     <CheckCircle2 size={15} color="#18C98B" />
-                    Target: <strong>{audienceFilter === "custom" ? customFilterQuery || "Custom" : audienceFilter}</strong>
+                    Target:{" "}
+                    <strong>
+                      {emails.trim()
+                        ? `${emails.split(",").filter((e) => e.trim()).length} email(s)`
+                        : audienceFilter === "custom"
+                        ? customFilterQuery || "Custom"
+                        : audienceFilter || "None"}
+                    </strong>
                   </span>
                 </div>
 
@@ -535,6 +586,9 @@ export default function SendEmailTab({
                     className={styles.outlineActionBtn}
                     onClick={() => {
                       setSubject("");
+                      setEmails("");
+                      setAudienceFilter("active");
+                      setCustomFilterQuery("");
                       setHtmlMessage("");
                       setPlainTextMessage("");
                       setSelectedTemplateId("none");

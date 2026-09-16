@@ -171,7 +171,8 @@ export async function deleteEmailTemplate(id) {
  */
 export async function sendEmailMessage(payload) {
   const {
-    filter = "active",
+    filter,
+    emails = "",
     subject,
     body,
     htmlContent,
@@ -183,33 +184,57 @@ export async function sendEmailMessage(payload) {
 
   const formData = new FormData();
 
-  // 1. Audience Filter
-  const effectiveFilter = filter?.query || filter?.type || filter || "active";
-  if (effectiveFilter && effectiveFilter !== "none") {
-    formData.append("filter", effectiveFilter);
-  } else {
-    formData.append("filter", "all");
-  }
+  // 1. Emails (from curl: -F 'emails=')
+  const emailsValue = emails
+    ? Array.isArray(emails)
+      ? emails.map((e) => (typeof e === "object" ? e.email || e.value : e)).filter(Boolean).join(",")
+      : String(emails).trim()
+    : "";
+  formData.append("emails", emailsValue);
 
-  // 2. Template ID if selected
+  // 2. Audience Filter (if emails is provided, filter must be blank "")
+  let filterVal = "";
+  if (!emailsValue) {
+    const rawFilter = filter?.query || filter?.type || filter;
+    if (rawFilter && rawFilter !== "none") {
+      filterVal = String(rawFilter).trim();
+    } else {
+      filterVal = "active";
+    }
+  }
+  formData.append("filter", filterVal);
+
+  // 3. Template ID if selected
   const activeTemplateId = template_id || templateId;
   if (activeTemplateId && activeTemplateId !== "none") {
-    formData.append("template_id", activeTemplateId);
+    formData.append("template_id", String(activeTemplateId));
+  } else {
+    formData.append("template_id", "");
   }
 
-  // 3. Subject (optional with template or custom)
-  if (subject && subject.trim()) {
-    formData.append("subject", subject.trim());
+  // 4. Subject (optional with template or custom)
+  if (subject && String(subject).trim()) {
+    formData.append("subject", String(subject).trim());
+  } else {
+    formData.append("subject", "");
   }
 
-  // 4. Body Content (HTML or Plain text)
+  // 5. Body Content (HTML or Plain text)
   const messageBody = body || htmlContent || payload.content || "";
-  if (messageBody && messageBody.trim()) {
-    formData.append("body", messageBody.trim());
+  if (messageBody && String(messageBody).trim()) {
+    formData.append("body", String(messageBody).trim());
+  } else {
+    formData.append("body", "");
   }
 
-  // 5. File Attachment
-  const attachedFile = attachment || (Array.isArray(attachments) && attachments[0]?.rawFile ? attachments[0].rawFile : (Array.isArray(attachments) && attachments[0] instanceof File ? attachments[0] : null));
+  // 6. File Attachment
+  const attachedFile =
+    attachment ||
+    (Array.isArray(attachments) && attachments[0]?.rawFile
+      ? attachments[0].rawFile
+      : Array.isArray(attachments) && attachments[0] instanceof File
+      ? attachments[0]
+      : null);
   if (attachedFile instanceof File || attachedFile instanceof Blob) {
     formData.append("attachment", attachedFile, attachedFile.name || "attachment.pdf");
   }

@@ -56,7 +56,7 @@ const NAV_ITEMS = [
   { path: "/subscription-plans", label: "Subscription Plans", icon: CreditCard },
   { path: "/deposits", label: "Crypto Deposits", icon: Coins },
   { path: "/referrals", label: "Affiliate & Referrals", icon: CoursesIcon },
-  // { path: "/brokers", label: "Brokers", icon: Building2 },
+  { path: "/brokers", label: "Brokers", icon: Building2 },
   { path: "/history", label: "History", icon: CourseCategoriesIcon },
   // { path: "/crm", label: "CRM", icon: UtilityIcon },
   // { path: "/hrms", label: "HRMS", icon: Briefcase },

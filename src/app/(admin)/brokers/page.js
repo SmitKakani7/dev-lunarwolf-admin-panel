@@ -1,5 +1,6 @@
-import { redirect } from "next/navigation";
+import BrokersPage from "@/routes/brokers";
 
 export default function Brokers() {
-  redirect("/dashboard");
+  return <BrokersPage />;
 }
+

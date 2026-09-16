@@ -426,7 +426,7 @@ export default function AdminLayout({ children }) {
   // Route guard: redirect to first allowed route if user lacks permission for current route
   useEffect(() => {
     // Manually typed URLs block for disabled modules
-    const blockedPaths = ["/crm", "/hrms", "/expenses", "/brokers"];
+    const blockedPaths = ["/crm", "/hrms", "/expenses"];
     const currentPath = pathname.toLowerCase();
     if (blockedPaths.some(p => currentPath === p || currentPath.startsWith(p + "/"))) {
       router.replace("/dashboard");
@@ -447,6 +447,7 @@ export default function AdminLayout({ children }) {
       "/deposits",
       "/referrals",
       "/history",
+      "/brokers",
       "/crm",
       "/hrms",
       "/expenses",

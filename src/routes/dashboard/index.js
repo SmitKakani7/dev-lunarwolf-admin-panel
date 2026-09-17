@@ -25,8 +25,6 @@ import {
   UserPlus,
   Share2,
   ZapOff,
-  Sparkles,
-  Coins,
 } from "lucide-react";
 import {
   AreaChart,
@@ -484,33 +482,6 @@ export default function DashboardPage() {
       icon: ZapOff,
       route: "/user?filter=exhausted",
       filterKey: "exhausted",
-    },
-    {
-      title: "Newera Popup Credit Users",
-      value: stats.neweraPopupCreditUsers ?? stats.neweraPopupCreditIncreases ?? 0,
-      sub: "Credits increased via Newera popup",
-      type: "success",
-      icon: Sparkles,
-      route: "/user?filter=newera_popup",
-      filterKey: "newera_popup",
-    },
-    {
-      title: "Deposit Credit Users",
-      value: stats.depositCreditUsers ?? stats.deposit_credit_users ?? 0,
-      sub: "Users with deposit credits",
-      type: "success",
-      icon: Coins,
-      route: "/user?filter=deposit_credit",
-      filterKey: "deposit_credit",
-    },
-    {
-      title: "Lots Fetched Credit Users",
-      value: stats.lotsFetchedCreditUsers ?? stats.lots_fetched_credit_users ?? 0,
-      sub: "Users with lots fetched credits",
-      type: "info",
-      icon: Layers,
-      route: "/user?filter=lots_fetched",
-      filterKey: "lots_fetched",
     },
   ];
 

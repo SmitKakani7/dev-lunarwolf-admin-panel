@@ -576,6 +576,7 @@ function SettingsPageInner() {
   const [approvalCredits, setApprovalCredits] = useState("");
   const [chatCredits, setChatCredits] = useState("");
   const [analysisCredits, setAnalysisCredits] = useState("");
+  const [tradeAnalysisCredits, setTradeAnalysisCredits] = useState("");
   const [blogCredits, setBlogCredits] = useState("");
   const [referralCredits, setReferralCredits] = useState("");
   const [neweraTradeCreditsPerLot, setNeweraTradeCreditsPerLot] = useState("");
@@ -684,6 +685,7 @@ function SettingsPageInner() {
         setApprovalCredits(data.approval_credits !== undefined ? String(data.approval_credits) : "");
         setChatCredits(data.chat_credits !== undefined ? String(data.chat_credits) : "");
         setAnalysisCredits(data.analysis_credits !== undefined ? String(data.analysis_credits) : "");
+        setTradeAnalysisCredits(data.trade_analysis_credits !== undefined ? String(data.trade_analysis_credits) : "");
         setBlogCredits(data.blog_credits !== undefined ? String(data.blog_credits) : "");
         setReferralCredits(data.referral_credits !== undefined ? String(data.referral_credits) : "");
         setNeweraTradeCreditsPerLot(data.newera_trade_credits_per_lot !== undefined ? String(data.newera_trade_credits_per_lot) : "");
@@ -895,12 +897,13 @@ function SettingsPageInner() {
     if (!ok(approvalCredits)) errs.approvalCredits = "Must be a non-negative integer";
     if (!ok(chatCredits)) errs.chatCredits = "Must be a non-negative integer";
     if (!ok(analysisCredits)) errs.analysisCredits = "Must be a non-negative integer";
-    if (!ok(blogCredits)) errs.blogCredits = "Must be a non-negative integer";
+    if (!ok(tradeAnalysisCredits)) errs.tradeAnalysisCredits = "Must be a non-negative integer";
+    if (blogCredits !== "" && !ok(blogCredits)) errs.blogCredits = "Must be a non-negative integer";
     if (!ok(referralCredits)) errs.referralCredits = "Must be a non-negative integer";
-    if (!ok(neweraTradeCreditsPerLot)) errs.neweraTradeCreditsPerLot = "Must be a non-negative integer";
-    if (!ok(neweraWelcomeCredits)) errs.neweraWelcomeCredits = "Must be a non-negative integer";
-    if (!ok(neweraDepositCredits)) errs.neweraDepositCredits = "Must be a non-negative integer";
-    if (!ok(neweraDepositThreshold)) errs.neweraDepositThreshold = "Must be a non-negative integer";
+    if (neweraTradeCreditsPerLot !== "" && !ok(neweraTradeCreditsPerLot)) errs.neweraTradeCreditsPerLot = "Must be a non-negative integer";
+    if (neweraWelcomeCredits !== "" && !ok(neweraWelcomeCredits)) errs.neweraWelcomeCredits = "Must be a non-negative integer";
+    if (neweraDepositCredits !== "" && !ok(neweraDepositCredits)) errs.neweraDepositCredits = "Must be a non-negative integer";
+    if (neweraDepositThreshold !== "" && !ok(neweraDepositThreshold)) errs.neweraDepositThreshold = "Must be a non-negative integer";
     setErrors(errs);
     return Object.keys(errs).length === 0;
   };
@@ -914,12 +917,13 @@ function SettingsPageInner() {
         approval_credits: parseInt(approvalCredits, 10),
         chat_credits: parseInt(chatCredits, 10),
         analysis_credits: parseInt(analysisCredits, 10),
-        blog_credits: parseInt(blogCredits, 10),
+        trade_analysis_credits: parseInt(tradeAnalysisCredits, 10),
+        blog_credits: parseInt(blogCredits, 10) || 0,
         referral_credits: parseInt(referralCredits, 10),
-        newera_trade_credits_per_lot: parseInt(neweraTradeCreditsPerLot, 10),
-        newera_welcome_credits: parseInt(neweraWelcomeCredits, 10),
-        newera_deposit_credits: parseInt(neweraDepositCredits, 10),
-        newera_deposit_threshold: parseInt(neweraDepositThreshold, 10),
+        newera_trade_credits_per_lot: parseInt(neweraTradeCreditsPerLot, 10) || 0,
+        newera_welcome_credits: parseInt(neweraWelcomeCredits, 10) || 0,
+        newera_deposit_credits: parseInt(neweraDepositCredits, 10) || 0,
+        newera_deposit_threshold: parseInt(neweraDepositThreshold, 10) || 100,
       });
       toast.success("Settings updated successfully!");
     } catch (err) {
@@ -1090,12 +1094,16 @@ function SettingsPageInner() {
                 <span className={styles.fieldDescription}>Credits required per session/message when users interact with the AI Chat assistant.</span>
               </div>
               <div className={styles.formField}>
-                <Input label="Trade Analysis Credits" type="number" placeholder="e.g. 1" value={analysisCredits} onChange={(e) => setAnalysisCredits(e.target.value.trimStart())} error={errors.analysisCredits} min="0" step="1" />
+                <Input label="Market Analysis Credits" type="number" placeholder="e.g. 1" value={analysisCredits} onChange={(e) => setAnalysisCredits(e.target.value.trimStart())} error={errors.analysisCredits} min="0" step="1" />
                 <span className={styles.fieldDescription}>Credits required when users request a comprehensive automated market analysis report.</span>
               </div>
               <div className={styles.formField}>
                 <Input label="Referral Reward Credits" type="number" placeholder="e.g. 50" value={referralCredits} onChange={(e) => setReferralCredits(e.target.value.trimStart())} error={errors.referralCredits} min="0" step="1" />
                 <span className={styles.fieldDescription}>Credits rewarded to the referrer when a new user signs up using their referral code.</span>
+              </div>
+              <div className={styles.formField}>
+                <Input label="Trade Analysis Credits" type="number" placeholder="e.g. 1" value={tradeAnalysisCredits} onChange={(e) => setTradeAnalysisCredits(e.target.value.trimStart())} error={errors.tradeAnalysisCredits} min="0" step="1" />
+                <span className={styles.fieldDescription}>Credits required when users request a comprehensive trade analysis report.</span>
               </div>
             </div>
 

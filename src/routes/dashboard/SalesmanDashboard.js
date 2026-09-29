@@ -279,7 +279,7 @@ export default function SalesmanDashboard({ userId, children }) {
                     columns={["Lead Name", "Phone", "Source", "Project", "Status", "Created"]}
                     rows={(leadsData || []).slice(0, 5).map((lead) => [
                         <span style={{ fontWeight: 500 }}>{lead.name || "—"}</span>,
-                        <PhoneCallLink phoneNumber={lead.phone_number} />,
+                        <PhoneCallLink phoneNumber={lead.phone_number} mask={true} />,
                         <span style={{ fontSize: 12, color: "var(--text-muted)" }}>{lead.source || "—"}</span>,
                         <span style={{ fontSize: 12 }}>{lead.project || "—"}</span>,
                         <span

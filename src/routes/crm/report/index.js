@@ -244,7 +244,7 @@ export default function CrmReportPage() {
                                         rows={projectReport.recent_leads.map((r) => [
                                             r.name,
                                             r.email,
-                                            <PhoneCallLink key={`p-${r.id}`} phoneNumber={r.phone_number} />,
+                                            <PhoneCallLink key={`p-${r.id}`} phoneNumber={r.phone_number} mask={true} />,
                                             r.source,
                                             <StatusPill key={r.id} status={r.status} />,
                                             r.assigned_to_name || "—",

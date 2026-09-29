@@ -42,7 +42,10 @@ export default function UserDetailModal({ user, userCredits, creditsLoading, onC
                     {user.is_active ? "Active" : "Inactive"}
                   </span>
                   {user.is_email_verified && (
-                    <span className={styles.verifiedBadge}>✓ Verified</span>
+                    <span className={styles.verifiedBadge}>✓ Email Verified</span>
+                  )}
+                  {user.is_phone_verified && (
+                    <span className={styles.verifiedBadge}>✓ Phone Verified</span>
                   )}
                 </div>
               </div>
@@ -61,7 +64,8 @@ export default function UserDetailModal({ user, userCredits, creditsLoading, onC
 
             {/* All fields */}
             <div className={styles.profileGrid}>              
-              <Field label="Phone" value={<PhoneCallLink phoneNumber={user.phone_number} />} />
+              <Field label="Phone" value={<PhoneCallLink phoneNumber={user.phone_number} mask={true} />} />
+              <Field label="Phone Status" value={user.is_phone_verified ? "Verified" : "Unverified"} />
               <Field label="Active" value={user.is_active ? "Yes" : "No"} />
               <Field label="Current Stage" value={user.current_stage || "—"} />
               <Field label="Languages" value={user.languages && user.languages.length > 0 ? user.languages.join(", ") : "—"} />

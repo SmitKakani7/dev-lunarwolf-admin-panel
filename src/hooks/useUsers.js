@@ -8,6 +8,7 @@ import {
   updateUserApprovalStatus,
   updateUserActiveStatus,
   updateUserEmailVerifiedStatus,
+  updateUserPhoneVerifiedStatus,
   fetchUserCredits,
   addCreditsToUser,
   fetchCreditsByUserIds,
@@ -142,6 +143,17 @@ export function useUsers() {
     }
   }, []);
 
+  const toggleUserPhoneVerified = useCallback(async (id, currentStatus) => {
+    try {
+      const updated = await updateUserPhoneVerifiedStatus(id, !currentStatus);
+      setSelectedUser((prev) => (prev?.id === id ? updated : prev));
+      setUsers((prev) => prev.map((u) => (u.id === id ? { ...u, is_phone_verified: !currentStatus } : u)));
+      toast.success(`Mobile number set to ${!currentStatus ? "Verified" : "Unverified"}`);
+    } catch (err) {
+      toast.error(err.message || "Failed to update phone verification status");
+    }
+  }, []);
+
   const addCredits = useCallback(async (userId, amount, description = null) => {
     setCreditsLoading(true);
     try {
@@ -209,6 +221,7 @@ export function useUsers() {
     rejectUser,
     toggleUserActive,
     toggleUserEmailVerified,
+    toggleUserPhoneVerified,
     updateApproval,
     userCredits,
     creditsLoading,

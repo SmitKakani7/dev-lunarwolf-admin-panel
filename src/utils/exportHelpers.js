@@ -48,3 +48,16 @@ export function groupDataByMonth(items = [], dateExtractor = (item) => item?.cre
   const sortedKeys = Object.keys(groupsMap).sort((a, b) => b.localeCompare(a));
   return sortedKeys.map((key) => groupsMap[key]);
 }
+
+/**
+ * Mask phone number showing only last 4 digits
+ * @param {string} phoneNumber
+ * @returns {string} Masked phone number
+ */
+export function maskPhoneNumber(phoneNumber) {
+  if (!phoneNumber || phoneNumber === "—") return "—";
+  const str = String(phoneNumber).trim();
+  return str.length > 4
+    ? str.slice(0, -4).replace(/./g, "*") + str.slice(-4)
+    : str;
+}

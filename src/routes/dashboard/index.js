@@ -9,6 +9,7 @@ import { fetchUsersFromSupabase } from "@/api/supabaseUsers";
 import { fetchAllRoles } from "@/api/supabaseRoles";
 import * as XLSX from "xlsx";
 import { toast } from "sonner";
+import { maskPhoneNumber } from "@/utils/exportHelpers";
 import SalesmanDashboard from "./SalesmanDashboard";
 import EmployeeHrmsDashboard from "./EmployeeHrmsDashboard";
 import MetricCard from "@/components/metricCard";
@@ -314,7 +315,7 @@ export default function DashboardPage() {
         "First Name": u.first_name || "",
         "Last Name": u.last_name || "",
         "Email": u.email || "",
-        "Phone": u.phone_number || "",
+        "Phone": maskPhoneNumber(u.phone_number),
         "Status": u.is_active ? "Active" : "Inactive",
         "Approval": u.approval_status || "Approved",
         "Remaining Credits": u.available_credits ?? 0,
@@ -385,7 +386,7 @@ export default function DashboardPage() {
         idx + 1,
         `${u.first_name || ""} ${u.last_name || ""}`.trim() || "—",
         u.email || "—",
-        u.phone_number || "—",
+        maskPhoneNumber(u.phone_number),
         u.is_active ? "Active" : "Inactive",
         u.available_credits ?? 0,
         u.total_credits ?? 0,
@@ -672,7 +673,7 @@ export default function DashboardPage() {
                 <span className={styles.email}>{user.email || "—"}</span>
               </div>
             </div>,
-            <PhoneCallLink phoneNumber={user.phone_number} />,
+            <PhoneCallLink phoneNumber={user.phone_number} mask={true} />,
             <span style={{ fontWeight: 500 }}>{user.roles?.name || "—"}</span>,
             <span style={{ color: "var(--text-muted)" }}>
               {user.created_at ? new Date(user.created_at).toLocaleDateString("en-GB", { month: "short", day: "numeric", year: "numeric" }) : "—"}

@@ -42,7 +42,8 @@ export default function UserDetailModal({ user, onClose }) {
 
           {/* All fields */}
           <div className={styles.profileGrid}>
-            <Field label="Phone" value={<PhoneCallLink phoneNumber={user.phone_number} />} />
+            <Field label="Phone" value={<PhoneCallLink phoneNumber={user.phone_number} mask={true} />} />
+            <Field label="Phone Status" value={user.is_phone_verified ? "Verified" : "Unverified"} />
             <Field label="Role" value={user.roles?.name || "No role"} />
             <Field label="Current Stage" value={user.current_stage || "—"} />
             <Field label="Referral Code" value={user.referral_code || "—"} />

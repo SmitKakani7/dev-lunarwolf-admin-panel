@@ -226,7 +226,7 @@ export default function RoleManagementPage() {
               <span>{user.first_name} {user.last_name}</span>
             </div>,
             user.email || "—",
-            <PhoneCallLink key={`p-${user.id}`} phoneNumber={user.phone_number} />,
+            <PhoneCallLink key={`p-${user.id}`} phoneNumber={user.phone_number} mask={true} />,
             user.roles?.name
               ? <span key={`r-${user.id}`} className={styles.roleBadge}>{user.roles.name}</span>
               : <span key={`r-${user.id}`} className={styles.noRole}>No role</span>,

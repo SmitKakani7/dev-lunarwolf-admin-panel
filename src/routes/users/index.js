@@ -12,14 +12,16 @@ import AddCreditModal from "./components/AddCreditModal";
 import UpdateStatusModal from "./components/UpdateStatusModal";
 import AssignRoleModal from "./components/AssignRoleModal";
 import EmailVerifyModal from "./components/EmailVerifyModal";
+import PhoneVerifyModal from "./components/PhoneVerifyModal";
 import { useHeaderContent } from "@/hooks/useHeaderContent";
 import { fetchAllRoles } from "@/api/supabaseRoles";
 import PhoneCallLink from "@/components/PhoneCallLink";
 import StatusBadge from "./components/StatusBadge";
 import EmailStatusBadge from "./components/EmailStatusBadge";
+import PhoneStatusBadge from "./components/PhoneStatusBadge";
 import { useRouter, useSearchParams } from "next/navigation";
 import { fetchUsersFromSupabase, fetchCreditsByUserIds } from "@/api/supabaseUsers";
-import { groupDataByMonth } from "@/utils/exportHelpers";
+import { groupDataByMonth, maskPhoneNumber } from "@/utils/exportHelpers";
 import * as XLSX from "xlsx";
 import { toast } from "sonner";
 import { FileSpreadsheet, FileText } from "lucide-react";
@@ -33,6 +35,7 @@ const ActiveUserIcon = "/assets/icons/activeUser.svg";
 const InactiveUserIcon = "/assets/icons/InactiveUser.svg";
 const TimeIcon = "/assets/icons/time.svg";
 const EmailIcon = "/assets/icons/email.svg";
+const PhoneIcon = "/assets/icons/phone.svg";
 
 const TABLE_COLS = [
   "Sr No.", 
@@ -41,6 +44,7 @@ const TABLE_COLS = [
   "Phone", 
   "Status", 
   "Email Status",
+  "Phone Status",
   "Remaining Credits", 
   "Total Credits", 
   "Used Credits", 
@@ -62,7 +66,7 @@ export default function UsersPage() {
     getUsers, getUserById, deleteUser,
     selectedUser, detailLoading, clearSelectedUser,
     userCredits, creditsLoading, addCredits,
-    toggleUserActive, toggleUserEmailVerified, updateApproval,
+    toggleUserActive, toggleUserEmailVerified, toggleUserPhoneVerified, updateApproval,
     userCreditMap, assignRole,
   } = useUsers();
 
@@ -95,6 +99,8 @@ export default function UsersPage() {
   const [roleLoading, setRoleLoading] = useState(false);
   const [emailVerifyTarget, setEmailVerifyTarget] = useState(null);
   const [emailVerifyLoading, setEmailVerifyLoading] = useState(false);
+  const [phoneVerifyTarget, setPhoneVerifyTarget] = useState(null);
+  const [phoneVerifyLoading, setPhoneVerifyLoading] = useState(false);
 
   const handleExportExcel = async () => {
     const toastId = toast.loading("Preparing Excel export...");
@@ -144,6 +150,7 @@ export default function UsersPage() {
           "Phone Number": "",
           "Status": "",
           "Email Status": "",
+          "Phone Status": "",
           "Remaining Credits": "",
           "Total Credits": "",
           "Used Credits": "",
@@ -162,9 +169,10 @@ export default function UsersPage() {
             "Month": group.name,
             "Name": `${u.first_name || ""} ${u.last_name || ""}`.trim() || "—",
             "Email": u.email || "—",
-            "Phone Number": u.phone_number || "—",
+            "Phone Number": maskPhoneNumber(u.phone_number),
             "Status": u.is_active ? "Active" : "Inactive",
             "Email Status": u.is_email_verified ? "Verified" : "Unverified",
+            "Phone Status": u.is_phone_verified ? "Verified" : "Unverified",
             "Remaining Credits": isUser ? credits.available : "—",
             "Total Credits": isUser ? credits.total : "—",
             "Used Credits": isUser ? (credits.total - credits.available) : "—",
@@ -249,7 +257,7 @@ export default function UsersPage() {
       doc.text(`Generated on ${new Date().toLocaleDateString("en-GB")}`, 14, 26);
 
       const tableHeaders = [
-        ["Sr No.", "Month", "Name", "Email", "Phone", "Status", "Email Status", "Remaining Credits", "Total Credits", "Used Credits", "Current Stage", "UTM Source", "UTM Medium", "UTM Campaign", "Joined Date"]
+        ["Sr No.", "Month", "Name", "Email", "Phone", "Status", "Email Status", "Phone Status", "Remaining Credits", "Total Credits", "Used Credits", "Current Stage", "UTM Source", "UTM Medium", "UTM Campaign", "Joined Date"]
       ];
 
       const tableRows = [];
@@ -260,7 +268,7 @@ export default function UsersPage() {
         tableRows.push([
           {
             content: `Month: ${group.name} (${group.items.length} ${group.items.length === 1 ? "User" : "Users"})`,
-            colSpan: 15,
+            colSpan: 16,
             styles: {
               fillColor: [30, 58, 138],
               textColor: 255,
@@ -279,9 +287,10 @@ export default function UsersPage() {
             group.name,
             `${u.first_name || ""} ${u.last_name || ""}`.trim() || "—",
             u.email || "—",
-            u.phone_number || "—",
+            maskPhoneNumber(u.phone_number),
             u.is_active ? "Active" : "Inactive",
             u.is_email_verified ? "Verified" : "Unverified",
+            u.is_phone_verified ? "Verified" : "Unverified",
             isUser ? credits.available : "—",
             isUser ? credits.total : "—",
             isUser ? (credits.total - credits.available) : "—",
@@ -401,6 +410,7 @@ export default function UsersPage() {
     if (key === "active_on") toggleUserActive(user.id, false);
     if (key === "active_off") toggleUserActive(user.id, true);
     if (key === "verify_email_on") setEmailVerifyTarget(user);
+    if (key === "verify_phone_on") setPhoneVerifyTarget(user);
     if (key === "delete") setDeleteTarget(user);
   };
 
@@ -419,6 +429,11 @@ export default function UsersPage() {
       key: "verify_email_on",
       label: "Verify Email",
       icon: EmailIcon,
+    },
+    !user.is_phone_verified && {
+      key: "verify_phone_on",
+      label: "Verify Mobile Number",
+      icon: PhoneIcon,
     },
     { key: "delete", label: "Delete", icon: DeleteIcon, variant: "danger" },
   ].filter(Boolean);
@@ -441,7 +456,6 @@ export default function UsersPage() {
             <option value="utilized">Utilized Credited Users</option>
             <option value="zero_credit">Zero Credit Users</option>
             <option value="exhausted">Exhausted Credit Users</option>
-            <option value="newera_popup">Newera Popup Credit Users</option>
             <option value="deposit_credit">Deposit Credit Users</option>
             <option value="lots_fetched">Lots Fetched Credit Users</option>
             <option value="has_available">Has Available Credit (Credit &gt; 0)</option>
@@ -634,7 +648,7 @@ export default function UsersPage() {
               <div key={`e-${user.id}`}>
                 <span>{user.email || "—"}</span>
               </div>,
-              <PhoneCallLink key={`p-${user.id}`} phoneNumber={user.phone_number} />,
+              <PhoneCallLink key={`p-${user.id}`} phoneNumber={user.phone_number} mask={true} />,
              
               <StatusBadge key={`s-${user.id}`} active={user.is_active} />,
               
@@ -642,6 +656,12 @@ export default function UsersPage() {
                 key={`es-${user.id}`}
                 verified={user.is_email_verified}
                 onVerify={() => setEmailVerifyTarget(user)}
+              />,
+
+              <PhoneStatusBadge
+                key={`ps-${user.id}`}
+                verified={user.is_phone_verified}
+                onVerify={() => setPhoneVerifyTarget(user)}
               />,
 
               // Remaining Credits
@@ -741,6 +761,20 @@ export default function UsersPage() {
             await toggleUserEmailVerified(emailVerifyTarget.id, !!emailVerifyTarget.is_email_verified);
             setEmailVerifyLoading(false);
             setEmailVerifyTarget(null);
+          }}
+        />
+      )}
+
+      {phoneVerifyTarget && (
+        <PhoneVerifyModal
+          user={phoneVerifyTarget}
+          isLoading={phoneVerifyLoading}
+          onClose={() => setPhoneVerifyTarget(null)}
+          onConfirm={async () => {
+            setPhoneVerifyLoading(true);
+            await toggleUserPhoneVerified(phoneVerifyTarget.id, !!phoneVerifyTarget.is_phone_verified);
+            setPhoneVerifyLoading(false);
+            setPhoneVerifyTarget(null);
           }}
         />
       )}

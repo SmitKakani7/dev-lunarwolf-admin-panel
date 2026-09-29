@@ -1099,30 +1099,6 @@ function SettingsPageInner() {
               </div>
             </div>
 
-            <div className={styles.sectionSeparator}>
-              <div className={styles.sectionHeader}>
-                <h4>Newera Platform Settings</h4>
-                <p>Credit distribution rules, rewards, and deposit thresholds for the Newera platform integration.</p>
-              </div>
-              <div className={styles.formGrid}>
-                <div className={styles.formField}>
-                  <Input label="Newera Welcome Credits" type="number" placeholder="e.g. 0" value={neweraWelcomeCredits} onChange={(e) => setNeweraWelcomeCredits(e.target.value.trimStart())} error={errors.neweraWelcomeCredits} min="0" step="1" />
-                  <span className={styles.fieldDescription}>Welcome credits awarded to new users on the Newera platform.</span>
-                </div>
-                <div className={styles.formField}>
-                  <Input label="Newera Deposit Credits" type="number" placeholder="e.g. 0" value={neweraDepositCredits} onChange={(e) => setNeweraDepositCredits(e.target.value.trimStart())} error={errors.neweraDepositCredits} min="0" step="1" />
-                  <span className={styles.fieldDescription}>Deposit credits awarded upon first deposit on the Newera platform.</span>
-                </div>
-                <div className={styles.formField}>
-                  <Input label="Newera Deposit Threshold ($)" type="number" placeholder="e.g. 100" value={neweraDepositThreshold} onChange={(e) => setNeweraDepositThreshold(e.target.value.trimStart())} error={errors.neweraDepositThreshold} min="0" step="1" />
-                  <span className={styles.fieldDescription}>Minimum deposit threshold required to qualify for deposit credits on the Newera platform.</span>
-                </div>
-                <div className={styles.formField}>
-                  <Input label="Newera Trade Credits Per Lot" type="number" placeholder="e.g. 10" value={neweraTradeCreditsPerLot} onChange={(e) => setNeweraTradeCreditsPerLot(e.target.value.trimStart())} error={errors.neweraTradeCreditsPerLot} min="0" step="1" />
-                  <span className={styles.fieldDescription}>Trade credits awarded per lot traded on the Newera platform.</span>
-                </div>
-              </div>
-            </div>
 
             <div className={styles.formActions}>
               <Button type="submit" text="Update Settings" isLoading={saving} disabled={saving} />

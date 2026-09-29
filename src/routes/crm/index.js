@@ -578,7 +578,7 @@ function CrmPageInner() {
                     <span className={styles.subEmail}>{lead.email || "No Email"}</span>
                   </div>
                 </div>,
-                <PhoneCallLink key={`p-${lead.id}`} phoneNumber={lead.phone_number} />,
+                <PhoneCallLink key={`p-${lead.id}`} phoneNumber={lead.phone_number} mask={true} />,
                 <span key={`src-${lead.id}`} className={styles.sourceBadge}>{lead.source}</span>,
                 <div key={`proj-${lead.id}`} className={styles.projectCell}>
                   <span>{lead.project || "—"}</span>

@@ -65,21 +65,26 @@ export async function fetchUsersFromSupabase({
         ...u,
         roles: u.roles || (u.role_name ? { name: u.role_name } : undefined),
       }));
-      // Enrich current_stage from users table if RPC response does not return it
-      if (userList.length > 0 && userList[0].current_stage === undefined) {
+      // Enrich current_stage & is_phone_verified from users table if RPC response does not return them
+      if (userList.length > 0 && (userList[0].current_stage === undefined || userList[0].is_phone_verified === undefined)) {
         const userIds = userList.map((u) => u.id).filter(Boolean);
         if (userIds.length > 0) {
-          const { data: stageRows } = await supabase
+          const { data: enrichedRows } = await supabase
             .from("users")
-            .select("id, current_stage")
+            .select("id, current_stage, is_phone_verified")
             .in("id", userIds);
-          if (stageRows && stageRows.length > 0) {
-            const stageMap = {};
-            stageRows.forEach((r) => {
-              stageMap[r.id] = r.current_stage;
+          if (enrichedRows && enrichedRows.length > 0) {
+            const enrichMap = {};
+            enrichedRows.forEach((r) => {
+              enrichMap[r.id] = r;
             });
             userList.forEach((u) => {
-              u.current_stage = stageMap[u.id] ?? null;
+              if (u.current_stage === undefined) {
+                u.current_stage = enrichMap[u.id]?.current_stage ?? null;
+              }
+              if (u.is_phone_verified === undefined) {
+                u.is_phone_verified = enrichMap[u.id]?.is_phone_verified ?? false;
+              }
             });
           }
         }
@@ -309,14 +314,15 @@ export async function fetchUserByIdFromSupabase(id) {
     }
 
     if (data && typeof data === "object") {
-      if (data.current_stage === undefined) {
-        const { data: stageData } = await supabase
+      if (data.current_stage === undefined || data.is_phone_verified === undefined) {
+        const { data: userData } = await supabase
           .from("users")
-          .select("current_stage")
+          .select("current_stage, is_phone_verified")
           .eq("id", id)
           .maybeSingle();
-        if (stageData) {
-          data.current_stage = stageData.current_stage;
+        if (userData) {
+          if (data.current_stage === undefined) data.current_stage = userData.current_stage;
+          if (data.is_phone_verified === undefined) data.is_phone_verified = userData.is_phone_verified;
         }
       }
       return data;
@@ -365,6 +371,18 @@ export async function updateUserEmailVerifiedStatus(id, is_email_verified) {
   const { data, error } = await supabase
     .from("users")
     .update({ is_email_verified })
+    .eq("id", id)
+    .select()
+    .single();
+
+  if (error) throw error;
+  return data;
+}
+
+export async function updateUserPhoneVerifiedStatus(id, is_phone_verified) {
+  const { data, error } = await supabase
+    .from("users")
+    .update({ is_phone_verified })
     .eq("id", id)
     .select()
     .single();

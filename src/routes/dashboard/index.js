@@ -262,12 +262,25 @@ export default function DashboardPage() {
 
   const directCount = stats.directRegistrations || 0;
   const referralCount = stats.referralRegistrations || 0;
-  const registrationSourceBreakdown = Array.isArray(sourceBreakdown) && sourceBreakdown.length > 0
-    ? sourceBreakdown
-    : [
-        { name: "Direct", value: directCount, color: "#18C98B" },
-        { name: "Referral", value: referralCount, color: "#129A6A" },
-      ].filter(item => item.value > 0);
+  const SOURCE_COLORS = ["#18C98B", "#129A6A", "#20DF9A", "#059669", "#10b981", "#34d399"];
+  const registrationSourceBreakdown = (
+    Array.isArray(sourceBreakdown) && sourceBreakdown.length > 0
+      ? sourceBreakdown.map((item, idx) => ({
+          ...item,
+          color:
+            item.name?.toLowerCase() === "direct"
+              ? "#18C98B"
+              : item.name?.toLowerCase() === "referral"
+              ? "#129A6A"
+              : item.color && !item.color.startsWith("#2563") && !item.color.startsWith("#3b82")
+              ? item.color
+              : SOURCE_COLORS[idx % SOURCE_COLORS.length],
+        }))
+      : [
+          { name: "Direct", value: directCount, color: "#18C98B" },
+          { name: "Referral", value: referralCount, color: "#129A6A" },
+        ]
+  ).filter((item) => item.value > 0);
 
   if (registrationSourceBreakdown.length === 0) {
     registrationSourceBreakdown.push({ name: "No Data", value: 1, color: "#222222" });

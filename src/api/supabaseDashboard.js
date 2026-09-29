@@ -117,7 +117,7 @@ export function normalizeAdminDashboardResponse(rawResponse) {
   const rawSource = payload.source_breakdown || payload.sourceBreakdown;
   let sourceBreakdown = [];
   if (Array.isArray(rawSource)) {
-    const sourceColors = ["#2563eb", "#3b82f6", "#10b981", "#8b5cf6", "#f59e0b", "#ec4899", "#64748b"];
+    const sourceColors = ["#18C98B", "#129A6A", "#20DF9A", "#059669", "#10b981", "#34d399", "#6ee7b7"];
     sourceBreakdown = rawSource.map((item, idx) => ({
       name: item.source || item.name || "Unknown",
       value: item.count ?? item.value ?? 0,

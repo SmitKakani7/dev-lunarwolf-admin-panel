@@ -39,11 +39,24 @@ export async function fetchUsersFromSupabase({
 
   // Primary: Execute single Supabase RPC function `get_filtered_users`
   try {
+    // Fetch the "user" role ID to filter out employees and admins
+    let userRoleId = null;
+    try {
+      const { data: userRoleData } = await supabase
+        .from("roles")
+        .select("id")
+        .ilike("name", "user")
+        .maybeSingle();
+      if (userRoleData) userRoleId = userRoleData.id;
+    } catch (e) {
+      console.error("Error fetching user role id for RPC:", e);
+    }
+
     const { data, error } = await supabase.rpc("get_filtered_users", {
       p_page: page,
       p_limit: limit,
       p_search: search || null,
-      p_role_id: null, // Strictly restrict to 'user' role only
+      p_role_id: userRoleId, // Strictly restrict to 'user' role only — exclude employees & admins
       p_filter: credit_utilization || null,
       p_login_bonus: login_bonus || null,
       p_num_field: numeric_field || null,

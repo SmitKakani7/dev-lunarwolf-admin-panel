@@ -12,7 +12,7 @@ import UsersIcon from "@/icons/usersIcon";
 import UtilityIcon from "@/icons/utilityIcon";
 import CourseCategoriesIcon from "@/icons/courseCategoriesIcon";
 import LogoutIcon from "@/icons/logoutIcon";
-import { Settings, CreditCard, FolderOpen, Radio, Tag, ShieldCheck, Briefcase, Clock, Calendar, DollarSign, ListFilter, KeyRound, Link2, Receipt, Mail, Globe, Building2, MessageSquareText, Coins, Send, LayoutTemplate, WalletCards, Users } from "lucide-react";
+import { Settings, CreditCard, FolderOpen, Radio, Tag, ShieldCheck, Briefcase, Clock, Calendar, DollarSign, ListFilter, KeyRound, Link2, Receipt, Mail, Globe, Building2, MessageSquareText, Coins, Send, LayoutTemplate, WalletCards, Users, Layers } from "lucide-react";
 import { useSelector, useDispatch } from "react-redux";
 import { logoutUser } from "@/store/slices/authSlice";
 import { SYSTEM_PERMISSIONS } from "@/config/permissions";
@@ -64,6 +64,7 @@ const NAV_ITEMS = [
   { path: "/emails", label: "Email Marketing", icon: Mail },
   { path: "/newsletter", label: "Newsletter", icon: Mail },
   { path: "/contact-inquiries", label: "Contact Inquiries", icon: MessageSquareText },
+  { path: "/white-label-inquiries", label: "White Label Inquiries", icon: Layers },
   { path: "/settings", label: "Settings", icon: Settings },
 ];
 

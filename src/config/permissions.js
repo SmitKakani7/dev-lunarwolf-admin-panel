@@ -79,6 +79,12 @@ export const SYSTEM_PERMISSIONS = [
     path: "/contact-inquiries"
   },
   {
+    name: "white_label_inquiries",
+    label: "White Label Inquiries Module",
+    description: "Access to view and manage institutional white-label inquiries",
+    path: "/white-label-inquiries"
+  },
+  {
     name: "history",
     label: "History Log Module",
     description: "Access to activity logs and history data",
@@ -183,6 +189,10 @@ export function getPermissionModule(name) {
   // Newsletter Module
   if (n === "newsletter" || n.startsWith("newsletter_") || n.includes("newsletter") || n.includes("subscriber")) {
     return { name: "newsletter", label: "Newsletter Module", description: "Access to manage newsletter subscribers" };
+  }
+  // White Label Inquiries Module
+  if (n === "white_label_inquiries" || n.startsWith("white_label_") || n.includes("white_label") || n.includes("whitelabel")) {
+    return { name: "white_label_inquiries", label: "White Label Inquiries Module", description: "Access to view and manage institutional white-label inquiries" };
   }
   // Contact Inquiries Module
   if (n === "contact_inquiries" || n.startsWith("contact_inquiries_") || n.includes("contact_inquir") || n.includes("inquiry")) {

@@ -453,6 +453,7 @@ export default function AdminLayout({ children }) {
       "/expenses",
       "/newsletter",
       "/contact-inquiries",
+      "/white-label-inquiries",
       "/settings"
     ];
 

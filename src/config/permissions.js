@@ -109,6 +109,12 @@ export const SYSTEM_PERMISSIONS = [
     path: "/deposits"
   },
   {
+    name: "indicators",
+    label: "Bot Indicators & Conditions",
+    description: "Access to manage custom bot indicators, trigger conditions, and parameter schemas",
+    path: "/indicators"
+  },
+  {
     name: "setting",
     label: "Settings Module",
     description: "Access to core Settings (credits, lookups, projects)",
@@ -148,6 +154,11 @@ export function getPermissionModule(name) {
   // Deposits & Payments Module
   if (n === "deposits" || n.startsWith("deposits_") || n.includes("deposit") || n.includes("payment")) {
     return { name: "deposits", label: "Crypto Deposits & Payments", description: "Access to view crypto deposits and payment transactions" };
+  }
+
+  // Indicators Module
+  if (n === "indicators" || n.startsWith("indicator") || n.includes("indicator") || n.includes("signal")) {
+    return { name: "indicators", label: "Bot Indicators & Conditions", description: "Access to manage custom bot indicators, trigger conditions, and parameter schemas" };
   }
 
   // Brokers Module

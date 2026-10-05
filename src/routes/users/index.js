@@ -39,6 +39,7 @@ const PhoneIcon = "/assets/icons/phone.svg";
 
 const TABLE_COLS = [
   "Sr No.", 
+  "Joined",
   "Name", 
   "Email", 
   "Phone", 
@@ -52,7 +53,6 @@ const TABLE_COLS = [
   "UTM Source",
   "UTM Medium",
   "UTM Campaign",
-  "Joined", 
   "Actions"
 ];
 
@@ -145,6 +145,7 @@ export default function UsersPage() {
         sheetData.push({
           "Sr No.": `--- Month: ${group.name} (${group.items.length} ${group.items.length === 1 ? "User" : "Users"}) ---`,
           "Month": group.name,
+          "Joined Date": "",
           "Name": "",
           "Email": "",
           "Phone Number": "",
@@ -158,7 +159,6 @@ export default function UsersPage() {
           "UTM Source": "",
           "UTM Medium": "",
           "UTM Campaign": "",
-          "Joined Date": "",
         });
 
         group.items.forEach((u) => {
@@ -167,6 +167,7 @@ export default function UsersPage() {
           sheetData.push({
             "Sr No.": overallSrNo++,
             "Month": group.name,
+            "Joined Date": u.created_at ? new Date(u.created_at).toLocaleDateString("en-GB") : "—",
             "Name": `${u.first_name || ""} ${u.last_name || ""}`.trim() || "—",
             "Email": u.email || "—",
             "Phone Number": maskPhoneNumber(u.phone_number),
@@ -180,7 +181,6 @@ export default function UsersPage() {
             "UTM Source": u.utm_source || "—",
             "UTM Medium": u.utm_medium || "—",
             "UTM Campaign": u.utm_campaign || "—",
-            "Joined Date": u.created_at ? new Date(u.created_at).toLocaleDateString("en-GB") : "—",
           });
         });
       });
@@ -257,7 +257,7 @@ export default function UsersPage() {
       doc.text(`Generated on ${new Date().toLocaleDateString("en-GB")}`, 14, 26);
 
       const tableHeaders = [
-        ["Sr No.", "Month", "Name", "Email", "Phone", "Status", "Email Status", "Phone Status", "Remaining Credits", "Total Credits", "Used Credits", "Current Stage", "UTM Source", "UTM Medium", "UTM Campaign", "Joined Date"]
+        ["Sr No.", "Month", "Joined Date", "Name", "Email", "Phone", "Status", "Email Status", "Phone Status", "Remaining Credits", "Total Credits", "Used Credits", "Current Stage", "UTM Source", "UTM Medium", "UTM Campaign"]
       ];
 
       const tableRows = [];
@@ -285,6 +285,7 @@ export default function UsersPage() {
           tableRows.push([
             overallSrNo++,
             group.name,
+            u.created_at ? new Date(u.created_at).toLocaleDateString("en-GB") : "—",
             `${u.first_name || ""} ${u.last_name || ""}`.trim() || "—",
             u.email || "—",
             maskPhoneNumber(u.phone_number),
@@ -297,8 +298,7 @@ export default function UsersPage() {
             u.current_stage || "—",
             u.utm_source || "—",
             u.utm_medium || "—",
-            u.utm_campaign || "—",
-            u.created_at ? new Date(u.created_at).toLocaleDateString("en-GB") : "—"
+            u.utm_campaign || "—"
           ]);
         });
       });
@@ -639,6 +639,9 @@ export default function UsersPage() {
             const isUser = user.roles?.name?.toLowerCase().trim() === "user";
             return [
               (page - 1) * 10 + idx + 1,
+              <span key={`j-${user.id}`} style={{ whiteSpace: "nowrap" }}>
+                {user.created_at ? new Date(user.created_at).toLocaleDateString("en-GB") : "—"}
+              </span>,
               <div className={styles.nameCell} key={user.id}>
                 <div className={styles.avatar}>
                   {(user.first_name?.[0] || "U").toUpperCase()}
@@ -684,7 +687,6 @@ export default function UsersPage() {
               user.utm_medium || "—",
               user.utm_campaign || "—",
 
-              user.created_at ? new Date(user.created_at).toLocaleDateString("en-GB") : "—",
               <Dropdown
                 key={`d-${user.id}`}
                 actions={buildActions(user)}

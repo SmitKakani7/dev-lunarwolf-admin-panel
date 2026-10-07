@@ -4,6 +4,8 @@ import { useSearchParams, useRouter } from "next/navigation";
 import styles from "./emails.module.scss";
 import EmailTemplatesTab from "./components/EmailTemplatesTab";
 import SendEmailTab from "./components/SendEmailTab";
+import EmailCredentialsTab from "./components/EmailCredentialsTab";
+import EmailLogsTab from "./components/EmailLogsTab";
 import { useEmailTemplates } from "@/hooks/useEmailTemplates";
 
 export default function EmailsPage() {
@@ -18,32 +20,51 @@ function EmailsPageInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  // Tab state: 'templates' | 'send' (controlled by sidebar or URL)
+  // Tab state: 'templates' | 'send' | 'credentials' | 'logs'
   const tabParam = searchParams?.get("tab");
-  const activeTab = tabParam === "send" ? "send" : "templates";
+  const activeTab = tabParam || "templates";
 
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedTemplateForCompose, setSelectedTemplateForCompose] = useState(null);
 
-  // Hook for templates CRUD connected to Supabase
+  // Hook for templates, credentials, logs, and backend dispatch
   const {
+    // Templates
     templates,
     total,
     loading,
-    saving,
-    deleting,
-    sending,
+    loadingTemplates,
     getTemplates,
     addTemplate,
     editTemplate,
     removeTemplate,
+
+    // Credentials
+    credentials,
+    loadingCredentials,
+    getCredentials,
+    addCredential,
+    editCredential,
+    removeCredential,
+
+    // Logs
+    logs,
+    totalLogs,
+    loadingLogs,
+    getLogs,
+
+    // Actions
+    saving,
+    deleting,
+    sending,
     sendEmail
   } = useEmailTemplates();
 
-  // Initial fetch and search
+  // Initial fetch for templates & credentials
   useEffect(() => {
     getTemplates({ search: searchTerm });
-  }, [searchTerm, getTemplates]);
+    getCredentials();
+  }, [searchTerm, getTemplates, getCredentials]);
 
   const handleUseTemplateInCompose = (template) => {
     setSelectedTemplateForCompose(template);
@@ -56,7 +77,7 @@ function EmailsPageInner() {
       {activeTab === "templates" && (
         <EmailTemplatesTab
           templates={templates}
-          loading={loading}
+          loading={loadingTemplates ?? loading}
           saving={saving}
           deleting={deleting}
           searchTerm={searchTerm}
@@ -72,9 +93,34 @@ function EmailsPageInner() {
       {activeTab === "send" && (
         <SendEmailTab
           templates={templates}
+          credentials={credentials}
           selectedTemplateFromGrid={selectedTemplateForCompose}
           onSendEmail={sendEmail}
           isSending={sending}
+        />
+      )}
+
+      {/* Tab 3: Email Credentials (SMTP Management) */}
+      {activeTab === "credentials" && (
+        <EmailCredentialsTab
+          credentials={credentials}
+          loading={loadingCredentials}
+          saving={saving}
+          deleting={deleting}
+          onFetchCredentials={getCredentials}
+          onCreateCredential={addCredential}
+          onUpdateCredential={editCredential}
+          onDeleteCredential={removeCredential}
+        />
+      )}
+
+      {/* Tab 4: Email Audit & Delivery Logs */}
+      {activeTab === "logs" && (
+        <EmailLogsTab
+          logs={logs}
+          totalLogs={totalLogs}
+          loading={loadingLogs}
+          onFetchLogs={getLogs}
         />
       )}
     </div>

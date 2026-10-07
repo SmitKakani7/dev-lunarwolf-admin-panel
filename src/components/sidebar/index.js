@@ -28,6 +28,8 @@ const AFFILIATE_SUBMENUS = [
 const EMAIL_SUBMENUS = [
   { key: "templates", label: "Email Templates", icon: LayoutTemplate, path: "/emails?tab=templates" },
   { key: "send", label: "Send Email", icon: Send, path: "/emails?tab=send" },
+  { key: "credentials", label: "Email Credentials", icon: KeyRound, path: "/emails?tab=credentials" },
+  { key: "logs", label: "Email Logs", icon: Clock, path: "/emails?tab=logs" },
 ];
 
 const SETTINGS_SUBMENUS = [

@@ -2,6 +2,8 @@ import { supabase } from "@/lib/supabaseClient";
 import axiosInstance from "@/lib/axiosInstance";
 
 export const EMAIL_TEMPLATES_TABLE = "email_templates";
+export const EMAIL_CREDENTIALS_TABLE = "email_credentials";
+export const EMAIL_SEND_LOGS_TABLE = "email_send_logs";
 
 /**
  * Fetch all email templates from Supabase
@@ -233,10 +235,17 @@ export async function sendEmailMessage(payload) {
     (Array.isArray(attachments) && attachments[0]?.rawFile
       ? attachments[0].rawFile
       : Array.isArray(attachments) && attachments[0] instanceof File
-      ? attachments[0]
-      : null);
+        ? attachments[0]
+        : null);
   if (attachedFile instanceof File || attachedFile instanceof Blob) {
     formData.append("attachment", attachedFile, attachedFile.name || "attachment.pdf");
+  }
+
+
+  // 7. Sender SMTP Credential ID (optional)
+  const activeCredentialId = payload.credential_id || payload.credentialId;
+  if (activeCredentialId && activeCredentialId !== "none") {
+    formData.append("credential_id", String(activeCredentialId));
   }
 
   // Determine endpoint depending on BASE_URL
@@ -259,5 +268,197 @@ export async function sendEmailMessage(payload) {
       error.message ||
       "Failed to dispatch email.";
     throw new Error(errorMsg);
+  }
+}
+
+/* ==========================================================================
+   2. EMAIL CREDENTIALS (SMTP Management)
+   ========================================================================== */
+
+/**
+ * Fetch all SMTP credentials from Supabase
+ */
+export async function fetchEmailCredentials({ search = "" } = {}) {
+  try {
+    let query = supabase
+      .from(EMAIL_CREDENTIALS_TABLE)
+      .select("*")
+      .order("created_at", { ascending: false });
+
+    if (search && search.trim()) {
+      query = query.or(`name.ilike.%${search.trim()}%,from_email.ilike.%${search.trim()}%,smtp_host.ilike.%${search.trim()}%`);
+    }
+
+    const { data, error } = await query;
+
+    if (error) {
+      console.error("Supabase fetchEmailCredentials error:", error.message);
+      return [];
+    }
+
+    return data || [];
+  } catch (err) {
+    console.error("fetchEmailCredentials catch error:", err);
+    return [];
+  }
+}
+
+/**
+ * Create a new SMTP credential in Supabase
+ */
+export async function createEmailCredential(credentialData) {
+  const {
+    name,
+    smtp_host,
+    smtp_port = 587,
+    smtp_user,
+    smtp_password = "",
+    from_email,
+    from_name = "",
+    is_active = true
+  } = credentialData;
+
+  if (!name?.trim()) throw new Error("Credential name is required.");
+  if (!smtp_host?.trim()) throw new Error("SMTP host is required.");
+  if (!from_email?.trim()) throw new Error("From Email is required.");
+
+  const payload = {
+    name: name.trim(),
+    smtp_host: smtp_host.trim(),
+    smtp_port: Number(smtp_port) || 587,
+    smtp_user: smtp_user?.trim() || "",
+    smtp_password: smtp_password || "",
+    from_email: from_email.trim(),
+    from_name: from_name?.trim() || "",
+    is_active: is_active ?? true,
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString()
+  };
+
+  const { data, error } = await supabase
+    .from(EMAIL_CREDENTIALS_TABLE)
+    .insert([payload])
+    .select()
+    .single();
+
+  if (error) {
+    console.error("Error creating email credential in Supabase:", error);
+    throw error;
+  }
+
+  return data;
+}
+
+/**
+ * Update an existing SMTP credential in Supabase
+ */
+export async function updateEmailCredential(id, credentialData) {
+  if (!id) throw new Error("Credential ID is required for update.");
+
+  const payload = {
+    ...credentialData,
+    ...(credentialData.smtp_port ? { smtp_port: Number(credentialData.smtp_port) } : {}),
+    updated_at: new Date().toISOString()
+  };
+
+  const { data, error } = await supabase
+    .from(EMAIL_CREDENTIALS_TABLE)
+    .update(payload)
+    .eq("id", id)
+    .select()
+    .single();
+
+  if (error) {
+    console.error("Error updating email credential in Supabase:", error);
+    throw error;
+  }
+
+  return data;
+}
+
+/**
+ * Delete an SMTP credential from Supabase
+ */
+export async function deleteEmailCredential(id) {
+  if (!id) throw new Error("Credential ID is required for deletion.");
+
+  const { error } = await supabase
+    .from(EMAIL_CREDENTIALS_TABLE)
+    .delete()
+    .eq("id", id);
+
+  if (error) {
+    console.error("Error deleting email credential in Supabase:", error);
+    throw error;
+  }
+
+  return true;
+}
+
+/* ==========================================================================
+   3. EMAIL SEND LOGS (Supabase Direct)
+   ========================================================================== */
+
+/**
+ * Fetch email send logs from Supabase
+ */
+export async function fetchEmailSendLogs({ search = "", status = "all", date = "", page = 1, limit = 50 } = {}) {
+  try {
+    let query = supabase
+      .from(EMAIL_SEND_LOGS_TABLE)
+      .select("*", { count: "exact" })
+      .order("created_at", { ascending: false });
+
+    if (search && search.trim()) {
+      query = query.or(`subject.ilike.%${search.trim()}%,filter_used.ilike.%${search.trim()}%,template_name.ilike.%${search.trim()}%,credential_name.ilike.%${search.trim()}%`);
+    }
+
+    if (status && status !== "all") {
+      query = query.eq("status", status);
+    }
+
+    if (date && date.trim()) {
+      const startDate = `${date.trim()}T00:00:00.000Z`;
+      const endDate = `${date.trim()}T23:59:59.999Z`;
+      query = query.gte("created_at", startDate).lte("created_at", endDate);
+    }
+
+    if (limit) {
+      const from = (page - 1) * limit;
+      const to = from + limit - 1;
+      query = query.range(from, to);
+    }
+
+    const { data, error, count } = await query;
+
+    if (error) {
+      console.error("Supabase fetchEmailSendLogs error:", error.message);
+      return {
+        data: [],
+        total: 0,
+        page,
+        limit,
+        totalPages: 0,
+        error: error.message
+      };
+    }
+
+    return {
+      data: data || [],
+      total: count ?? (data ? data.length : 0),
+      page,
+      limit,
+      totalPages: Math.ceil((count ?? (data ? data.length : 0)) / limit)
+    };
+  } catch (err) {
+    console.error("fetchEmailSendLogs catch error:", err);
+    return {
+      data: [],
+      total: 0,
+      page,
+      limit,
+      totalPages: 0,
+      error: err.message
+    };
   }
 }

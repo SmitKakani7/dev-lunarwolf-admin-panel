@@ -4,6 +4,11 @@ import {
   createEmailTemplate,
   updateEmailTemplate,
   deleteEmailTemplate,
+  fetchEmailCredentials,
+  createEmailCredential,
+  updateEmailCredential,
+  deleteEmailCredential,
+  fetchEmailSendLogs,
   sendEmailMessage
 } from "@/api/supabaseEmailTemplates";
 import { toast } from "sonner";
@@ -102,6 +107,93 @@ export function useEmailTemplates() {
     }
   };
 
+  // Credentials state
+  const [credentials, setCredentials] = useState([]);
+  const [loadingCredentials, setLoadingCredentials] = useState(true);
+
+  // Logs state
+  const [logs, setLogs] = useState([]);
+  const [totalLogs, setTotalLogs] = useState(0);
+  const [loadingLogs, setLoadingLogs] = useState(true);
+
+  // Credentials methods
+  const getCredentials = useCallback(async ({ search = "" } = {}) => {
+    setLoadingCredentials(true);
+    try {
+      const list = await fetchEmailCredentials({ search });
+      setCredentials(list || []);
+    } catch (err) {
+      console.error("Error in getCredentials:", err);
+      setCredentials([]);
+    } finally {
+      setLoadingCredentials(false);
+    }
+  }, []);
+
+  const addCredential = async (credentialData) => {
+    setSaving(true);
+    try {
+      const newCred = await createEmailCredential(credentialData);
+      toast.success("SMTP credential added successfully!");
+      setCredentials((prev) => [newCred, ...prev]);
+      return { success: true, data: newCred };
+    } catch (err) {
+      console.error("Failed to add credential:", err);
+      toast.error(err.message || "Failed to add SMTP credential.");
+      return { success: false, error: err };
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const editCredential = async (id, credentialData) => {
+    setSaving(true);
+    try {
+      const updated = await updateEmailCredential(id, credentialData);
+      toast.success("SMTP credential updated successfully!");
+      setCredentials((prev) => prev.map((c) => (c.id === id ? { ...c, ...updated } : c)));
+      return { success: true, data: updated };
+    } catch (err) {
+      console.error("Failed to update credential:", err);
+      toast.error(err.message || "Failed to update SMTP credential.");
+      return { success: false, error: err };
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const removeCredential = async (id) => {
+    setDeleting(true);
+    try {
+      await deleteEmailCredential(id);
+      toast.success("SMTP credential deleted successfully!");
+      setCredentials((prev) => prev.filter((c) => c.id !== id));
+      return { success: true };
+    } catch (err) {
+      console.error("Failed to delete credential:", err);
+      toast.error(err.message || "Failed to delete SMTP credential.");
+      return { success: false, error: err };
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  // Logs method
+  const getLogs = useCallback(async ({ search = "", status = "all", date = "", page = 1, limit = 50 } = {}) => {
+    setLoadingLogs(true);
+    try {
+      const res = await fetchEmailSendLogs({ search, status, date, page, limit });
+      setLogs(res.data || []);
+      setTotalLogs(res.total || 0);
+    } catch (err) {
+      console.error("Error in getLogs:", err);
+      setLogs([]);
+      setTotalLogs(0);
+    } finally {
+      setLoadingLogs(false);
+    }
+  }, []);
+
   return {
     templates,
     total,
@@ -114,6 +206,20 @@ export function useEmailTemplates() {
     addTemplate,
     editTemplate,
     removeTemplate,
-    sendEmail
+    sendEmail,
+
+    // Credentials
+    credentials,
+    loadingCredentials,
+    getCredentials,
+    addCredential,
+    editCredential,
+    removeCredential,
+
+    // Logs
+    logs,
+    totalLogs,
+    loadingLogs,
+    getLogs
   };
 }

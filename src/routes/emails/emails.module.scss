@@ -373,6 +373,7 @@
     background: #080808;
     overflow: hidden;
     scrollbar-width: none;
+
     &::-webkit-scrollbar {
       display: none;
     }
@@ -1711,6 +1712,7 @@
   0% {
     background-position: 200% 0;
   }
+
   100% {
     background-position: -200% 0;
   }
@@ -1765,4 +1767,207 @@
   .composeCard {
     padding: 16px;
   }
+}
+
+/* ==========================================================================
+   Email Credentials (SMTP Management) - ChronoX Dark Theme
+   ========================================================================== */
+.credentialModalContainer {
+  background: #0d0d0d;
+  border: 1px solid #262626;
+  border-radius: 14px;
+  width: 100%;
+  max-width: 620px;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.95);
+  overflow: hidden;
+}
+
+.templatesTabWrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+}
+
+.credentialsGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 20px;
+}
+
+.credentialCard {
+  background: #0d0d0d;
+  border: 1px solid #222222;
+  border-radius: 14px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+  transition: all 0.25s ease;
+
+  &:hover {
+    border-color: rgba(24, 201, 139, 0.45);
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.7), 0 0 16px rgba(24, 201, 139, 0.12);
+    transform: translateY(-2px);
+  }
+}
+
+.credCardHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.credTitleGroup {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.credIconWrap {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: rgba(24, 201, 139, 0.12);
+  border: 1px solid rgba(24, 201, 139, 0.25);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.credIcon {
+  color: #18C98B;
+}
+
+.credName {
+  font-size: 16px;
+  font-weight: 700;
+  color: #ffffff;
+  margin: 0 0 3px;
+  letter-spacing: -0.2px;
+}
+
+.credHostSub {
+  font-size: 12px;
+  color: #9ca3af;
+  font-family: monospace;
+}
+
+.activeBadge {
+  background: rgba(24, 201, 139, 0.15);
+  color: #18C98B;
+  border: 1px solid rgba(24, 201, 139, 0.3);
+}
+
+.inactiveBadge {
+  background: rgba(239, 68, 68, 0.15);
+  color: #f87171;
+  border: 1px solid rgba(239, 68, 68, 0.3);
+}
+
+.credBody {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  background: #141414;
+  border: 1px solid #1f1f1f;
+  border-radius: 10px;
+}
+
+.credFieldRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+
+  .fieldIcon {
+    color: #18C98B;
+    flex-shrink: 0;
+  }
+
+  .fieldLabel {
+    color: #9ca3af;
+    font-weight: 500;
+  }
+
+  .fieldVal {
+    color: #ffffff;
+    font-weight: 600;
+    margin-left: auto;
+    word-break: break-all;
+  }
+}
+
+.loadingSkeletonGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 20px;
+}
+
+.skeletonCard {
+  height: 200px;
+  background: linear-gradient(90deg, #121212 25%, #1c1c1c 50%, #121212 75%);
+  background-size: 200% 100%;
+  animation: skeletonPulse 1.5s infinite;
+  border-radius: 12px;
+  border: 1px solid #222222;
+}
+
+@keyframes skeletonPulse {
+  0% {
+    background-position: 200% 0;
+  }
+
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.emptyStateBox {
+  text-align: center;
+  padding: 60px 20px;
+  background: #0d0d0d;
+  border: 2px dashed #262626;
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+
+  .emptyIconCircle {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: rgba(24, 201, 139, 0.12);
+    border: 1px solid rgba(24, 201, 139, 0.25);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  h3 {
+    font-size: 18px;
+    font-weight: 700;
+    color: #ffffff;
+    margin: 0;
+  }
+
+  p {
+    font-size: 13px;
+    color: #9ca3af;
+    max-width: 420px;
+    margin: 0;
+    line-height: 1.5;
+  }
+}
+
+.emptyActions {
+  margin-top: 8px;
 }

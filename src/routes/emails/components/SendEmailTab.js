@@ -18,7 +18,9 @@ import {
   Mail,
   Users,
   Layers,
-  Inbox
+  Inbox,
+  Server,
+  Trash2
 } from "lucide-react";
 import UploadRecipientsModal from "./UploadRecipientsModal";
 import TemplatePreviewModal from "./TemplatePreviewModal";
@@ -42,6 +44,7 @@ const AUDIENCE_FILTERS = [
 
 export default function SendEmailTab({
   templates = [],
+  credentials = [],
   selectedTemplateFromGrid = null,
   onSendEmail,
   isSending = false
@@ -52,6 +55,7 @@ export default function SendEmailTab({
   // Form State
   const [subject, setSubject] = useState("");
   const [selectedTemplateId, setSelectedTemplateId] = useState("none");
+  const [selectedCredentialId, setSelectedCredentialId] = useState("none");
   const [contentType, setContentType] = useState("html"); // 'html' | 'plain'
   const [htmlMessage, setHtmlMessage] = useState("");
   const [plainTextMessage, setPlainTextMessage] = useState("");
@@ -59,6 +63,7 @@ export default function SendEmailTab({
   const [customFilterQuery, setCustomFilterQuery] = useState("");
   const [emails, setEmails] = useState("");
   const [attachments, setAttachments] = useState([]);
+  const [variables, setVariables] = useState([]);
   const [uploadedRecipients, setUploadedRecipients] = useState([]);
 
   // Modals
@@ -138,6 +143,21 @@ export default function SendEmailTab({
     toast.success(`Loaded ${recipients.length} recipients for dispatch`);
   };
 
+  // Dynamic variables management
+  const handleAddVariable = () => {
+    setVariables((prev) => [...prev, { id: Date.now(), key: "", value: "" }]);
+  };
+
+  const handleVariableChange = (id, field, val) => {
+    setVariables((prev) =>
+      prev.map((v) => (v.id === id ? { ...v, [field]: val } : v))
+    );
+  };
+
+  const handleRemoveVariable = (id) => {
+    setVariables((prev) => prev.filter((v) => v.id !== id));
+  };
+
   // Attachments handler
   const handleAttachmentChange = (e) => {
     if (e.target.files) {
@@ -179,6 +199,12 @@ export default function SendEmailTab({
 
     setErrors({});
 
+    // Build variables map
+    const variablesObj = {};
+    variables.forEach((v) => {
+      if (v.key && v.key.trim()) variablesObj[v.key.trim()] = v.value || "";
+    });
+
     // When emails are entered, filter must be blank ("") according to API specification
     const payload = {
       filter: trimmedEmails ? "" : (effectiveFilter || ""),
@@ -187,7 +213,9 @@ export default function SendEmailTab({
       subject: subject.trim() || undefined,
       body: contentType === "html" ? htmlMessage : plainTextMessage,
       htmlContent: htmlMessage,
-      attachments: attachments
+      attachments: attachments,
+      credential_id: selectedCredentialId !== "none" ? selectedCredentialId : undefined,
+      variables: Object.keys(variablesObj).length > 0 ? variablesObj : undefined
     };
 
     if (onSendEmail) {
@@ -201,6 +229,7 @@ export default function SendEmailTab({
         setHtmlMessage("");
         setPlainTextMessage("");
         setSelectedTemplateId("none");
+        setSelectedCredentialId("none");
         setAttachments([]);
       }
     }
@@ -349,6 +378,29 @@ export default function SendEmailTab({
                 </div>
               </div>
 
+              {/* Sender SMTP Credential Profile */}
+              <div className={styles.formGroup}>
+                <label className={styles.fieldLabel}>
+                  <Server size={14} color="#18C98B" />
+                  <span>Sender SMTP Profile</span>
+                </label>
+                <select
+                  value={selectedCredentialId}
+                  onChange={(e) => setSelectedCredentialId(e.target.value)}
+                  className={styles.selectField}
+                >
+                  <option value="none">Default System SMTP Sender</option>
+                  {(credentials || []).map((cred) => (
+                    <option key={cred.id} value={cred.id}>
+                      {cred.name} ({cred.from_email})
+                    </option>
+                  ))}
+                </select>
+                <div className={styles.fieldHint}>
+                  Choose custom SMTP sender profile or leave as default system server.
+                </div>
+              </div>
+
               {/* Specific Recipient Emails (emails from curl) */}
               <div className={styles.formGroup}>
                 <label className={styles.fieldLabel}>
@@ -375,6 +427,71 @@ export default function SendEmailTab({
                 <div className={styles.fieldHint}>
                   Optional comma-separated email addresses to send directly to specific users.
                 </div>
+              </div>
+
+              {/* Template Dynamic Variables ({{variable_name}}) */}
+              <div className={styles.formGroup}>
+                <div className={styles.labelWithInfo}>
+                  <label className={styles.fieldLabel}>
+                    <Sparkles size={14} color="#18C98B" />
+                    <span>Template Dynamic Variables ({`{{{variable_name}}}`})</span>
+                  </label>
+                  <button
+                    type="button"
+                    className={styles.apiReadyBadge}
+                    style={{ cursor: "pointer", border: "1px solid #18C98B", background: "rgba(24,201,139,0.08)" }}
+                    onClick={handleAddVariable}
+                  >
+                    <Plus size={12} /> Add Variable
+                  </button>
+                </div>
+
+                {variables.length === 0 ? (
+                  <div className={styles.fieldsGrid}>
+                    <input
+                      type="text"
+                      placeholder="Variable Key (e.g. promo_code)"
+                      className={styles.inputField}
+                      disabled
+                    />
+                    <input
+                      type="text"
+                      placeholder="Variable Value (e.g. SUMMER2026)"
+                      className={styles.inputField}
+                      disabled
+                    />
+                  </div>
+                ) : (
+                  variables.map((v) => (
+                    <div key={v.id} className={styles.fieldsGrid} style={{ marginBottom: "8px", gridTemplateColumns: "1fr 1fr 40px", alignItems: "center" }}>
+                      <input
+                        type="text"
+                        placeholder="Variable Key (e.g. promo_code)"
+                        value={v.key}
+                        onChange={(e) => handleVariableChange(v.id, "key", e.target.value)}
+                        className={styles.inputField}
+                      />
+                      <input
+                        type="text"
+                        placeholder="Variable Value (e.g. SUMMER2026)"
+                        value={v.value}
+                        onChange={(e) => handleVariableChange(v.id, "value", e.target.value)}
+                        className={styles.inputField}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveVariable(v.id)}
+                        style={{
+                          width: "38px", height: "38px", display: "flex", alignItems: "center", justifyContent: "center",
+                          background: "#141414", border: "1px solid #262626", borderRadius: "8px",
+                          color: "#ef4444", cursor: "pointer"
+                        }}
+                      >
+                        <Trash2 size={15} />
+                      </button>
+                    </div>
+                  ))
+                )}
               </div>
 
               {/* Use Database Template (template_id) */}
@@ -574,8 +691,8 @@ export default function SendEmailTab({
                       {emails.trim()
                         ? `${emails.split(",").filter((e) => e.trim()).length} email(s)`
                         : audienceFilter === "custom"
-                        ? customFilterQuery || "Custom"
-                        : audienceFilter || "None"}
+                          ? customFilterQuery || "Custom"
+                          : audienceFilter || "None"}
                     </strong>
                   </span>
                 </div>

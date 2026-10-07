@@ -578,6 +578,7 @@ function SettingsPageInner() {
   const [chatCredits, setChatCredits] = useState("");
   const [analysisCredits, setAnalysisCredits] = useState("");
   const [tradeAnalysisCredits, setTradeAnalysisCredits] = useState("");
+  const [pastTradeHitLimit, setPastTradeHitLimit] = useState("");
   const [blogCredits, setBlogCredits] = useState("");
   const [referralCredits, setReferralCredits] = useState("");
   const [neweraTradeCreditsPerLot, setNeweraTradeCreditsPerLot] = useState("");
@@ -686,8 +687,9 @@ function SettingsPageInner() {
         setApprovalCredits(data.approval_credits !== undefined ? String(data.approval_credits) : "");
         setChatCredits(data.chat_credits !== undefined ? String(data.chat_credits) : "");
         setAnalysisCredits(data.analysis_credits !== undefined ? String(data.analysis_credits) : "");
-        setTradeAnalysisCredits(data.trade_analysis_credits !== undefined ? String(data.trade_analysis_credits) : "");
-        setBlogCredits(data.blog_credits !== undefined ? String(data.blog_credits) : "");
+        setTradeAnalysisCredits(data.trade_analysis_credits !== undefined && data.trade_analysis_credits !== null ? String(data.trade_analysis_credits) : "");
+        setPastTradeHitLimit(data.past_trade_hit_limit !== undefined && data.past_trade_hit_limit !== null ? String(data.past_trade_hit_limit) : "");
+        setBlogCredits(data.blog_credits !== undefined && data.blog_credits !== null ? String(data.blog_credits) : "");
         setReferralCredits(data.referral_credits !== undefined ? String(data.referral_credits) : "");
         setNeweraTradeCreditsPerLot(data.newera_trade_credits_per_lot !== undefined ? String(data.newera_trade_credits_per_lot) : "");
         setNeweraWelcomeCredits(data.newera_welcome_credits !== undefined ? String(data.newera_welcome_credits) : "");
@@ -899,6 +901,7 @@ function SettingsPageInner() {
     if (!ok(chatCredits)) errs.chatCredits = "Must be a non-negative integer";
     if (!ok(analysisCredits)) errs.analysisCredits = "Must be a non-negative integer";
     if (!ok(tradeAnalysisCredits)) errs.tradeAnalysisCredits = "Must be a non-negative integer";
+    if (!ok(pastTradeHitLimit)) errs.pastTradeHitLimit = "Must be a non-negative integer";
     if (blogCredits !== "" && !ok(blogCredits)) errs.blogCredits = "Must be a non-negative integer";
     if (!ok(referralCredits)) errs.referralCredits = "Must be a non-negative integer";
     if (neweraTradeCreditsPerLot !== "" && !ok(neweraTradeCreditsPerLot)) errs.neweraTradeCreditsPerLot = "Must be a non-negative integer";
@@ -919,6 +922,7 @@ function SettingsPageInner() {
         chat_credits: parseInt(chatCredits, 10),
         analysis_credits: parseInt(analysisCredits, 10),
         trade_analysis_credits: parseInt(tradeAnalysisCredits, 10),
+        past_trade_hit_limit: parseInt(pastTradeHitLimit, 10),
         blog_credits: parseInt(blogCredits, 10) || 0,
         referral_credits: parseInt(referralCredits, 10),
         newera_trade_credits_per_lot: parseInt(neweraTradeCreditsPerLot, 10) || 0,
@@ -1043,7 +1047,7 @@ function SettingsPageInner() {
           <div className={styles.skeletonBlock} style={{ width: "35%", height: 24 }} />
           <div className={styles.skeletonBlock} style={{ width: "60%", height: 16, marginTop: 8, marginBottom: 32 }} />
           <div className={styles.formGrid}>
-            {[1, 2, 3, 4].map((i) => (
+            {[1, 2, 3, 4, 5, 6].map((i) => (
               <div key={i}>
                 <div className={styles.skeletonBlock} style={{ width: "40%", height: 14 }} />
                 <div className={styles.skeletonBlock} style={{ width: "100%", height: 44, marginTop: 8 }} />
@@ -1106,6 +1110,10 @@ function SettingsPageInner() {
                 <div className={styles.formField}>
                   <Input label="Trade Analysis Credits" type="number" placeholder="e.g. 1" value={tradeAnalysisCredits} onChange={(e) => setTradeAnalysisCredits(e.target.value.trimStart())} error={errors.tradeAnalysisCredits} min="0" step="1" />
                   <span className={styles.fieldDescription}>Credits required when users request a comprehensive trade analysis report.</span>
+                </div>
+                <div className={styles.formField}>
+                  <Input label="Past Trade Hit Limit" type="number" placeholder="e.g. 10" value={pastTradeHitLimit} onChange={(e) => setPastTradeHitLimit(e.target.value.trimStart())} error={errors.pastTradeHitLimit} min="0" step="1" />
+                  <span className={styles.fieldDescription}>Maximum number of past trade hits allowed for user trade analysis.</span>
                 </div>
               </div>
 

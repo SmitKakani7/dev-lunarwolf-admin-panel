@@ -44,6 +44,7 @@ import {
   toggleDashboardTabVisibility,
   addDashboardTab,
 } from "@/api/dashboardTabs";
+import MaintenanceSetting from "./MaintenanceSetting";
 
 const LOOKUP_CONFIG = {
   projects: {
@@ -1074,45 +1075,48 @@ function SettingsPageInner() {
 
       {/* ── Credits ── */}
       {activeMenu === "credits" && (
-        <div className={styles.settingsCard}>
-          <div className={styles.settingsHeader}>
-            <h3>Credit Distribution & Usage Settings</h3>
-            <p>Configure default credit rewards and usage costs across different platform modules.</p>
+        <>
+          <div className={styles.settingsCard}>
+            <div className={styles.settingsHeader}>
+              <h3>Credit Distribution & Usage Settings</h3>
+              <p>Configure default credit rewards and usage costs across different platform modules.</p>
+            </div>
+            <form onSubmit={handleSubmit} className={styles.settingsForm}>
+              <div className={styles.sectionHeader}>
+                <h4>General Platform Credits</h4>
+                <p>General credit rewards and usage fees across default platform features.</p>
+              </div>
+              <div className={styles.formGrid}>
+                <div className={styles.formField}>
+                  <Input label="Registration Approval Credits" type="number" placeholder="e.g. 100" value={approvalCredits} onChange={(e) => setApprovalCredits(e.target.value.trimStart())} error={errors.approvalCredits} min="0" step="1" />
+                  <span className={styles.fieldDescription}>Credits rewarded to new users automatically when their account registration is approved.</span>
+                </div>
+                <div className={styles.formField}>
+                  <Input label="AI Chat Usage Credits" type="number" placeholder="e.g. 1" value={chatCredits} onChange={(e) => setChatCredits(e.target.value.trimStart())} error={errors.chatCredits} min="0" step="1" />
+                  <span className={styles.fieldDescription}>Credits required per session/message when users interact with the AI Chat assistant.</span>
+                </div>
+                <div className={styles.formField}>
+                  <Input label="Market Analysis Credits" type="number" placeholder="e.g. 1" value={analysisCredits} onChange={(e) => setAnalysisCredits(e.target.value.trimStart())} error={errors.analysisCredits} min="0" step="1" />
+                  <span className={styles.fieldDescription}>Credits required when users request a comprehensive automated market analysis report.</span>
+                </div>
+                <div className={styles.formField}>
+                  <Input label="Referral Reward Credits" type="number" placeholder="e.g. 50" value={referralCredits} onChange={(e) => setReferralCredits(e.target.value.trimStart())} error={errors.referralCredits} min="0" step="1" />
+                  <span className={styles.fieldDescription}>Credits rewarded to the referrer when a new user signs up using their referral code.</span>
+                </div>
+                <div className={styles.formField}>
+                  <Input label="Trade Analysis Credits" type="number" placeholder="e.g. 1" value={tradeAnalysisCredits} onChange={(e) => setTradeAnalysisCredits(e.target.value.trimStart())} error={errors.tradeAnalysisCredits} min="0" step="1" />
+                  <span className={styles.fieldDescription}>Credits required when users request a comprehensive trade analysis report.</span>
+                </div>
+              </div>
+
+              <div className={styles.formActions}>
+                <Button type="submit" text="Update Settings" isLoading={saving} disabled={saving} />
+              </div>
+            </form>
           </div>
-          <form onSubmit={handleSubmit} className={styles.settingsForm}>
-            <div className={styles.sectionHeader}>
-              <h4>General Platform Credits</h4>
-              <p>General credit rewards and usage fees across default platform features.</p>
-            </div>
-            <div className={styles.formGrid}>
-              <div className={styles.formField}>
-                <Input label="Registration Approval Credits" type="number" placeholder="e.g. 100" value={approvalCredits} onChange={(e) => setApprovalCredits(e.target.value.trimStart())} error={errors.approvalCredits} min="0" step="1" />
-                <span className={styles.fieldDescription}>Credits rewarded to new users automatically when their account registration is approved.</span>
-              </div>
-              <div className={styles.formField}>
-                <Input label="AI Chat Usage Credits" type="number" placeholder="e.g. 1" value={chatCredits} onChange={(e) => setChatCredits(e.target.value.trimStart())} error={errors.chatCredits} min="0" step="1" />
-                <span className={styles.fieldDescription}>Credits required per session/message when users interact with the AI Chat assistant.</span>
-              </div>
-              <div className={styles.formField}>
-                <Input label="Market Analysis Credits" type="number" placeholder="e.g. 1" value={analysisCredits} onChange={(e) => setAnalysisCredits(e.target.value.trimStart())} error={errors.analysisCredits} min="0" step="1" />
-                <span className={styles.fieldDescription}>Credits required when users request a comprehensive automated market analysis report.</span>
-              </div>
-              <div className={styles.formField}>
-                <Input label="Referral Reward Credits" type="number" placeholder="e.g. 50" value={referralCredits} onChange={(e) => setReferralCredits(e.target.value.trimStart())} error={errors.referralCredits} min="0" step="1" />
-                <span className={styles.fieldDescription}>Credits rewarded to the referrer when a new user signs up using their referral code.</span>
-              </div>
-              <div className={styles.formField}>
-                <Input label="Trade Analysis Credits" type="number" placeholder="e.g. 1" value={tradeAnalysisCredits} onChange={(e) => setTradeAnalysisCredits(e.target.value.trimStart())} error={errors.tradeAnalysisCredits} min="0" step="1" />
-                <span className={styles.fieldDescription}>Credits required when users request a comprehensive trade analysis report.</span>
-              </div>
-            </div>
 
-
-            <div className={styles.formActions}>
-              <Button type="submit" text="Update Settings" isLoading={saving} disabled={saving} />
-            </div>
-          </form>
-        </div>
+          <MaintenanceSetting />
+        </>
       )}
 
       {/* ── Lookup tabs (projects / sources / statuses) ── */}

@@ -15,6 +15,7 @@ const ROUTE_TITLES = {
   "/newsletter": "Newsletter Subscribers",
   "/role-management": "Role Management",
   "/settings": "Settings",
+  "/social-links": "Social Links",
 };
 
 function getPageTitle(pathname) {

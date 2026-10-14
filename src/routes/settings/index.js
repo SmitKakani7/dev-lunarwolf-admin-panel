@@ -45,6 +45,7 @@ import {
   addDashboardTab,
 } from "@/api/dashboardTabs";
 import MaintenanceSetting from "./MaintenanceSetting";
+import SocialLinksSetting from "./SocialLinksSetting";
 
 const LOOKUP_CONFIG = {
   projects: {
@@ -532,6 +533,8 @@ function SettingsPageInner() {
 
   const menuPermissions = useMemo(() => ({
     credits: "credits_management",
+    "dashboard-tabs": "credits_management",
+    "social-links": "credits_management",
     projects: "projects_management",
     sources: "sources_management",
     statuses: "statuses_management",
@@ -545,7 +548,7 @@ function SettingsPageInner() {
   const firstAllowedTab = useMemo(() => {
     if (!currentUserPermissions) return "credits";
     if (hasNoRestrictions) return "credits";
-    for (const tab of ["credits", "projects", "sources", "statuses", "roles", "role-permissions", "referrals", "languages", "departments"]) {
+    for (const tab of ["credits", "dashboard-tabs", "social-links", "projects", "sources", "statuses", "roles", "role-permissions", "referrals", "languages", "departments"]) {
       const perm = menuPermissions[tab];
       if (currentUserPermissions.includes(perm)) return tab;
     }
@@ -655,7 +658,7 @@ function SettingsPageInner() {
 
   // Header button
   useHeaderContent(() => {
-    if (activeMenu === "credits" || activeMenu === "role-permissions" || activeMenu === "referrals" || activeMenu === "dashboard-tabs") return null;
+    if (activeMenu === "credits" || activeMenu === "role-permissions" || activeMenu === "referrals" || activeMenu === "dashboard-tabs" || activeMenu === "social-links") return null;
 
     const labelMap = {
       roles: "Add Role",
@@ -1040,7 +1043,7 @@ function SettingsPageInner() {
   };
 
   // ── Loading / error ───────────────────────────────────────────────────────
-  if (loading) {
+  if (loading && activeMenu === "credits") {
     return (
       <div className={styles.settingsPage}>
         <div className={styles.skeletonCard}>
@@ -1060,7 +1063,7 @@ function SettingsPageInner() {
     );
   }
 
-  if (error) {
+  if (error && activeMenu === "credits") {
     return (
       <div className={styles.settingsPage}>
         <div className={styles.settingsCard}>
@@ -1365,6 +1368,11 @@ function SettingsPageInner() {
             </>
           )}
         </div>
+      )}
+
+      {/* ── Social Media & Community Links ── */}
+      {activeMenu === "social-links" && (
+        <SocialLinksSetting />
       )}
 
       {/* ── Modals ── */}

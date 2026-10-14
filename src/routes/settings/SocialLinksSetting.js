@@ -1,0 +1,833 @@
+"use client";
+
+import React, { useState, useEffect, useCallback, useMemo } from "react";
+import { toast } from "sonner";
+import {
+  Share2,
+  ExternalLink,
+  Plus,
+  Save,
+  Trash2,
+  RefreshCw,
+  X,
+  AlertCircle,
+  CheckCircle2,
+  Globe,
+  Loader2,
+  Sparkles,
+} from "lucide-react";
+import styles from "./socialLinks.module.scss";
+import {
+  getAllSocialLinksAdmin,
+  upsertSocialLink,
+  toggleSocialLinkStatus,
+  deleteSocialLink,
+  DEFAULT_SOCIAL_PLATFORMS,
+} from "@/api/socialLinks";
+import DeleteModal from "@/components/deleteModal";
+import {
+  SocialPlatformIcon,
+  getPlatformBadgeStyle,
+} from "@/components/social-links/SocialPlatformIcon";
+
+// Helper to validate URLs
+function isValidUrl(string) {
+  if (!string || typeof string !== "string") return false;
+  const trimmed = string.trim();
+  try {
+    const url = new URL(trimmed);
+    return url.protocol === "http:" || url.protocol === "https:" || url.protocol === "tg:";
+  } catch {
+    return false;
+  }
+}
+
+// Available platform presets
+const PLATFORM_PRESETS = [
+  { platform: "discord", label: "Discord", defaultUrl: "https://discord.gg/uPTwM59wY" },
+  { platform: "youtube", label: "YouTube", defaultUrl: "https://www.youtube.com/@Chronosx_Official" },
+  { platform: "facebook", label: "Facebook", defaultUrl: "https://www.facebook.com/profile.php?id=61594721187286" },
+  { platform: "instagram", label: "Instagram", defaultUrl: "https://www.instagram.com/chronosx_official/" },
+  { platform: "telegram", label: "Telegram", defaultUrl: "https://t.me/chronosxofficial" },
+  { platform: "x", label: "X / Twitter", defaultUrl: "https://x.com/ChronosX_Official" },
+  { platform: "linkedin", label: "LinkedIn", defaultUrl: "https://linkedin.com/company/" },
+  { platform: "tiktok", label: "TikTok", defaultUrl: "https://tiktok.com/@" },
+  { platform: "github", label: "GitHub", defaultUrl: "https://github.com/" },
+];
+
+export default function SocialLinksSetting() {
+  const [links, setLinks] = useState([]);
+  const [originalLinks, setOriginalLinks] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [savingRowId, setSavingRowId] = useState(null);
+  const [savingAll, setSavingAll] = useState(false);
+  const [togglingPlatform, setTogglingPlatform] = useState(null);
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+
+  // Modal form state
+  const [modalPlatform, setModalPlatform] = useState("discord");
+  const [modalCustomSlug, setModalCustomSlug] = useState("");
+  const [modalLabel, setModalLabel] = useState("");
+  const [modalUrl, setModalUrl] = useState("");
+  const [modalSortOrder, setModalSortOrder] = useState(1);
+  const [modalIsActive, setModalIsActive] = useState(true);
+  const [modalSaving, setModalSaving] = useState(false);
+
+  // Load all links from Supabase
+  const fetchLinks = useCallback(async (isRefresh = false) => {
+    try {
+      if (isRefresh) setRefreshing(true);
+      else setLoading(true);
+
+      const { data, error } = await getAllSocialLinksAdmin();
+      if (error) {
+        throw error;
+      }
+
+      if (data && data.length > 0) {
+        // Sort by sort_order ascending
+        const sorted = [...data].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
+        setLinks(sorted);
+        setOriginalLinks(JSON.parse(JSON.stringify(sorted)));
+      } else {
+        // Table is empty, initialize with default platforms
+        setLinks(DEFAULT_SOCIAL_PLATFORMS);
+        setOriginalLinks(JSON.parse(JSON.stringify(DEFAULT_SOCIAL_PLATFORMS)));
+      }
+    } catch (err) {
+      console.error("Failed to fetch social links:", err);
+      toast.error(err.message || "Failed to load social links.");
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchLinks();
+  }, [fetchLinks]);
+
+  // Compute dirty/modified rows
+  const dirtyRowKeys = useMemo(() => {
+    const dirty = new Set();
+    links.forEach((link) => {
+      const orig = originalLinks.find((o) => o.platform === link.platform);
+      if (!orig) {
+        dirty.add(link.platform);
+        return;
+      }
+      if (
+        link.label !== orig.label ||
+        link.url !== orig.url ||
+        Number(link.sort_order) !== Number(orig.sort_order)
+      ) {
+        dirty.add(link.platform);
+      }
+    });
+    return dirty;
+  }, [links, originalLinks]);
+
+  // Handle cell edit in row
+  const handleFieldChange = (platform, field, value) => {
+    setLinks((prev) =>
+      prev.map((item) => {
+        if (item.platform === platform) {
+          return { ...item, [field]: value };
+        }
+        return item;
+      })
+    );
+  };
+
+  // Immediate toggle active status with optimistic UI update
+  const handleToggleActive = async (link) => {
+    if (!link || togglingPlatform === link.platform) return;
+
+    const previousState = link.is_active;
+    const nextState = !previousState;
+    const platform = link.platform;
+
+    // Optimistic UI update
+    setLinks((prev) =>
+      prev.map((item) => (item.platform === platform ? { ...item, is_active: nextState } : item))
+    );
+    setTogglingPlatform(platform);
+
+    try {
+      const { data, error } = await toggleSocialLinkStatus(platform, nextState);
+      if (error) throw error;
+
+      // Update original links snapshot
+      setOriginalLinks((prev) =>
+        prev.map((item) => (item.platform === platform ? { ...item, is_active: nextState } : item))
+      );
+
+      toast.success(
+        `Platform "${link.label || platform}" ${nextState ? "activated" : "deactivated"}.`
+      );
+    } catch (err) {
+      console.error("Toggle error:", err);
+      // Rollback optimistic state
+      setLinks((prev) =>
+        prev.map((item) => (item.platform === platform ? { ...item, is_active: previousState } : item))
+      );
+      toast.error(`Failed to update link status: ${err.message || "Unknown error"}`);
+    } finally {
+      setTogglingPlatform(null);
+    }
+  };
+
+  // Save single row
+  const handleSaveRow = async (link) => {
+    if (!link) return;
+
+    // Validate URL
+    if (link.url && !isValidUrl(link.url)) {
+      toast.error(`Please enter a valid URL for ${link.label || link.platform}`);
+      return;
+    }
+
+    setSavingRowId(link.platform);
+    try {
+      const payload = {
+        platform: link.platform,
+        label: link.label || link.platform,
+        url: link.url || "",
+        is_active: link.is_active ?? true,
+        sort_order: parseInt(link.sort_order, 10) || 0,
+      };
+
+      const { data, error } = await upsertSocialLink(payload);
+      if (error) throw error;
+
+      // Sync original state
+      setOriginalLinks((prev) => {
+        const index = prev.findIndex((p) => p.platform === link.platform);
+        if (index >= 0) {
+          const updated = [...prev];
+          updated[index] = { ...updated[index], ...payload };
+          return updated;
+        }
+        return [...prev, { ...link, ...payload }];
+      });
+
+      toast.success(`Social link updated successfully`);
+    } catch (err) {
+      console.error("Save row error:", err);
+      toast.error(`Failed to update link: ${err.message || "Unknown error"}`);
+    } finally {
+      setSavingRowId(null);
+    }
+  };
+
+  // Save all changed rows
+  const handleSaveAll = async () => {
+    if (dirtyRowKeys.size === 0) return;
+
+    setSavingAll(true);
+    let successCount = 0;
+    let errorCount = 0;
+
+    for (const link of links) {
+      if (dirtyRowKeys.has(link.platform)) {
+        if (link.url && !isValidUrl(link.url)) {
+          toast.error(`Invalid URL for ${link.label || link.platform}`);
+          errorCount++;
+          continue;
+        }
+
+        try {
+          const payload = {
+            platform: link.platform,
+            label: link.label || link.platform,
+            url: link.url || "",
+            is_active: link.is_active ?? true,
+            sort_order: parseInt(link.sort_order, 10) || 0,
+          };
+          const { error } = await upsertSocialLink(payload);
+          if (error) throw error;
+          successCount++;
+        } catch (err) {
+          console.error(`Error saving ${link.platform}:`, err);
+          errorCount++;
+        }
+      }
+    }
+
+    setSavingAll(false);
+
+    if (successCount > 0 && errorCount === 0) {
+      setOriginalLinks(JSON.parse(JSON.stringify(links)));
+      toast.success(`All ${successCount} changed social links saved successfully.`);
+    } else if (successCount > 0 && errorCount > 0) {
+      await fetchLinks();
+      toast.warning(`Saved ${successCount} links, but ${errorCount} failed.`);
+    } else if (errorCount > 0) {
+      toast.error(`Failed to update links. Please check your network and values.`);
+    }
+  };
+
+  // Handle Delete Platform
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+
+    setDeleting(true);
+    try {
+      const { error } = await deleteSocialLink(deleteTarget.platform);
+      if (error) throw error;
+
+      setLinks((prev) => prev.filter((item) => item.platform !== deleteTarget.platform));
+      setOriginalLinks((prev) => prev.filter((item) => item.platform !== deleteTarget.platform));
+      toast.success(`Platform "${deleteTarget.label || deleteTarget.platform}" deleted successfully.`);
+      setDeleteTarget(null);
+    } catch (err) {
+      console.error("Delete platform error:", err);
+      toast.error(`Failed to delete platform: ${err.message || "Unknown error"}`);
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  // Open Add Modal
+  const handleOpenAddModal = () => {
+    const existingPlatforms = new Set(links.map((l) => l.platform));
+    // Find first preset not yet added
+    const availablePreset = PLATFORM_PRESETS.find((p) => !existingPlatforms.has(p.platform));
+    if (availablePreset) {
+      setModalPlatform(availablePreset.platform);
+      setModalLabel(availablePreset.label);
+      setModalUrl(availablePreset.defaultUrl);
+    } else {
+      setModalPlatform("custom");
+      setModalCustomSlug("");
+      setModalLabel("");
+      setModalUrl("");
+    }
+    setModalSortOrder((links.length || 0) + 1);
+    setModalIsActive(true);
+    setShowAddModal(true);
+  };
+
+  // Handle preset change inside modal
+  const handlePresetSelect = (presetKey) => {
+    setModalPlatform(presetKey);
+    if (presetKey === "custom") {
+      setModalLabel("");
+      setModalUrl("");
+    } else {
+      const preset = PLATFORM_PRESETS.find((p) => p.platform === presetKey);
+      if (preset) {
+        setModalLabel(preset.label);
+        setModalUrl(preset.defaultUrl);
+      }
+    }
+  };
+
+  // Save Add Modal
+  const handleModalSubmit = async (e) => {
+    e.preventDefault();
+
+    const finalSlug = (modalPlatform === "custom" ? modalCustomSlug : modalPlatform)
+      .toLowerCase()
+      .trim();
+
+    if (!finalSlug) {
+      toast.error("Please provide a platform identifier.");
+      return;
+    }
+
+    if (!modalLabel.trim()) {
+      toast.error("Please enter a display label.");
+      return;
+    }
+
+    if (!modalUrl.trim() || !isValidUrl(modalUrl)) {
+      toast.error("Please enter a valid target URL (e.g. https://...).");
+      return;
+    }
+
+    setModalSaving(true);
+    try {
+      const payload = {
+        platform: finalSlug,
+        label: modalLabel.trim(),
+        url: modalUrl.trim(),
+        is_active: modalIsActive,
+        sort_order: parseInt(modalSortOrder, 10) || 0,
+      };
+
+      const { data, error } = await upsertSocialLink(payload);
+      if (error) throw error;
+
+      toast.success(`Platform "${payload.label}" added successfully!`);
+      setShowAddModal(false);
+      await fetchLinks();
+    } catch (err) {
+      console.error("Add platform error:", err);
+      toast.error(`Failed to add platform: ${err.message || "Unknown error"}`);
+    } finally {
+      setModalSaving(false);
+    }
+  };
+
+  // Re-seed default platforms if empty
+  const handleSeedDefaults = async () => {
+    setLoading(true);
+    try {
+      for (const item of DEFAULT_SOCIAL_PLATFORMS) {
+        await upsertSocialLink(item);
+      }
+      toast.success("Default platforms seeded successfully!");
+      await fetchLinks();
+    } catch (err) {
+      console.error("Seed error:", err);
+      toast.error(`Failed to seed defaults: ${err.message}`);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const activeCount = links.filter((l) => l.is_active).length;
+  const totalCount = links.length;
+
+  return (
+    <div className={styles.container}>
+      <div className={styles.card}>
+        {/* ── Section Header ── */}
+        <div className={styles.header}>
+          <div className={styles.headerInfo}>
+            <div className={styles.titleWrap}>
+              <div className={styles.iconBadge}>
+                <Share2 size={20} />
+              </div>
+              <h3>Social Media & Community Links</h3>
+            </div>
+            <p>
+              Manage public community URLs displayed across the web application footer and metadata.
+            </p>
+          </div>
+
+          <div className={styles.headerActions}>
+            <button
+              type="button"
+              className={styles.btnIcon}
+              onClick={() => fetchLinks(true)}
+              disabled={refreshing || loading}
+              title="Refresh social links from Supabase"
+            >
+              <RefreshCw size={16} className={refreshing ? "animate-spin" : ""} />
+            </button>
+
+            {dirtyRowKeys.size > 0 && (
+              <button
+                type="button"
+                className={styles.btnSecondary}
+                onClick={handleSaveAll}
+                disabled={savingAll}
+              >
+                {savingAll ? (
+                  <Loader2 size={16} className="animate-spin" />
+                ) : (
+                  <Save size={16} />
+                )}
+                <span>Save All ({dirtyRowKeys.size})</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              className={styles.btnPrimary}
+              onClick={handleOpenAddModal}
+            >
+              <Plus size={16} />
+              <span>Add Social Platform</span>
+            </button>
+          </div>
+        </div>
+
+        {/* ── Stats Strip ── */}
+        {!loading && (
+          <div className={styles.statsStrip}>
+            <div className={styles.statItem}>
+              <span className={styles.statLabel}>Configured Platforms</span>
+              <span className={styles.statValue}>{totalCount}</span>
+            </div>
+            <div className={`${styles.statItem} ${styles.statHighlight}`}>
+              <span className={styles.statLabel}>Active in Webapp</span>
+              <span className={styles.statValue}>{activeCount}</span>
+            </div>
+            <div className={styles.statItem}>
+              <span className={styles.statLabel}>Hidden / Inactive</span>
+              <span className={styles.statValue}>{totalCount - activeCount}</span>
+            </div>
+          </div>
+        )}
+
+        {/* ── Content Table ── */}
+        {loading ? (
+          <div className={styles.tableContainer}>
+            <div style={{ padding: "20px", display: "flex", flexDirection: "column", gap: "10px" }}>
+              <div className={styles.skeletonRow} />
+              <div className={styles.skeletonRow} />
+              <div className={styles.skeletonRow} />
+              <div className={styles.skeletonRow} />
+            </div>
+          </div>
+        ) : links.length === 0 ? (
+          <div className={styles.emptyState}>
+            <div className={styles.emptyIcon}>
+              <Globe size={24} />
+            </div>
+            <h4>No Social Platforms Found</h4>
+            <p>Get started by seeding the standard platforms or adding custom community links.</p>
+            <button
+              type="button"
+              className={styles.btnPrimary}
+              onClick={handleSeedDefaults}
+              style={{ marginTop: "12px" }}
+            >
+              <Sparkles size={16} />
+              <span>Seed Default Platforms</span>
+            </button>
+          </div>
+        ) : (
+          <div className={styles.tableContainer}>
+            <table className={styles.table}>
+              <thead>
+                <tr>
+                  <th className={styles.colOrder}>Order</th>
+                  <th className={styles.colPlatform}>Platform</th>
+                  <th className={styles.colLabel}>Display Label</th>
+                  <th className={styles.colUrl}>Target Destination URL</th>
+                  <th className={styles.colStatus}>Status</th>
+                  <th className={styles.colActions}>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {links.map((link) => {
+                  const isDirty = dirtyRowKeys.has(link.platform);
+                  const isSavingThis = savingRowId === link.platform;
+                  const isTogglingThis = togglingPlatform === link.platform;
+                  const badgeStyle = getPlatformBadgeStyle(link.platform);
+                  const urlValid = !link.url || isValidUrl(link.url);
+
+                  return (
+                    <tr
+                      key={link.platform}
+                      className={`${!link.is_active ? styles.rowDisabled : ""} ${
+                        isDirty ? styles.rowChanged : ""
+                      }`}
+                    >
+                      {/* Sort Order */}
+                      <td className={styles.colOrder}>
+                        <input
+                          type="number"
+                          className={`${styles.cellInput} ${styles.orderInput}`}
+                          value={link.sort_order ?? 0}
+                          onChange={(e) =>
+                            handleFieldChange(link.platform, "sort_order", e.target.value)
+                          }
+                          min={0}
+                          max={999}
+                          title="Order in footer display"
+                        />
+                      </td>
+
+                      {/* Platform Identifier Badge */}
+                      <td className={styles.colPlatform}>
+                        <div
+                          className={styles.platformBadge}
+                          style={{
+                            backgroundColor: badgeStyle.bg,
+                            color: badgeStyle.color,
+                            borderColor: badgeStyle.border,
+                            boxShadow: `0 2px 10px ${badgeStyle.glow}`,
+                          }}
+                        >
+                          <div className={styles.platformIconWrap}>
+                            <SocialPlatformIcon platform={link.platform} size={15} />
+                          </div>
+                          <span>{link.platform}</span>
+                        </div>
+                      </td>
+
+                      {/* Display Label */}
+                      <td className={styles.colLabel}>
+                        <input
+                          type="text"
+                          className={styles.cellInput}
+                          value={link.label || ""}
+                          placeholder="e.g. Discord"
+                          onChange={(e) =>
+                            handleFieldChange(link.platform, "label", e.target.value)
+                          }
+                        />
+                      </td>
+
+                      {/* Destination URL */}
+                      <td className={styles.colUrl}>
+                        <div className={styles.urlInputWrap}>
+                          <input
+                            type="text"
+                            className={`${styles.cellInput} ${
+                              !urlValid ? styles.inputInvalid : ""
+                            }`}
+                            value={link.url || ""}
+                            placeholder="https://..."
+                            onChange={(e) =>
+                              handleFieldChange(link.platform, "url", e.target.value)
+                            }
+                          />
+                          {!urlValid && (
+                            <span className={styles.urlErrorHint}>
+                              <AlertCircle size={12} /> Invalid URL format
+                            </span>
+                          )}
+                        </div>
+                      </td>
+
+                      {/* Active Status Toggle */}
+                      <td className={styles.colStatus}>
+                        <div className={styles.statusWrapper}>
+                          <label
+                            className={styles.toggleSwitch}
+                            title={link.is_active ? "Click to deactivate" : "Click to activate"}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={!!link.is_active}
+                              disabled={isTogglingThis}
+                              onChange={() => handleToggleActive(link)}
+                            />
+                            <span className={styles.slider} />
+                          </label>
+                          <span
+                            className={`${styles.statusText} ${
+                              link.is_active ? styles.statusActive : styles.statusInactive
+                            }`}
+                          >
+                            {link.is_active ? "Active" : "Disabled"}
+                          </span>
+                        </div>
+                      </td>
+
+                      {/* Actions */}
+                      <td className={styles.colActions}>
+                        <div className={styles.actionBtns}>
+                          {/* Test Link Button */}
+                          <a
+                            href={isValidUrl(link.url) ? link.url : "#"}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={styles.btnTestLink}
+                            aria-disabled={!isValidUrl(link.url)}
+                            title={
+                              isValidUrl(link.url)
+                                ? `Test link: ${link.url}`
+                                : "Enter a valid URL to test"
+                            }
+                            onClick={(e) => {
+                              if (!isValidUrl(link.url)) e.preventDefault();
+                            }}
+                          >
+                            <ExternalLink size={14} />
+                          </a>
+
+                          {/* Save Row Button */}
+                          <button
+                            type="button"
+                            className={styles.btnSaveRow}
+                            disabled={isSavingThis || !isDirty}
+                            onClick={() => handleSaveRow(link)}
+                            title={isDirty ? "Save changes for this platform" : "No changes to save"}
+                          >
+                            {isSavingThis ? (
+                              <Loader2 size={13} className="animate-spin" />
+                            ) : (
+                              <Save size={13} />
+                            )}
+                            <span>Save</span>
+                          </button>
+
+                          {/* Delete Platform Button */}
+                          <button
+                            type="button"
+                            className={styles.btnDeleteRow}
+                            title={`Delete ${link.label || link.platform}`}
+                            onClick={() => setDeleteTarget(link)}
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {/* ── + Add Social Platform Modal ── */}
+      {showAddModal && (
+        <div className={styles.modalOverlay} onClick={() => setShowAddModal(false)}>
+          <div
+            className={styles.modalContent}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className={styles.modalHeader}>
+              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                <SocialPlatformIcon platform={modalPlatform} size={20} />
+                <h3>Add Social Platform</h3>
+              </div>
+              <button
+                type="button"
+                className={styles.closeBtn}
+                onClick={() => setShowAddModal(false)}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <form onSubmit={handleModalSubmit} className={styles.form}>
+              {/* Platform Preset Picker */}
+              <div className={styles.formField}>
+                <label>Platform Preset</label>
+                <select
+                  className={styles.cellInput}
+                  value={modalPlatform}
+                  onChange={(e) => handlePresetSelect(e.target.value)}
+                >
+                  {PLATFORM_PRESETS.map((p) => (
+                    <option key={p.platform} value={p.platform}>
+                      {p.label} ({p.platform})
+                    </option>
+                  ))}
+                  <option value="custom">Custom Platform...</option>
+                </select>
+              </div>
+
+              {/* Custom slug if custom chosen */}
+              {modalPlatform === "custom" && (
+                <div className={styles.formField}>
+                  <label>Platform Identifier (Slug)</label>
+                  <input
+                    type="text"
+                    className={styles.cellInput}
+                    placeholder="e.g. reddit, mastodon, medium"
+                    value={modalCustomSlug}
+                    onChange={(e) => setModalCustomSlug(e.target.value)}
+                    required
+                  />
+                  <span className={styles.helper}>
+                    Unique lowercase key used in system queries.
+                  </span>
+                </div>
+              )}
+
+              {/* Display Label */}
+              <div className={styles.formField}>
+                <label>Display Label</label>
+                <input
+                  type="text"
+                  className={styles.cellInput}
+                  placeholder="e.g. Discord, YouTube Community"
+                  value={modalLabel}
+                  onChange={(e) => setModalLabel(e.target.value)}
+                  required
+                />
+              </div>
+
+              {/* Target URL */}
+              <div className={styles.formField}>
+                <label>Destination Target URL</label>
+                <input
+                  type="text"
+                  className={styles.cellInput}
+                  placeholder="https://..."
+                  value={modalUrl}
+                  onChange={(e) => setModalUrl(e.target.value)}
+                  required
+                />
+                <span className={styles.helper}>
+                  Full public URL including protocol (https://).
+                </span>
+              </div>
+
+              {/* Sort Order & Active */}
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
+                <div className={styles.formField}>
+                  <label>Sort Order</label>
+                  <input
+                    type="number"
+                    className={styles.cellInput}
+                    value={modalSortOrder}
+                    onChange={(e) => setModalSortOrder(e.target.value)}
+                    min={0}
+                    max={999}
+                  />
+                </div>
+
+                <div className={styles.formField}>
+                  <label>Initial Status</label>
+                  <div style={{ display: "flex", alignItems: "center", gap: "8px", height: "38px" }}>
+                    <label className={styles.toggleSwitch}>
+                      <input
+                        type="checkbox"
+                        checked={modalIsActive}
+                        onChange={(e) => setModalIsActive(e.target.checked)}
+                      />
+                      <span className={styles.slider} />
+                    </label>
+                    <span className={styles.helper}>
+                      {modalIsActive ? "Visible" : "Hidden"}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Modal Actions */}
+              <div className={styles.modalActions}>
+                <button
+                  type="button"
+                  className={styles.btnSecondary}
+                  onClick={() => setShowAddModal(false)}
+                  disabled={modalSaving}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className={styles.btnPrimary}
+                  disabled={modalSaving}
+                >
+                  {modalSaving ? (
+                    <Loader2 size={16} className="animate-spin" />
+                  ) : (
+                    <CheckCircle2 size={16} />
+                  )}
+                  <span>Add Platform</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ── Delete Confirmation Modal ── */}
+      {deleteTarget && (
+        <DeleteModal
+          title="Delete Social Platform"
+          description={`Are you sure you want to delete "${deleteTarget.label || deleteTarget.platform}"? This will permanently remove it from the footer and database.`}
+          onClose={() => setDeleteTarget(null)}
+          onDelete={handleConfirmDelete}
+          isLoading={deleting}
+        />
+      )}
+    </div>
+  );
+}

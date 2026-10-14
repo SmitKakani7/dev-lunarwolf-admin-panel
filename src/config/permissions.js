@@ -128,7 +128,8 @@ export const SYSTEM_PERMISSIONS = [
       { name: "permissions_management", label: "System Permissions", description: "Access to system permissions tab" },
       { name: "role_permissions_management", label: "Assign Role Permissions", description: "Access to assigning permissions to roles" },
       { name: "languages_management", label: "Languages Configuration", description: "Access to crm languages lookup settings" },
-      { name: "departments_management", label: "Departments Configuration", description: "Access to crm departments lookup settings" }
+      { name: "departments_management", label: "Departments Configuration", description: "Access to crm departments lookup settings" },
+      { name: "social_links_management", label: "Social Links Management", description: "Access to manage public community and social media links" }
     ]
   }
 ];

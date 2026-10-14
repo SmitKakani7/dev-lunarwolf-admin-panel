@@ -145,7 +145,7 @@ export default function IndicatorsPage() {
             />
           </div>
           <button className={styles.primaryBtn} onClick={handleOpenCreateDrawer}>
-            <Plus size={18} /> + Add New Indicator
+            <Plus size={18} /> Add New Indicator
           </button>
         </div>
       </div>

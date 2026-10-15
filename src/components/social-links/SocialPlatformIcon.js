@@ -1,12 +1,43 @@
 "use client";
 
 import React from "react";
-import { Globe } from "lucide-react";
+import { Globe, Mail, Phone, MapPin, Linkedin, Github } from "lucide-react";
 
 export function SocialPlatformIcon({ platform, size = 18, className = "" }) {
   const p = String(platform || "").toLowerCase().trim();
 
   switch (p) {
+    case "email":
+    case "mail":
+    case "contact_email":
+      return <Mail size={size} className={className} />;
+
+    case "phone":
+    case "tel":
+    case "contact_phone":
+    case "mobile":
+      return <Phone size={size} className={className} />;
+
+    case "address":
+    case "location":
+    case "contact_address":
+    case "office_address":
+      return <MapPin size={size} className={className} />;
+
+    case "whatsapp":
+    case "contact_whatsapp":
+      return (
+        <svg
+          width={size}
+          height={size}
+          viewBox="0 0 24 24"
+          fill="currentColor"
+          className={className}
+        >
+          <path d="M12.004 2C6.48 2 2 6.48 2 12c0 1.94.557 3.753 1.524 5.286L2.05 22l4.898-1.433A9.957 9.957 0 0 0 12.004 22c5.523 0 10-4.48 10-10s-4.477-10-10-10zm5.834 14.184c-.244.686-1.22 1.32-1.83 1.41-.57.085-1.314.122-3.818-.914-3.197-1.323-5.253-4.57-5.412-4.783-.16-.213-1.293-1.722-1.293-3.284 0-1.562.817-2.33 1.107-2.648.29-.318.633-.398.844-.398.21 0 .422.002.608.01.196.01.458-.075.717.547.268.643.914 2.228.995 2.39.08.162.133.35.027.563-.107.213-.16.347-.32.536-.16.19-.336.423-.48.568-.16.16-.328.334-.141.654.187.32.83 1.368 1.782 2.215 1.223 1.09 2.254 1.428 2.574 1.588.32.16.507.133.694-.08.187-.213.801-.933 1.015-1.253.213-.32.427-.267.72-.16.293.107 1.867.88 2.187 1.04.32.16.533.24.613.373.08.133.08.773-.164 1.459z" />
+        </svg>
+      );
+
     case "x":
     case "twitter":
       return (
@@ -92,6 +123,12 @@ export function SocialPlatformIcon({ platform, size = 18, className = "" }) {
         </svg>
       );
 
+    case "linkedin":
+      return <Linkedin size={size} className={className} />;
+
+    case "github":
+      return <Github size={size} className={className} />;
+
     default:
       return <Globe size={size} className={className} />;
   }
@@ -100,6 +137,42 @@ export function SocialPlatformIcon({ platform, size = 18, className = "" }) {
 export function getPlatformBadgeStyle(platform) {
   const p = String(platform || "").toLowerCase().trim();
   switch (p) {
+    case "email":
+    case "mail":
+    case "contact_email":
+      return {
+        bg: "rgba(56, 189, 248, 0.14)",
+        color: "#38bdf8",
+        border: "rgba(56, 189, 248, 0.35)",
+        glow: "rgba(56, 189, 248, 0.25)",
+      };
+    case "phone":
+    case "tel":
+    case "contact_phone":
+      return {
+        bg: "rgba(34, 197, 94, 0.14)",
+        color: "#22c55e",
+        border: "rgba(34, 197, 94, 0.35)",
+        glow: "rgba(34, 197, 94, 0.25)",
+      };
+    case "address":
+    case "location":
+    case "contact_address":
+    case "office_address":
+      return {
+        bg: "rgba(245, 158, 11, 0.14)",
+        color: "#f59e0b",
+        border: "rgba(245, 158, 11, 0.35)",
+        glow: "rgba(245, 158, 11, 0.25)",
+      };
+    case "whatsapp":
+    case "contact_whatsapp":
+      return {
+        bg: "rgba(37, 211, 102, 0.14)",
+        color: "#25D366",
+        border: "rgba(37, 211, 102, 0.35)",
+        glow: "rgba(37, 211, 102, 0.25)",
+      };
     case "x":
     case "twitter":
       return {
@@ -143,6 +216,20 @@ export function getPlatformBadgeStyle(platform) {
         border: "rgba(24, 119, 242, 0.35)",
         glow: "rgba(24, 119, 242, 0.25)",
       };
+    case "linkedin":
+      return {
+        bg: "rgba(10, 102, 194, 0.14)",
+        color: "#0a66c2",
+        border: "rgba(10, 102, 194, 0.35)",
+        glow: "rgba(10, 102, 194, 0.25)",
+      };
+    case "github":
+      return {
+        bg: "rgba(168, 85, 247, 0.14)",
+        color: "#a855f7",
+        border: "rgba(168, 85, 247, 0.35)",
+        glow: "rgba(168, 85, 247, 0.25)",
+      };
     default:
       return {
         bg: "rgba(24, 201, 139, 0.12)",
@@ -152,3 +239,4 @@ export function getPlatformBadgeStyle(platform) {
       };
   }
 }
+

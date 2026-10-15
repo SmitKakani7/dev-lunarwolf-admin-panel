@@ -15,6 +15,9 @@ import {
   Globe,
   Loader2,
   Sparkles,
+  Phone,
+  Mail,
+  Layers,
 } from "lucide-react";
 import styles from "./socialLinks.module.scss";
 import {
@@ -30,15 +33,107 @@ import {
   getPlatformBadgeStyle,
 } from "@/components/social-links/SocialPlatformIcon";
 
-// Helper to validate URLs
-function isValidUrl(string) {
+// Helper to validate URLs and contact values
+function isValidContactOrUrl(string, platform = "") {
   if (!string || typeof string !== "string") return false;
   const trimmed = string.trim();
+  if (!trimmed) return false;
+
+  // Contact info may contain secondary helper text delimited by '|'
+  const primary = trimmed.split("|")[0].trim();
+  if (!primary) return false;
+
+  const p = String(platform || "").toLowerCase().trim();
+
+  if (p === "email" || p === "contact_email") {
+    const cleanEmail = primary.replace(/^mailto:/i, "").trim();
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail);
+  }
+
+  if (p === "phone" || p === "contact_phone" || p === "tel" || p === "mobile") {
+    const cleanPhone = primary.replace(/^tel:/i, "").trim();
+    return /^[\d\s\+\-\(\)]{5,25}$/.test(cleanPhone);
+  }
+
+  if (p === "whatsapp" || p === "contact_whatsapp") {
+    const cleanPhone = primary.replace(/^tel:/i, "").trim();
+    if (/^[\d\s\+\-\(\)]{5,25}$/.test(cleanPhone)) return true;
+    try {
+      const url = new URL(primary);
+      return url.protocol === "http:" || url.protocol === "https:";
+    } catch {
+      return false;
+    }
+  }
+
+  if (p === "address" || p === "contact_address" || p === "office_address" || p === "location") {
+    return primary.length > 0;
+  }
+
   try {
-    const url = new URL(trimmed);
+    const url = new URL(primary);
+    return (
+      url.protocol === "http:" ||
+      url.protocol === "https:" ||
+      url.protocol === "tg:" ||
+      url.protocol === "mailto:" ||
+      url.protocol === "tel:"
+    );
+  } catch {
+    return false;
+  }
+}
+
+// Helper to validate standard URLs (http, https, tg)
+function isValidUrl(string) {
+  if (!string || typeof string !== "string") return false;
+  const primary = string.split("|")[0].trim();
+  try {
+    const url = new URL(primary);
     return url.protocol === "http:" || url.protocol === "https:" || url.protocol === "tg:";
   } catch {
     return false;
+  }
+}
+
+// Helper to get clickable href for test button
+function getTestHref(string, platform = "") {
+  if (!string || typeof string !== "string") return null;
+  const primary = string.split("|")[0].trim();
+  if (!primary) return null;
+
+  const p = String(platform || "").toLowerCase().trim();
+
+  if (p === "email" || p === "contact_email") {
+    const email = primary.replace(/^mailto:/i, "").trim();
+    return email ? `mailto:${email}` : null;
+  }
+
+  if (p === "phone" || p === "contact_phone" || p === "tel" || p === "mobile") {
+    const phone = primary.replace(/^tel:/i, "").replace(/\s+/g, "").trim();
+    return phone ? `tel:${phone}` : null;
+  }
+
+  if (p === "whatsapp" || p === "contact_whatsapp") {
+    if (primary.startsWith("http://") || primary.startsWith("https://")) {
+      return primary;
+    }
+    const digits = primary.replace(/\D/g, "");
+    return digits ? `https://wa.me/${digits}` : null;
+  }
+
+  if (p === "address" || p === "contact_address" || p === "office_address" || p === "location") {
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(primary)}`;
+  }
+
+  try {
+    const url = new URL(primary);
+    if (url.protocol === "http:" || url.protocol === "https:" || url.protocol === "tg:") {
+      return primary;
+    }
+    return null;
+  } catch {
+    return null;
   }
 }
 
@@ -50,10 +145,33 @@ const PLATFORM_PRESETS = [
   { platform: "instagram", label: "Instagram", defaultUrl: "https://www.instagram.com/chronosx_official/" },
   { platform: "telegram", label: "Telegram", defaultUrl: "https://t.me/chronosxofficial" },
   { platform: "x", label: "X / Twitter", defaultUrl: "https://x.com/ChronosX_Official" },
+  { platform: "whatsapp", label: "WhatsApp", defaultUrl: "+971 56 884 0900" },
+  { platform: "email", label: "EMAIL", defaultUrl: "support@chronosx.com | Average response time: < 15 mins" },
+  { platform: "phone", label: "PHONE", defaultUrl: "+971 56 884 0900 | WhatsApp & Phone Support (24/7)" },
+  { platform: "address", label: "OFFICE ADDRESS", defaultUrl: "Dubai, UAE | Global Financial Intelligence Centre" },
   { platform: "linkedin", label: "LinkedIn", defaultUrl: "https://linkedin.com/company/" },
   { platform: "tiktok", label: "TikTok", defaultUrl: "https://tiktok.com/@" },
   { platform: "github", label: "GitHub", defaultUrl: "https://github.com/" },
 ];
+
+const CONTACT_PLATFORMS = new Set([
+  "whatsapp",
+  "contact_whatsapp",
+  "email",
+  "mail",
+  "contact_email",
+  "phone",
+  "tel",
+  "contact_phone",
+  "mobile",
+  "address",
+  "location",
+  "contact_address",
+  "office_address",
+]);
+
+const isContactPlatform = (platform) =>
+  CONTACT_PLATFORMS.has(String(platform || "").toLowerCase().trim());
 
 export default function SocialLinksSetting() {
   const [links, setLinks] = useState([]);
@@ -66,6 +184,7 @@ export default function SocialLinksSetting() {
   const [showAddModal, setShowAddModal] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
+  const [activeCategory, setActiveCategory] = useState("social"); // "social" | "contact" | "all"
 
   // Modal form state
   const [modalPlatform, setModalPlatform] = useState("discord");
@@ -184,9 +303,9 @@ export default function SocialLinksSetting() {
   const handleSaveRow = async (link) => {
     if (!link) return;
 
-    // Validate URL
-    if (link.url && !isValidUrl(link.url)) {
-      toast.error(`Please enter a valid URL for ${link.label || link.platform}`);
+    // Validate URL or Contact Info
+    if (link.url && !isValidContactOrUrl(link.url, link.platform)) {
+      toast.error(`Please enter a valid value for ${link.label || link.platform}`);
       return;
     }
 
@@ -233,8 +352,8 @@ export default function SocialLinksSetting() {
 
     for (const link of links) {
       if (dirtyRowKeys.has(link.platform)) {
-        if (link.url && !isValidUrl(link.url)) {
-          toast.error(`Invalid URL for ${link.label || link.platform}`);
+        if (link.url && !isValidContactOrUrl(link.url, link.platform)) {
+          toast.error(`Invalid value for ${link.label || link.platform}`);
           errorCount++;
           continue;
         }
@@ -294,8 +413,19 @@ export default function SocialLinksSetting() {
   // Open Add Modal
   const handleOpenAddModal = () => {
     const existingPlatforms = new Set(links.map((l) => l.platform));
-    // Find first preset not yet added
-    const availablePreset = PLATFORM_PRESETS.find((p) => !existingPlatforms.has(p.platform));
+
+    // Prefer presets matching active tab category
+    let candidatePresets = PLATFORM_PRESETS;
+    if (activeCategory === "social") {
+      candidatePresets = PLATFORM_PRESETS.filter((p) => !isContactPlatform(p.platform));
+    } else if (activeCategory === "contact") {
+      candidatePresets = PLATFORM_PRESETS.filter((p) => isContactPlatform(p.platform));
+    }
+
+    const availablePreset =
+      candidatePresets.find((p) => !existingPlatforms.has(p.platform)) ||
+      PLATFORM_PRESETS.find((p) => !existingPlatforms.has(p.platform));
+
     if (availablePreset) {
       setModalPlatform(availablePreset.platform);
       setModalLabel(availablePreset.label);
@@ -344,8 +474,18 @@ export default function SocialLinksSetting() {
       return;
     }
 
-    if (!modalUrl.trim() || !isValidUrl(modalUrl)) {
-      toast.error("Please enter a valid target URL (e.g. https://...).");
+    if (!modalUrl.trim() || !isValidContactOrUrl(modalUrl, finalSlug)) {
+      toast.error(
+        finalSlug === "email"
+          ? "Please enter a valid email address (e.g. support@chronosx.com)."
+          : finalSlug === "phone"
+          ? "Please enter a valid phone number (e.g. +971 56 884 0900)."
+          : finalSlug === "whatsapp" || finalSlug === "contact_whatsapp"
+          ? "Please enter a valid WhatsApp number (e.g. +971 56 884 0900) or link (https://wa.me/...)."
+          : finalSlug === "address"
+          ? "Please enter an office address (e.g. Dubai, UAE)."
+          : "Please enter a valid target URL (e.g. https://...)."
+      );
       return;
     }
 
@@ -390,8 +530,53 @@ export default function SocialLinksSetting() {
     }
   };
 
-  const activeCount = links.filter((l) => l.is_active).length;
+  // Filtered links and counts by active tab
+  const filteredLinks = useMemo(() => {
+    if (activeCategory === "social") {
+      return links.filter((l) => !isContactPlatform(l.platform));
+    }
+    if (activeCategory === "contact") {
+      return links.filter((l) => isContactPlatform(l.platform));
+    }
+    return links;
+  }, [links, activeCategory]);
+
+  const socialCount = useMemo(
+    () => links.filter((l) => !isContactPlatform(l.platform)).length,
+    [links]
+  );
+  const contactCount = useMemo(
+    () => links.filter((l) => isContactPlatform(l.platform)).length,
+    [links]
+  );
   const totalCount = links.length;
+
+  const activeSocialCount = useMemo(
+    () => links.filter((l) => !isContactPlatform(l.platform) && l.is_active).length,
+    [links]
+  );
+  const activeContactCount = useMemo(
+    () => links.filter((l) => isContactPlatform(l.platform) && l.is_active).length,
+    [links]
+  );
+  const totalActiveCount = useMemo(
+    () => links.filter((l) => l.is_active).length,
+    [links]
+  );
+
+  const currentActiveCount =
+    activeCategory === "social"
+      ? activeSocialCount
+      : activeCategory === "contact"
+      ? activeContactCount
+      : totalActiveCount;
+
+  const currentTotalCount =
+    activeCategory === "social"
+      ? socialCount
+      : activeCategory === "contact"
+      ? contactCount
+      : totalCount;
 
   return (
     <div className={styles.container}>
@@ -403,10 +588,10 @@ export default function SocialLinksSetting() {
               <div className={styles.iconBadge}>
                 <Share2 size={20} />
               </div>
-              <h3>Social Media & Community Links</h3>
+              <h3>Social Links & Contact Info</h3>
             </div>
             <p>
-              Manage public community URLs displayed across the web application footer and metadata.
+              Manage public community URLs, social channels, and contact information displayed across the platform.
             </p>
           </div>
 
@@ -443,25 +628,148 @@ export default function SocialLinksSetting() {
               onClick={handleOpenAddModal}
             >
               <Plus size={16} />
-              <span>Add Social Platform</span>
+              <span>
+                {activeCategory === "contact"
+                  ? "Add Contact Info"
+                  : activeCategory === "social"
+                  ? "Add Social Platform"
+                  : "Add Platform / Contact"}
+              </span>
             </button>
           </div>
+        </div>
+
+        {/* ── Category Sub-Tabs (2 Tabs: Social Media & Contact Info) ── */}
+        <div
+          className={styles.tabNav}
+          role="tablist"
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: "8px",
+            background: "#101012",
+            padding: "5px",
+            borderRadius: "12px",
+            border: "1px solid #222226",
+            marginTop: "16px",
+            marginBottom: "4px",
+          }}
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeCategory === "social"}
+            className={`${styles.tabBtn} ${activeCategory === "social" ? styles.tabActive : ""}`}
+            onClick={() => setActiveCategory("social")}
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "8px",
+              padding: "8px 16px",
+              borderRadius: "9px",
+              fontSize: "13px",
+              fontWeight: 600,
+              cursor: "pointer",
+              transition: "all 0.2s ease",
+              userSelect: "none",
+              border: activeCategory === "social" ? "1px solid rgba(32, 223, 154, 0.4)" : "1px solid transparent",
+              background: activeCategory === "social" ? "#18181b" : "transparent",
+              color: activeCategory === "social" ? "#20df9a" : "#94a3b8",
+              boxShadow: activeCategory === "social" ? "0 2px 10px rgba(0, 0, 0, 0.5), 0 0 14px rgba(32, 223, 154, 0.12)" : "none",
+            }}
+          >
+            <Share2 size={14} />
+            <span>Social Media</span>
+            <span
+              className={styles.tabCount}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                minWidth: "22px",
+                height: "20px",
+                padding: "0 7px",
+                fontSize: "11px",
+                fontWeight: 700,
+                borderRadius: "999px",
+                marginLeft: "2px",
+                background: activeCategory === "social" ? "rgba(32, 223, 154, 0.18)" : "rgba(255, 255, 255, 0.08)",
+                color: activeCategory === "social" ? "#20df9a" : "#a1a1aa",
+                border: activeCategory === "social" ? "1px solid rgba(32, 223, 154, 0.35)" : "1px solid rgba(255, 255, 255, 0.1)",
+              }}
+            >
+              {socialCount}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeCategory === "contact"}
+            className={`${styles.tabBtn} ${activeCategory === "contact" ? styles.tabActive : ""}`}
+            onClick={() => setActiveCategory("contact")}
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "8px",
+              padding: "8px 16px",
+              borderRadius: "9px",
+              fontSize: "13px",
+              fontWeight: 600,
+              cursor: "pointer",
+              transition: "all 0.2s ease",
+              userSelect: "none",
+              border: activeCategory === "contact" ? "1px solid rgba(32, 223, 154, 0.4)" : "1px solid transparent",
+              background: activeCategory === "contact" ? "#18181b" : "transparent",
+              color: activeCategory === "contact" ? "#20df9a" : "#94a3b8",
+              boxShadow: activeCategory === "contact" ? "0 2px 10px rgba(0, 0, 0, 0.5), 0 0 14px rgba(32, 223, 154, 0.12)" : "none",
+            }}
+          >
+            <Phone size={14} />
+            <span>Contact Info</span>
+            <span
+              className={styles.tabCount}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                minWidth: "22px",
+                height: "20px",
+                padding: "0 7px",
+                fontSize: "11px",
+                fontWeight: 700,
+                borderRadius: "999px",
+                marginLeft: "2px",
+                background: activeCategory === "contact" ? "rgba(32, 223, 154, 0.18)" : "rgba(255, 255, 255, 0.08)",
+                color: activeCategory === "contact" ? "#20df9a" : "#a1a1aa",
+                border: activeCategory === "contact" ? "1px solid rgba(32, 223, 154, 0.35)" : "1px solid rgba(255, 255, 255, 0.1)",
+              }}
+            >
+              {contactCount}
+            </span>
+          </button>
         </div>
 
         {/* ── Stats Strip ── */}
         {!loading && (
           <div className={styles.statsStrip}>
             <div className={styles.statItem}>
-              <span className={styles.statLabel}>Configured Platforms</span>
-              <span className={styles.statValue}>{totalCount}</span>
+              <span className={styles.statLabel}>
+                {activeCategory === "social"
+                  ? "Configured Social Platforms"
+                  : activeCategory === "contact"
+                  ? "Configured Contact Channels"
+                  : "Total Configured"}
+              </span>
+              <span className={styles.statValue}>{currentTotalCount}</span>
             </div>
             <div className={`${styles.statItem} ${styles.statHighlight}`}>
               <span className={styles.statLabel}>Active in Webapp</span>
-              <span className={styles.statValue}>{activeCount}</span>
+              <span className={styles.statValue}>{currentActiveCount}</span>
             </div>
             <div className={styles.statItem}>
               <span className={styles.statLabel}>Hidden / Inactive</span>
-              <span className={styles.statValue}>{totalCount - activeCount}</span>
+              <span className={styles.statValue}>{currentTotalCount - currentActiveCount}</span>
             </div>
           </div>
         )}
@@ -476,21 +784,35 @@ export default function SocialLinksSetting() {
               <div className={styles.skeletonRow} />
             </div>
           </div>
-        ) : links.length === 0 ? (
+        ) : filteredLinks.length === 0 ? (
           <div className={styles.emptyState}>
             <div className={styles.emptyIcon}>
-              <Globe size={24} />
+              {activeCategory === "contact" ? <Phone size={24} /> : <Globe size={24} />}
             </div>
-            <h4>No Social Platforms Found</h4>
-            <p>Get started by seeding the standard platforms or adding custom community links.</p>
+            <h4>
+              {activeCategory === "social"
+                ? "No Social Media Platforms Found"
+                : activeCategory === "contact"
+                ? "No Contact Information Found"
+                : "No Platforms Found"}
+            </h4>
+            <p>
+              {activeCategory === "social"
+                ? "Add social channels like Discord, YouTube, or X to connect with your community."
+                : activeCategory === "contact"
+                ? "Add contact details like Email, Phone, or Office Address for your users."
+                : "Get started by seeding the standard platforms or adding custom community links."}
+            </p>
             <button
               type="button"
               className={styles.btnPrimary}
-              onClick={handleSeedDefaults}
+              onClick={handleOpenAddModal}
               style={{ marginTop: "12px" }}
             >
-              <Sparkles size={16} />
-              <span>Seed Default Platforms</span>
+              <Plus size={16} />
+              <span>
+                {activeCategory === "contact" ? "Add Contact Info" : "Add Social Platform"}
+              </span>
             </button>
           </div>
         ) : (
@@ -501,18 +823,18 @@ export default function SocialLinksSetting() {
                   <th className={styles.colOrder}>Order</th>
                   <th className={styles.colPlatform}>Platform</th>
                   <th className={styles.colLabel}>Display Label</th>
-                  <th className={styles.colUrl}>Target Destination URL</th>
+                  <th className={styles.colUrl}>Target URL / Contact Value</th>
                   <th className={styles.colStatus}>Status</th>
                   <th className={styles.colActions}>Actions</th>
                 </tr>
               </thead>
               <tbody>
-                {links.map((link) => {
+                {filteredLinks.map((link) => {
                   const isDirty = dirtyRowKeys.has(link.platform);
                   const isSavingThis = savingRowId === link.platform;
                   const isTogglingThis = togglingPlatform === link.platform;
                   const badgeStyle = getPlatformBadgeStyle(link.platform);
-                  const urlValid = !link.url || isValidUrl(link.url);
+                  const urlValid = !link.url || isValidContactOrUrl(link.url, link.platform);
 
                   return (
                     <tr
@@ -576,14 +898,33 @@ export default function SocialLinksSetting() {
                               !urlValid ? styles.inputInvalid : ""
                             }`}
                             value={link.url || ""}
-                            placeholder="https://..."
+                            placeholder={
+                              link.platform === "email"
+                                ? "support@chronosx.com | Average response time: < 15 mins"
+                                : link.platform === "phone"
+                                ? "+971 56 884 0900 | WhatsApp & Phone Support (24/7)"
+                                : link.platform === "whatsapp" || link.platform === "contact_whatsapp"
+                                ? "+971 56 884 0900 or https://wa.me/971568840900"
+                                : link.platform === "address"
+                                ? "Dubai, UAE | Global Financial Intelligence Centre"
+                                : "https://..."
+                            }
                             onChange={(e) =>
                               handleFieldChange(link.platform, "url", e.target.value)
                             }
                           />
                           {!urlValid && (
                             <span className={styles.urlErrorHint}>
-                              <AlertCircle size={12} /> Invalid URL format
+                              <AlertCircle size={12} />{" "}
+                              {link.platform === "email"
+                                ? "Invalid email format"
+                                : link.platform === "phone"
+                                ? "Invalid phone format"
+                                : link.platform === "whatsapp" || link.platform === "contact_whatsapp"
+                                ? "Invalid phone or WhatsApp link"
+                                : link.platform === "address"
+                                ? "Address cannot be empty"
+                                : "Invalid URL format"}
                             </span>
                           )}
                         </div>
@@ -618,23 +959,32 @@ export default function SocialLinksSetting() {
                       <td className={styles.colActions}>
                         <div className={styles.actionBtns}>
                           {/* Test Link Button */}
-                          <a
-                            href={isValidUrl(link.url) ? link.url : "#"}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className={styles.btnTestLink}
-                            aria-disabled={!isValidUrl(link.url)}
-                            title={
-                              isValidUrl(link.url)
-                                ? `Test link: ${link.url}`
-                                : "Enter a valid URL to test"
-                            }
-                            onClick={(e) => {
-                              if (!isValidUrl(link.url)) e.preventDefault();
-                            }}
-                          >
-                            <ExternalLink size={14} />
-                          </a>
+                          {(() => {
+                            const testHref = getTestHref(link.url, link.platform);
+                            const isExternalWeb =
+                              testHref &&
+                              !testHref.startsWith("mailto:") &&
+                              !testHref.startsWith("tel:");
+                            return (
+                              <a
+                                href={testHref || "#"}
+                                target={isExternalWeb ? "_blank" : undefined}
+                                rel={isExternalWeb ? "noopener noreferrer" : undefined}
+                                className={styles.btnTestLink}
+                                aria-disabled={!testHref}
+                                title={
+                                  testHref
+                                    ? `Test destination: ${testHref}`
+                                    : "Enter a valid URL or contact value to test"
+                                }
+                                onClick={(e) => {
+                                  if (!testHref) e.preventDefault();
+                                }}
+                              >
+                                <ExternalLink size={14} />
+                              </a>
+                            );
+                          })()}
 
                           {/* Save Row Button */}
                           <button
@@ -702,11 +1052,20 @@ export default function SocialLinksSetting() {
                   value={modalPlatform}
                   onChange={(e) => handlePresetSelect(e.target.value)}
                 >
-                  {PLATFORM_PRESETS.map((p) => (
-                    <option key={p.platform} value={p.platform}>
-                      {p.label} ({p.platform})
-                    </option>
-                  ))}
+                  <optgroup label="Social Media Platforms">
+                    {PLATFORM_PRESETS.filter((p) => !isContactPlatform(p.platform)).map((p) => (
+                      <option key={p.platform} value={p.platform}>
+                        {p.label} ({p.platform})
+                      </option>
+                    ))}
+                  </optgroup>
+                  <optgroup label="Contact Channels">
+                    {PLATFORM_PRESETS.filter((p) => isContactPlatform(p.platform)).map((p) => (
+                      <option key={p.platform} value={p.platform}>
+                        {p.label} ({p.platform})
+                      </option>
+                    ))}
+                  </optgroup>
                   <option value="custom">Custom Platform...</option>
                 </select>
               </div>
@@ -742,19 +1101,43 @@ export default function SocialLinksSetting() {
                 />
               </div>
 
-              {/* Target URL */}
+              {/* Target URL / Contact Value */}
               <div className={styles.formField}>
-                <label>Destination Target URL</label>
+                <label>
+                  {modalPlatform === "email"
+                    ? "Email Address & Helper Text"
+                    : modalPlatform === "phone"
+                    ? "Phone Number & Helper Text"
+                    : modalPlatform === "whatsapp" || modalPlatform === "contact_whatsapp"
+                    ? "WhatsApp Number or Direct Link"
+                    : modalPlatform === "address"
+                    ? "Office Address & Helper Text"
+                    : "Destination Target URL"}
+                </label>
                 <input
                   type="text"
                   className={styles.cellInput}
-                  placeholder="https://..."
+                  placeholder={
+                    modalPlatform === "email"
+                      ? "support@chronosx.com | Average response time: < 15 mins"
+                      : modalPlatform === "phone"
+                      ? "+971 56 884 0900 | WhatsApp & Phone Support (24/7)"
+                      : modalPlatform === "whatsapp" || modalPlatform === "contact_whatsapp"
+                      ? "+971 56 884 0900 or https://wa.me/971568840900"
+                      : modalPlatform === "address"
+                      ? "Dubai, UAE | Global Financial Intelligence Centre"
+                      : "https://..."
+                  }
                   value={modalUrl}
                   onChange={(e) => setModalUrl(e.target.value)}
                   required
                 />
                 <span className={styles.helper}>
-                  Full public URL including protocol (https://).
+                  {modalPlatform === "whatsapp" || modalPlatform === "contact_whatsapp"
+                    ? "Accepts phone number (+971 56 884 0900) or direct link (https://wa.me/971568840900)."
+                    : modalPlatform === "email" || modalPlatform === "phone" || modalPlatform === "address"
+                    ? "Format: <Value> | <Helper Text> (e.g. support@chronosx.com | Average response time: < 15 mins)"
+                    : "Full public URL including protocol (https://)."}
                 </span>
               </div>
 

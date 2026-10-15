@@ -43,6 +43,34 @@ export const DEFAULT_SOCIAL_PLATFORMS = [
     is_active: true,
     sort_order: 6,
   },
+  {
+    platform: "whatsapp",
+    label: "WhatsApp",
+    url: "+971 56 884 0900",
+    is_active: true,
+    sort_order: 7,
+  },
+  {
+    platform: "email",
+    label: "EMAIL",
+    url: "support@chronosx.com | Average response time: < 15 mins",
+    is_active: true,
+    sort_order: 10,
+  },
+  {
+    platform: "phone",
+    label: "PHONE",
+    url: "+971 56 884 0900 | WhatsApp & Phone Support (24/7)",
+    is_active: true,
+    sort_order: 11,
+  },
+  {
+    platform: "address",
+    label: "OFFICE ADDRESS",
+    url: "Dubai, UAE | Global Financial Intelligence Centre",
+    is_active: true,
+    sort_order: 12,
+  },
 ];
 
 /**

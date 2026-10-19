@@ -12,10 +12,104 @@
     align-items: center;
     gap: 10px;
 
-    div:last-child {
+    .arrowBtn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: transparent;
+      border: none;
+      padding: 0;
+      color: #A1A1AA;
+      cursor: pointer;
+      transition: color 0.15s ease, opacity 0.15s ease;
+
+      svg {
+        cursor: pointer;
+        color: inherit;
+        transition: color 0.15s ease;
+      }
+
+      &:hover:not(.disabled) {
+        color: #18C98B;
+
+        svg {
+          color: #18C98B;
+        }
+      }
+
+      &.disabled {
+        opacity: 0.35;
+        cursor: not-allowed;
+        pointer-events: none;
+      }
+    }
+
+    .arrowNext {
       svg {
         transform: rotate(180deg);
       }
+    }
+  }
+
+  .leftInfoGroup {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+
+    p {
+      color: #A1A1AA;
+      font-size: 14px;
+      font-style: normal;
+      font-weight: 500;
+      line-height: normal;
+      margin: 0;
+    }
+  }
+
+  .pageSizeSelector {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .pageSizeLabel {
+    font-size: 13px;
+    color: #A1A1AA;
+    font-weight: 500;
+  }
+
+  .pageSizeSelect {
+    height: 32px;
+    min-width: 65px;
+    padding: 0 10px;
+    border-radius: 6px;
+    border: 1px solid #262626;
+    background: #141414;
+    color: #FFFFFF;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    outline: none;
+    transition: all 0.15s ease;
+
+    &:hover:not(:disabled) {
+      border-color: #18C98B;
+    }
+
+    &:focus {
+      border-color: #18C98B;
+      box-shadow: 0 0 0 1px #18C98B;
+    }
+
+    &:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    option {
+      background: #141414;
+      color: #FFFFFF;
     }
   }
 
@@ -25,15 +119,27 @@
     font-style: normal;
     font-weight: 500;
     line-height: normal;
+    margin: 0;
   }
 
-  svg {
+  .navText {
+    color: #FFFFFF;
+    font-size: 14px;
+    font-style: normal;
+    font-weight: 600;
+    line-height: normal;
     cursor: pointer;
-    color: #A1A1AA;
-    transition: color 0.15s;
+    user-select: none;
+    transition: color 0.15s ease, opacity 0.15s ease;
 
-    &:hover {
+    &:hover:not(.disabled) {
       color: #18C98B;
+    }
+
+    &.disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+      pointer-events: none;
     }
   }
 
@@ -43,35 +149,131 @@
     cursor: not-allowed;
   }
 
-  span {
-    color: #FFFFFF;
-    font-size: 14px;
-    font-style: normal;
-    font-weight: 600;
-    line-height: normal;
-  }
-
   .size {
     border-radius: 8px;
     border: 1px solid #262626;
     background: #141414;
-    width: 38px;
+    min-width: 38px;
     height: 38px;
-    display: flex;
+    display: inline-flex;
     color: #FFFFFF;
     font-size: 14px;
     font-style: normal;
     font-weight: 700;
-    line-height: normal;
+    line-height: 36px;
+    text-align: center;
     align-items: center;
     justify-content: center;
-    cursor: pointer;
-    transition: all 0.15s;
+    cursor: text;
+    padding: 0 4px;
+    box-sizing: border-box;
+    outline: none;
+    font-family: inherit;
+    transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease, color 0.15s ease;
 
-    &:hover {
+    &:hover:not(:disabled) {
+      border-color: #18C98B;
+      color: #18C98B;
+      background: rgba(24, 201, 139, 0.08);
+    }
+
+    &:focus {
       border-color: #18C98B;
       color: #18C98B;
       background: rgba(24, 201, 139, 0.12);
+      box-shadow: 0 0 0 1px #18C98B;
     }
+
+    &.invalid {
+      border-color: #ef4444 !important;
+      color: #ef4444 !important;
+      background: rgba(239, 68, 68, 0.15) !important;
+      box-shadow: 0 0 0 1px #ef4444 !important;
+      animation: paginationShake 0.35s ease-in-out;
+    }
+
+    &:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    &::-webkit-outer-spin-button,
+    &::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+}
+
+.pageInputSm {
+  border-radius: 6px;
+  border: 1px solid #262626;
+  background: #141414;
+  min-width: 32px;
+  height: 28px;
+  display: inline-flex;
+  color: #FFFFFF;
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 26px;
+  text-align: center;
+  align-items: center;
+  justify-content: center;
+  cursor: text;
+  padding: 0 4px;
+  box-sizing: border-box;
+  outline: none;
+  font-family: inherit;
+  vertical-align: middle;
+  margin: 0 4px;
+  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease, color 0.15s ease;
+
+  &:hover:not(:disabled) {
+    border-color: #18C98B;
+    color: #18C98B;
+    background: rgba(24, 201, 139, 0.08);
+  }
+
+  &:focus {
+    border-color: #18C98B;
+    color: #18C98B;
+    background: rgba(24, 201, 139, 0.12);
+    box-shadow: 0 0 0 1px #18C98B;
+  }
+
+  &.invalid {
+    border-color: #ef4444 !important;
+    color: #ef4444 !important;
+    background: rgba(239, 68, 68, 0.15) !important;
+    box-shadow: 0 0 0 1px #ef4444 !important;
+    animation: paginationShake 0.35s ease-in-out;
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  &::-webkit-outer-spin-button,
+  &::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+@keyframes paginationShake {
+  0%, 100% {
+    transform: translateX(0);
+  }
+  20%, 60% {
+    transform: translateX(-3px);
+  }
+  40%, 80% {
+    transform: translateX(3px);
   }
 }

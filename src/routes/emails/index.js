@@ -42,10 +42,14 @@ function EmailsPageInner() {
     // Credentials
     credentials,
     loadingCredentials,
+    testingCredential,
+    settingDefault,
     getCredentials,
     addCredential,
     editCredential,
     removeCredential,
+    testCredential,
+    markCredentialAsDefault,
 
     // Logs
     logs,
@@ -100,17 +104,21 @@ function EmailsPageInner() {
         />
       )}
 
-      {/* Tab 3: Email Credentials (SMTP Management) */}
+      {/* Tab 3: Email Credentials (Microsoft 365 Management) */}
       {activeTab === "credentials" && (
         <EmailCredentialsTab
           credentials={credentials}
           loading={loadingCredentials}
           saving={saving}
           deleting={deleting}
+          testingCredential={testingCredential}
+          settingDefault={settingDefault}
           onFetchCredentials={getCredentials}
           onCreateCredential={addCredential}
           onUpdateCredential={editCredential}
           onDeleteCredential={removeCredential}
+          onTestCredential={testCredential}
+          onSetDefaultCredential={markCredentialAsDefault}
         />
       )}
 

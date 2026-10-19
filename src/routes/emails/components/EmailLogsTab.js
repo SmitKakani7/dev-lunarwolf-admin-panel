@@ -1,16 +1,38 @@
 "use client";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import styles from "../emails.module.scss";
-import { Search, CheckCircle2, AlertTriangle, XCircle, Eye, X } from "lucide-react";
+import { Search, CheckCircle2, AlertTriangle, XCircle, Eye, X, Copy, Check, Mail } from "lucide-react";
 import CommonTable from "@/components/commonTable";
 import PagePagination from "@/components/pagePagination";
 import DirectEmailsModal from "./DirectEmailsModal";
+import { toast } from "sonner";
+
+/**
+ * Safely parse and sanitize to_emails string/array into clean email list
+ */
+function parseToEmails(toEmails) {
+  if (!toEmails) return [];
+  if (Array.isArray(toEmails)) {
+    return toEmails
+      .flatMap((e) => (typeof e === "string" ? e.split(",") : [e]))
+      .map((e) => String(e).replace(/[\[\]"']/g, "").trim())
+      .filter((e) => Boolean(e) && e.includes("@"));
+  }
+  if (typeof toEmails === "string") {
+    return toEmails
+      .replace(/[\[\]"']/g, "")
+      .split(",")
+      .map((e) => e.trim())
+      .filter((e) => Boolean(e) && e.includes("@"));
+  }
+  return [];
+}
 
 const LOG_TABLE_COLS = [
   "Sr No.",
   "Dispatched At",
   "Mode",
-  "Target / Filter",
+  "Recipient Email / Target",
   "Template",
   "Sender Credential",
   "Subject",
@@ -30,13 +52,16 @@ export default function EmailLogsTab({
   const [statusFilter, setStatusFilter] = useState("all");
   const [dateFilter, setDateFilter] = useState("");
   const [page, setPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
   const [selectedLogModal, setSelectedLogModal] = useState(null);
+  const [copiedKey, setCopiedKey] = useState(null);
 
+  // Fetch all logs matching status and date filters (up to 1000)
   useEffect(() => {
-    onFetchLogs({ search: searchTerm, status: statusFilter, date: dateFilter, page, limit: 10 });
-  }, [searchTerm, statusFilter, dateFilter, page, onFetchLogs]);
+    onFetchLogs({ search: "", status: statusFilter, date: dateFilter, page: 1, limit: 1000 });
+  }, [statusFilter, dateFilter, onFetchLogs]);
 
-  // Reset page when filters change
+  // Reset page when search or filters change
   const handleSearchChange = (e) => {
     setSearchTerm(e.target.value);
     setPage(1);
@@ -51,6 +76,79 @@ export default function EmailLogsTab({
     setDateFilter(e.target.value);
     setPage(1);
   };
+
+  const handleCopyEmail = (email, key) => {
+    navigator.clipboard.writeText(email);
+    setCopiedKey(key);
+    toast.success(`Copied: ${email}`);
+    setTimeout(() => setCopiedKey(null), 1800);
+  };
+
+  // Always expand rows so each recipient email is displayed on its own row
+  const processedLogs = useMemo(() => {
+    const result = [];
+    logs.forEach((log) => {
+      const emailList = parseToEmails(log.to_emails);
+      if (emailList.length > 0) {
+        emailList.forEach((email, idx) => {
+          result.push({
+            ...log,
+            expanded_id: `${log.id}-${idx}`,
+            single_email: email,
+            batch_index: idx + 1,
+            batch_total: emailList.length,
+            is_direct_split: true
+          });
+        });
+      } else {
+        result.push({
+          ...log,
+          expanded_id: log.id,
+          single_email: null,
+          is_direct_split: false
+        });
+      }
+    });
+    return result;
+  }, [logs]);
+
+  // Client-side search across subject, recipient email, template, credential, filter used
+  const filteredLogs = useMemo(() => {
+    if (!searchTerm.trim()) return processedLogs;
+    const term = searchTerm.trim().toLowerCase();
+    return processedLogs.filter((log) => {
+      const email = (log.single_email || "").toLowerCase();
+      const subject = (log.subject || "").toLowerCase();
+      const template = (log.template_name || "").toLowerCase();
+      const credential = (log.credential_name || "").toLowerCase();
+      const mode = (log.send_mode || "").toLowerCase();
+      const filterUsed = (log.filter_used || "").toLowerCase();
+      return (
+        email.includes(term) ||
+        subject.includes(term) ||
+        template.includes(term) ||
+        credential.includes(term) ||
+        mode.includes(term) ||
+        filterUsed.includes(term)
+      );
+    });
+  }, [processedLogs, searchTerm]);
+
+  // Pagination calculation
+  const totalItems = filteredLogs.length;
+  const totalPages = Math.max(1, Math.ceil(totalItems / itemsPerPage));
+
+  useEffect(() => {
+    if (page > totalPages) {
+      setPage(1);
+    }
+  }, [totalPages, page]);
+
+  // Current slice of items for the active page
+  const pagedLogs = useMemo(() => {
+    const startIndex = (page - 1) * itemsPerPage;
+    return filteredLogs.slice(startIndex, startIndex + itemsPerPage);
+  }, [filteredLogs, page, itemsPerPage]);
 
   return (
     <div className={styles.templatesTabWrapper}>
@@ -128,7 +226,7 @@ export default function EmailLogsTab({
             <Search size={16} className={styles.searchIcon} />
             <input
               type="text"
-              placeholder="Search subject, filter..."
+              placeholder="Search email, subject, filter..."
               value={searchTerm}
               onChange={handleSearchChange}
               className={styles.searchInput}
@@ -144,31 +242,84 @@ export default function EmailLogsTab({
           loading={loading}
           emptyMessage="No email logs found"
           emptyDescription="Dispatched emails and audit logs will appear here."
-          rows={logs.map((log, idx) => {
-            const formattedDate = log.created_at
-              ? new Date(log.created_at).toLocaleString("en-GB")
+          rows={pagedLogs.map((item, idx) => {
+            const formattedDate = item.created_at
+              ? new Date(item.created_at).toLocaleString("en-GB")
               : "—";
 
-            const isDirect = log.send_mode === "direct" || (log.to_emails && log.to_emails.length > 0);
+            const rawEmailsList = parseToEmails(item.to_emails);
+            const isDirect = item.send_mode === "direct" || rawEmailsList.length > 0;
 
-            const recipientInfo = isDirect
-              ? `${log.to_emails?.length || 0} direct email(s)`
-              : log.filter_used || "—";
-
-            return [
-              (page - 1) * 10 + idx + 1,
-              <span key={`t-${log.id}`} style={{ fontSize: "12px", whiteSpace: "nowrap", color: "#9CA3AF" }}>
-                {formattedDate}
-              </span>,
-              <span key={`m-${log.id}`} style={{ textTransform: "capitalize", fontWeight: 600, color: "#FFFFFF" }}>
-                {log.send_mode || "filter"}
-              </span>,
-              <span key={`r-${log.id}`} style={{ fontSize: "12px", color: "#D1D5DB", display: "inline-flex", alignItems: "center", gap: "8px" }}>
-                <span>{recipientInfo}</span>
-                {isDirect && (
+            // Recipient display
+            let recipientCell;
+            if (item.single_email) {
+              const copyKey = `cell-${item.expanded_id || idx}`;
+              recipientCell = (
+                <span
+                  key={`r-${item.expanded_id || idx}`}
+                  style={{
+                    fontSize: "12.5px",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "6px"
+                  }}
+                >
+                  <Mail size={13} color="#18C98B" style={{ flexShrink: 0 }} />
+                  <span
+                    style={{
+                      color: "#FFFFFF",
+                      fontWeight: 600,
+                      maxWidth: "200px",
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                      whiteSpace: "nowrap"
+                    }}
+                    title={item.single_email}
+                  >
+                    {item.single_email}
+                  </span>
                   <button
                     type="button"
-                    onClick={() => setSelectedLogModal(log)}
+                    onClick={() => handleCopyEmail(item.single_email, copyKey)}
+                    style={{
+                      background: "none",
+                      border: "none",
+                      cursor: "pointer",
+                      padding: "2px 4px",
+                      color: copiedKey === copyKey ? "#18C98B" : "#71717A",
+                      display: "inline-flex",
+                      alignItems: "center"
+                    }}
+                    title="Copy email address"
+                  >
+                    {copiedKey === copyKey ? <Check size={12} /> : <Copy size={12} />}
+                  </button>
+                  {item.batch_total > 1 && (
+                    <span
+                      style={{
+                        fontSize: "10.5px",
+                        color: "#9CA3AF",
+                        background: "rgba(255, 255, 255, 0.05)",
+                        padding: "1px 5px",
+                        borderRadius: "4px"
+                      }}
+                      title={`Batch recipient #${item.batch_index} of ${item.batch_total}`}
+                    >
+                      {item.batch_index}/{item.batch_total}
+                    </span>
+                  )}
+                </span>
+              );
+            } else if (isDirect) {
+              recipientCell = (
+                <span
+                  key={`r-${item.id}`}
+                  style={{ fontSize: "12px", color: "#D1D5DB", display: "inline-flex", alignItems: "center", gap: "8px" }}
+                >
+                  <span>{rawEmailsList.length} direct email(s)</span>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedLogModal(item)}
                     style={{
                       background: "rgba(24, 201, 139, 0.12)",
                       border: "1px solid rgba(24, 201, 139, 0.35)",
@@ -180,44 +331,63 @@ export default function EmailLogsTab({
                       color: "#18C98B",
                       transition: "all 0.2s ease"
                     }}
-                    title="View recipient email addresses"
+                    title="View recipient email addresses list"
                   >
                     <Eye size={13} />
                   </button>
-                )}
+                </span>
+              );
+            } else {
+              recipientCell = (
+                <span key={`r-${item.id}`} style={{ fontSize: "12px", color: "#D1D5DB" }}>
+                  {item.filter_used || "—"}
+                </span>
+              );
+            }
+
+            const srNo = (page - 1) * itemsPerPage + idx + 1;
+
+            return [
+              srNo,
+              <span key={`t-${item.expanded_id || item.id}`} style={{ fontSize: "12px", whiteSpace: "nowrap", color: "#9CA3AF" }}>
+                {formattedDate}
               </span>,
-              <span key={`tpl-${log.id}`} style={{ fontSize: "12px", fontWeight: 500, color: "#FFFFFF" }}>
-                {log.template_name || "Custom"}
+              <span key={`m-${item.expanded_id || item.id}`} style={{ textTransform: "capitalize", fontWeight: 600, color: "#FFFFFF" }}>
+                {item.send_mode || "direct"}
               </span>,
-              <span key={`c-${log.id}`} style={{ fontSize: "12px", color: "#9CA3AF" }}>
-                {log.credential_name || "Default System SMTP"}
+              recipientCell,
+              <span key={`tpl-${item.expanded_id || item.id}`} style={{ fontSize: "12px", fontWeight: 500, color: "#FFFFFF" }}>
+                {item.template_name || "Custom"}
               </span>,
-              <span key={`s-${log.id}`} style={{ fontSize: "12px", fontWeight: 600, color: "#FFFFFF", maxWidth: "220px", display: "inline-block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                {log.subject || "—"}
+              <span key={`c-${item.expanded_id || item.id}`} style={{ fontSize: "12px", color: "#9CA3AF" }}>
+                {item.credential_name || "Default System Mailer"}
               </span>,
-              <span key={`mc-${log.id}`} style={{ fontWeight: 700, color: "#FFFFFF" }}>
-                {log.matched_count ?? "—"}
+              <span key={`s-${item.expanded_id || item.id}`} style={{ fontSize: "12px", fontWeight: 600, color: "#FFFFFF", maxWidth: "200px", display: "inline-block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                {item.subject || "—"}
               </span>,
-              <span key={`sc-${log.id}`} style={{ fontWeight: 700, color: "#18C98B" }}>
-                {log.sent_count ?? "—"}
+              <span key={`mc-${item.expanded_id || item.id}`} style={{ fontWeight: 700, color: "#FFFFFF" }}>
+                {item.is_direct_split ? 1 : (item.matched_count ?? "—")}
+              </span>,
+              <span key={`sc-${item.expanded_id || item.id}`} style={{ fontWeight: 700, color: "#18C98B" }}>
+                {item.is_direct_split ? 1 : (item.sent_count ?? "—")}
               </span>,
               <span
-                key={`dr-${log.id}`}
+                key={`dr-${item.expanded_id || item.id}`}
                 style={{
                   display: "inline-block",
                   padding: "3px 9px",
                   borderRadius: "12px",
                   fontSize: "11px",
                   fontWeight: 600,
-                  background: log.dry_run ? "rgba(245, 158, 11, 0.15)" : "rgba(24, 201, 139, 0.15)",
-                  color: log.dry_run ? "#fbbf24" : "#18C98B",
-                  border: log.dry_run ? "1px solid rgba(245, 158, 11, 0.3)" : "1px solid rgba(24, 201, 139, 0.3)"
+                  background: item.dry_run ? "rgba(245, 158, 11, 0.15)" : "rgba(24, 201, 139, 0.15)",
+                  color: item.dry_run ? "#fbbf24" : "#18C98B",
+                  border: item.dry_run ? "1px solid rgba(245, 158, 11, 0.3)" : "1px solid rgba(24, 201, 139, 0.3)"
                 }}
               >
-                {log.dry_run ? "Dry Run" : "Live Send"}
+                {item.dry_run ? "Dry Run" : "Live Send"}
               </span>,
               <span
-                key={`st-${log.id}`}
+                key={`st-${item.expanded_id || item.id}`}
                 style={{
                   display: "inline-flex",
                   alignItems: "center",
@@ -227,33 +397,33 @@ export default function EmailLogsTab({
                   fontSize: "11px",
                   fontWeight: 600,
                   background:
-                    log.status === "success"
+                    item.status === "success"
                       ? "rgba(24, 201, 139, 0.15)"
-                      : log.status === "partial"
+                      : item.status === "partial"
                       ? "rgba(245, 158, 11, 0.15)"
                       : "rgba(239, 68, 68, 0.15)",
                   color:
-                    log.status === "success"
+                    item.status === "success"
                       ? "#18C98B"
-                      : log.status === "partial"
+                      : item.status === "partial"
                       ? "#fbbf24"
                       : "#f87171",
                   border:
-                    log.status === "success"
+                    item.status === "success"
                       ? "1px solid rgba(24, 201, 139, 0.3)"
-                      : log.status === "partial"
+                      : item.status === "partial"
                       ? "1px solid rgba(245, 158, 11, 0.3)"
                       : "1px solid rgba(239, 68, 68, 0.3)"
                 }}
               >
-                {log.status === "success" ? (
+                {item.status === "success" ? (
                   <CheckCircle2 size={12} />
-                ) : log.status === "partial" ? (
+                ) : item.status === "partial" ? (
                   <AlertTriangle size={12} />
                 ) : (
                   <XCircle size={12} />
                 )}
-                <span style={{ textTransform: "capitalize" }}>{log.status || "Completed"}</span>
+                <span style={{ textTransform: "capitalize" }}>{item.status || "Completed"}</span>
               </span>
             ];
           })}
@@ -261,14 +431,19 @@ export default function EmailLogsTab({
       </div>
 
       {/* Pagination */}
-      {!loading && totalLogs > 10 && (
+      {!loading && totalItems > 0 && (
         <div style={{ marginTop: "16px" }}>
           <PagePagination
             currentPage={page}
-            totalPages={Math.ceil(totalLogs / 10)}
-            itemsPerPage={10}
-            totalItems={totalLogs}
+            totalPages={totalPages}
+            itemsPerPage={itemsPerPage}
+            totalItems={totalItems}
             onPageChange={setPage}
+            itemsPerPageOptions={[10, 20, 50, 100]}
+            onItemsPerPageChange={(newLimit) => {
+              setItemsPerPage(newLimit);
+              setPage(1);
+            }}
           />
         </div>
       )}

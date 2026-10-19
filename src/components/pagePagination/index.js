@@ -1,74 +1,126 @@
 import React from "react";
 import styles from "./pagePagination.module.scss";
+import { PageInput } from "./PageInput";
+
+export { PageInput };
 
 export default function PagePagination({
-  currentPage,
-  totalPages,
-  itemsPerPage,
-  totalItems,
+  currentPage = 1,
+  totalPages = 1,
+  itemsPerPage = 10,
+  totalItems = 0,
   onPageChange,
+  disabled = false,
+  itemsPerPageOptions = [10, 20, 50, 100],
+  onItemsPerPageChange,
 }) {
-  if (totalPages === 0) return null;
+  if (!totalPages || totalPages <= 0) return null;
 
-  const startItem = (currentPage - 1) * itemsPerPage + 1;
-  const endItem = Math.min(currentPage * itemsPerPage, totalItems);
+  const validCurrentPage = Math.max(1, Math.min(Number(currentPage) || 1, totalPages));
+  const startItem = totalItems === 0 ? 0 : (validCurrentPage - 1) * itemsPerPage + 1;
+  const endItem = Math.min(validCurrentPage * itemsPerPage, totalItems || 0);
 
   const handlePrev = () => {
-    if (currentPage > 1) onPageChange(currentPage - 1);
+    if (validCurrentPage > 1 && onPageChange && !disabled) {
+      onPageChange(validCurrentPage - 1);
+    }
   };
 
   const handleNext = () => {
-    if (currentPage < totalPages) onPageChange(currentPage + 1);
+    if (validCurrentPage < totalPages && onPageChange && !disabled) {
+      onPageChange(validCurrentPage + 1);
+    }
   };
 
-  const isPrevDisabled = currentPage === 1;
-  const isNextDisabled = currentPage === totalPages;
+  const isPrevDisabled = disabled || validCurrentPage <= 1;
+  const isNextDisabled = disabled || validCurrentPage >= totalPages;
 
   return (
     <div className={styles.paginationBottom}>
-      <p>
-        Showing {startItem} to {endItem} out of {totalItems} Entries
-      </p>
+      <div className={styles.leftInfoGroup}>
+        <p>
+          Showing {startItem} to {endItem} out of {totalItems} Entries
+        </p>
+        {onItemsPerPageChange && (
+          <div className={styles.pageSizeSelector}>
+            <span className={styles.pageSizeLabel}>Show:</span>
+            <select
+              className={styles.pageSizeSelect}
+              value={itemsPerPage}
+              onChange={(e) => onItemsPerPageChange(Number(e.target.value))}
+              disabled={disabled}
+            >
+              {(itemsPerPageOptions || [10, 20, 50, 100]).map((opt) => (
+                <option key={opt} value={opt}>
+                  {opt}
+                </option>
+              ))}
+            </select>
+            <span className={styles.pageSizeLabel}>Entries</span>
+          </div>
+        )}
+      </div>
       <div className={styles.rightalignment}>
-        <div 
-          onClick={isPrevDisabled ? null : handlePrev} 
-          style={{ 
-            cursor: isPrevDisabled ? "not-allowed" : "pointer", 
-            opacity: isPrevDisabled ? 0.4 : 1,
-            pointerEvents: isPrevDisabled ? "none" : "auto",
-            display: "inline-flex",
-            alignItems: "center"
+        <div
+          className={`${styles.arrowBtn} ${isPrevDisabled ? styles.disabled : ""}`}
+          onClick={isPrevDisabled ? undefined : handlePrev}
+          title={isPrevDisabled ? "No previous page" : "Previous page"}
+          role="button"
+          tabIndex={isPrevDisabled ? -1 : 0}
+          onKeyDown={(e) => {
+            if ((e.key === "Enter" || e.key === " ") && !isPrevDisabled) {
+              e.preventDefault();
+              handlePrev();
+            }
           }}
         >
           <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
-            <path d="M19 12L5 12" stroke="#323232" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-            <path d="M12 19L5 12L12 5" stroke="#323232" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M19 12L5 12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M12 19L5 12L12 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </div>
 
-        <span>Previous</span>
+        <span
+          className={`${styles.navText} ${isPrevDisabled ? styles.disabled : ""}`}
+          onClick={isPrevDisabled ? undefined : handlePrev}
+        >
+          Previous
+        </span>
 
-        <div className={styles.size}>{currentPage}</div>
+        <PageInput
+          page={validCurrentPage}
+          totalPages={totalPages}
+          onPageChange={onPageChange}
+          disabled={disabled}
+          size="md"
+        />
 
-        <span>Next</span>
+        <span
+          className={`${styles.navText} ${isNextDisabled ? styles.disabled : ""}`}
+          onClick={isNextDisabled ? undefined : handleNext}
+        >
+          Next
+        </span>
 
-        <div 
-          onClick={isNextDisabled ? null : handleNext} 
-          style={{ 
-            cursor: isNextDisabled ? "not-allowed" : "pointer", 
-            opacity: isNextDisabled ? 0.4 : 1,
-            pointerEvents: isNextDisabled ? "none" : "auto",
-            display: "inline-flex",
-            alignItems: "center"
+        <div
+          className={`${styles.arrowBtn} ${styles.arrowNext} ${isNextDisabled ? styles.disabled : ""}`}
+          onClick={isNextDisabled ? undefined : handleNext}
+          title={isNextDisabled ? "No next page" : "Next page"}
+          role="button"
+          tabIndex={isNextDisabled ? -1 : 0}
+          onKeyDown={(e) => {
+            if ((e.key === "Enter" || e.key === " ") && !isNextDisabled) {
+              e.preventDefault();
+              handleNext();
+            }
           }}
         >
           <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
-            <path d="M19 12L5 12" stroke="#323232" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-            <path d="M12 19L5 12L12 5" stroke="#323232" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M19 12L5 12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M12 19L5 12L12 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </div>
       </div>
     </div>
   );
 }
-

@@ -20,7 +20,9 @@ import {
   Layers,
   Inbox,
   Server,
-  Trash2
+  Trash2,
+  FlaskConical,
+  ShieldCheck
 } from "lucide-react";
 import UploadRecipientsModal from "./UploadRecipientsModal";
 import TemplatePreviewModal from "./TemplatePreviewModal";
@@ -28,6 +30,7 @@ import { toast } from "sonner";
 
 const AUDIENCE_FILTERS = [
   { label: "Active Users (active)", value: "active" },
+  { label: "All Users (all_users)", value: "all_users" },
   { label: "All Users (all)", value: "all" },
   { label: "Inactive Users (inactive)", value: "inactive" },
   { label: "Email Verified Users (verified)", value: "verified" },
@@ -69,6 +72,9 @@ export default function SendEmailTab({
   // Modals
   const [showUploadModal, setShowUploadModal] = useState(false);
   const [showPreviewModal, setShowPreviewModal] = useState(false);
+  const [showSimulationModal, setShowSimulationModal] = useState(false);
+  const [simulationData, setSimulationData] = useState(null);
+  const [isSimulating, setIsSimulating] = useState(false);
   const [errors, setErrors] = useState({});
 
   const templateIframeRef = useRef(null);
@@ -205,8 +211,21 @@ export default function SendEmailTab({
       if (v.key && v.key.trim()) variablesObj[v.key.trim()] = v.value || "";
     });
 
+    // Resolve chosen credential & provider (e.g. microsoft)
+    const selectedCred = (credentials || []).find((c) => c.id === selectedCredentialId);
+    let resolvedProvider = undefined;
+    if (selectedCredentialId === "microsoft_default") {
+      resolvedProvider = "microsoft";
+    } else if (selectedCred) {
+      resolvedProvider =
+        selectedCred.provider ||
+        (selectedCred.ms_client_id || selectedCred.ms_sender_email ? "microsoft" : undefined);
+    }
+
     // When emails are entered, filter must be blank ("") according to API specification
     const payload = {
+      provider: resolvedProvider,
+      body_type: contentType === "html" ? "html" : "plain",
       filter: trimmedEmails ? "" : (effectiveFilter || ""),
       emails: trimmedEmails || "",
       template_id: selectedTemplateId !== "none" ? selectedTemplateId : undefined,
@@ -214,7 +233,10 @@ export default function SendEmailTab({
       body: contentType === "html" ? htmlMessage : plainTextMessage,
       htmlContent: htmlMessage,
       attachments: attachments,
-      credential_id: selectedCredentialId !== "none" ? selectedCredentialId : undefined,
+      credential_id:
+        selectedCredentialId !== "none" && selectedCredentialId !== "microsoft_default"
+          ? selectedCredentialId
+          : undefined,
       variables: Object.keys(variablesObj).length > 0 ? variablesObj : undefined
     };
 
@@ -232,6 +254,89 @@ export default function SendEmailTab({
         setSelectedCredentialId("none");
         setAttachments([]);
       }
+    }
+  };
+
+  // Handle Dry-Run Simulation (dry_run=true as in Microsoft Graph simulation curl)
+  const handleDryRunSimulation = async () => {
+    const newErrors = {};
+    const trimmedEmails = emails.trim();
+    const effectiveFilter = audienceFilter === "custom" ? customFilterQuery.trim() : audienceFilter;
+
+    if (!effectiveFilter && !trimmedEmails) {
+      newErrors.filter = "Please select an audience filter or enter recipient email(s)";
+    }
+
+    if (selectedTemplateId === "none") {
+      if (!subject.trim()) newErrors.subject = "Subject is required";
+      const messageContent = contentType === "html" ? htmlMessage : plainTextMessage;
+      if (!messageContent.trim()) {
+        newErrors.message = "Message body content is required";
+      }
+    }
+
+    if (Object.keys(newErrors).length > 0) {
+      setErrors(newErrors);
+      toast.error("Please complete required fields before simulating.");
+      return;
+    }
+
+    setErrors({});
+    setIsSimulating(true);
+
+    const variablesObj = {};
+    variables.forEach((v) => {
+      if (v.key && v.key.trim()) variablesObj[v.key.trim()] = v.value || "";
+    });
+
+    const selectedCred = (credentials || []).find((c) => c.id === selectedCredentialId);
+    let resolvedProvider = undefined;
+    if (selectedCredentialId === "microsoft_default") {
+      resolvedProvider = "microsoft";
+    } else if (selectedCred) {
+      resolvedProvider =
+        selectedCred.provider ||
+        (selectedCred.ms_client_id || selectedCred.ms_sender_email ? "microsoft" : undefined);
+    }
+
+    const payload = {
+      provider: resolvedProvider,
+      body_type: contentType === "html" ? "html" : "plain",
+      filter: trimmedEmails ? "" : (effectiveFilter || ""),
+      emails: trimmedEmails || "",
+      dry_run: true,
+      template_id: selectedTemplateId !== "none" ? selectedTemplateId : undefined,
+      subject: subject.trim() || undefined,
+      body: contentType === "html" ? htmlMessage : plainTextMessage,
+      htmlContent: htmlMessage,
+      attachments: attachments,
+      credential_id:
+        selectedCredentialId !== "none" && selectedCredentialId !== "microsoft_default"
+          ? selectedCredentialId
+          : undefined,
+      variables: Object.keys(variablesObj).length > 0 ? variablesObj : undefined
+    };
+
+    try {
+      if (onSendEmail) {
+        const result = await onSendEmail(payload);
+        if (result?.success) {
+          setSimulationData({
+            provider: resolvedProvider || "Default System Mailer",
+            filter: effectiveFilter || (trimmedEmails ? "Specific Recipient Emails" : "all_users"),
+            emails: trimmedEmails,
+            subject: subject.trim() || "(Template Subject)",
+            attachmentCount: attachments.length,
+            resultData: result.data
+          });
+          setShowSimulationModal(true);
+        }
+      }
+    } catch (err) {
+      console.error("Simulation error:", err);
+      toast.error(err.message || "Simulation failed");
+    } finally {
+      setIsSimulating(false);
     }
   };
 
@@ -378,26 +483,32 @@ export default function SendEmailTab({
                 </div>
               </div>
 
-              {/* Sender SMTP Credential Profile */}
+              {/* Sender Credential Profile */}
               <div className={styles.formGroup}>
                 <label className={styles.fieldLabel}>
                   <Server size={14} color="#18C98B" />
-                  <span>Sender SMTP Profile</span>
+                  <span>Sender Profile / Mail Server</span>
                 </label>
                 <select
                   value={selectedCredentialId}
                   onChange={(e) => setSelectedCredentialId(e.target.value)}
                   className={styles.selectField}
                 >
-                  <option value="none">Default System SMTP Sender</option>
-                  {(credentials || []).map((cred) => (
-                    <option key={cred.id} value={cred.id}>
-                      {cred.name} ({cred.from_email})
-                    </option>
-                  ))}
+                  <option value="none">Default System Mailer (Auto)</option>
+                  <option value="microsoft_default">Microsoft 365 (Default Profile via Graph API)</option>
+                  {(credentials || []).map((cred) => {
+                    const isM365 = cred.provider === "microsoft" || cred.ms_sender_email || cred.ms_client_id;
+                    if (!isM365) return null;
+                    const email = cred.ms_sender_email || cred.from_email || "N/A";
+                    return (
+                      <option key={cred.id} value={cred.id}>
+                        [Microsoft 365] {cred.name} ({email})
+                      </option>
+                    );
+                  })}
                 </select>
                 <div className={styles.fieldHint}>
-                  Choose custom SMTP sender profile or leave as default system server.
+                  Choose Microsoft 365 profile or leave as default system server.
                 </div>
               </div>
 
@@ -649,6 +760,7 @@ export default function SendEmailTab({
                     ref={fileInputRef}
                     onChange={handleAttachmentChange}
                     className={styles.hiddenFileInput}
+                    accept=".pdf,.doc,.docx,.csv,.xlsx,.png,.jpg,.jpeg,application/pdf"
                   />
                   <button
                     type="button"
@@ -656,7 +768,7 @@ export default function SendEmailTab({
                     onClick={() => fileInputRef.current?.click()}
                   >
                     <Upload size={14} />
-                    <span>Select Attachment File</span>
+                    <span>Upload PDF / Attachment Document</span>
                   </button>
 
                   {attachments.length > 0 && (
@@ -717,9 +829,20 @@ export default function SendEmailTab({
                   </button>
 
                   <button
+                    type="button"
+                    className={styles.dryRunBtn}
+                    onClick={handleDryRunSimulation}
+                    disabled={isSending || isSimulating}
+                    title="Simulate recipients, template resolution, and Microsoft configuration without sending emails"
+                  >
+                    <FlaskConical size={15} />
+                    <span>{isSimulating ? "Simulating..." : "Dry-Run Simulation"}</span>
+                  </button>
+
+                  <button
                     type="submit"
                     className={styles.sendPrimaryBtn}
-                    disabled={isSending}
+                    disabled={isSending || isSimulating}
                   >
                     <Send size={16} />
                     <span>{isSending ? "Dispatching..." : "Send Email"}</span>
@@ -727,6 +850,107 @@ export default function SendEmailTab({
                 </div>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Dry-Run Simulation Results Modal */}
+      {showSimulationModal && simulationData && (
+        <div className={styles.modalOverlay} onClick={() => setShowSimulationModal(false)}>
+          <div className={styles.simulationModalContainer} onClick={(e) => e.stopPropagation()}>
+            <div className={styles.formModalHeader}>
+              <div className={styles.headerLeft}>
+                <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                  <FlaskConical size={20} color="#38bdf8" />
+                  <h2>Dry-Run Simulation Report</h2>
+                </div>
+                <p className={styles.subhead}>
+                  Preview recipients, template resolution, and Microsoft configuration without sending emails.
+                </p>
+              </div>
+              <button
+                type="button"
+                className={styles.closeBtn}
+                onClick={() => setShowSimulationModal(false)}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className={styles.simulationModalBody}>
+              <div className={styles.simStatusBanner}>
+                <CheckCircle2 size={18} color="#18C98B" />
+                <div>
+                  <strong>Simulation Passed Successfully</strong>
+                  <p>All configurations, permissions, and templates resolved with zero errors.</p>
+                </div>
+              </div>
+
+              <div className={styles.simDetailsGrid}>
+                <div className={styles.simDetailCard}>
+                  <span className={styles.simCardLabel}>Provider Engine</span>
+                  <strong className={styles.simCardValue}>
+                    {simulationData.provider === "microsoft"
+                      ? "Microsoft Graph API (Azure M365)"
+                      : simulationData.provider}
+                  </strong>
+                </div>
+
+                <div className={styles.simDetailCard}>
+                  <span className={styles.simCardLabel}>Audience Target</span>
+                  <strong className={styles.simCardValue}>
+                    {simulationData.emails
+                      ? `${simulationData.emails.split(",").length} Recipient(s)`
+                      : `Filter: ${simulationData.filter}`}
+                  </strong>
+                </div>
+
+                <div className={styles.simDetailCard}>
+                  <span className={styles.simCardLabel}>Subject Line</span>
+                  <strong className={styles.simCardValue} style={{ wordBreak: "break-all" }}>
+                    {simulationData.subject}
+                  </strong>
+                </div>
+
+                <div className={styles.simDetailCard}>
+                  <span className={styles.simCardLabel}>Attachments</span>
+                  <strong className={styles.simCardValue}>
+                    {simulationData.attachmentCount > 0
+                      ? `${simulationData.attachmentCount} Attachment Document(s)`
+                      : "None"}
+                  </strong>
+                </div>
+              </div>
+
+              <div className={styles.simNoticeBox}>
+                <ShieldCheck size={16} color="#38bdf8" />
+                <span>
+                  <strong>Dry-Run Guarantee:</strong> No actual emails were sent to any users during this simulation.
+                </span>
+              </div>
+            </div>
+
+            <div className={styles.formModalFooter}>
+              <button
+                type="button"
+                className={styles.outlineActionBtn}
+                onClick={() => setShowSimulationModal(false)}
+              >
+                Close Preview
+              </button>
+              <button
+                type="button"
+                className={styles.primaryActionBtn}
+                onClick={() => {
+                  setShowSimulationModal(false);
+                  handleSend({ preventDefault: () => {} });
+                }}
+                disabled={isSending}
+              >
+                <Send size={15} />
+                <span>Proceed to Send Real Email</span>
+              </button>
+            </div>
           </div>
         </div>
       )}

@@ -37,6 +37,7 @@ import {
   ShieldAlert,
 } from "lucide-react";
 import { toast } from "sonner";
+import { PageInput } from "@/components/pagePagination";
 import styles from "./whiteLabelInquiries.module.scss";
 
 const BUSINESS_TYPES = [
@@ -892,9 +893,9 @@ function StatusBadge({ status }) {
               >
                 <ChevronLeft size={14} /> Prev
               </button>
-              <span style={{ fontSize: "13px", margin: "0 6px", color: "#A1A1AA" }}>
-                Page <strong style={{ color: "#FFF" }}>{page}</strong> of{" "}
-                <strong style={{ color: "#FFF" }}>{totalPages || 1}</strong>
+              <span style={{ fontSize: "13px", margin: "0 6px", color: "#A1A1AA", display: "inline-flex", alignItems: "center" }}>
+                Page <PageInput page={page} totalPages={totalPages} onPageChange={setPage} size="sm" disabled={loading} /> of{" "}
+                <strong style={{ color: "#FFF", marginLeft: "4px" }}>{totalPages || 1}</strong>
               </span>
               <button
                 className={`${styles.btn} ${styles.ghost} ${styles.sm}`}

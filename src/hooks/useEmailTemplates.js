@@ -8,6 +8,8 @@ import {
   createEmailCredential,
   updateEmailCredential,
   deleteEmailCredential,
+  testEmailCredential,
+  setDefaultEmailCredential,
   fetchEmailSendLogs,
   sendEmailMessage
 } from "@/api/supabaseEmailTemplates";
@@ -21,6 +23,8 @@ export function useEmailTemplates() {
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [sending, setSending] = useState(false);
+  const [testingCredential, setTestingCredential] = useState(false);
+  const [settingDefault, setSettingDefault] = useState(false);
 
   // Fetch list directly from Supabase
   const getTemplates = useCallback(async ({ search = "", category = "all", page = 1, limit = 50 } = {}) => {
@@ -134,12 +138,12 @@ export function useEmailTemplates() {
     setSaving(true);
     try {
       const newCred = await createEmailCredential(credentialData);
-      toast.success("SMTP credential added successfully!");
+      toast.success("Email credential added successfully!");
       setCredentials((prev) => [newCred, ...prev]);
       return { success: true, data: newCred };
     } catch (err) {
       console.error("Failed to add credential:", err);
-      toast.error(err.message || "Failed to add SMTP credential.");
+      toast.error(err.message || "Failed to add email credential.");
       return { success: false, error: err };
     } finally {
       setSaving(false);
@@ -150,12 +154,22 @@ export function useEmailTemplates() {
     setSaving(true);
     try {
       const updated = await updateEmailCredential(id, credentialData);
-      toast.success("SMTP credential updated successfully!");
-      setCredentials((prev) => prev.map((c) => (c.id === id ? { ...c, ...updated } : c)));
+      toast.success("Email credential updated successfully!");
+      setCredentials((prev) =>
+        prev.map((c) => {
+          if (c.id === id) {
+            return { ...c, ...updated };
+          }
+          if (credentialData.is_default) {
+            return { ...c, is_default: false };
+          }
+          return c;
+        })
+      );
       return { success: true, data: updated };
     } catch (err) {
       console.error("Failed to update credential:", err);
-      toast.error(err.message || "Failed to update SMTP credential.");
+      toast.error(err.message || "Failed to update email credential.");
       return { success: false, error: err };
     } finally {
       setSaving(false);
@@ -166,15 +180,53 @@ export function useEmailTemplates() {
     setDeleting(true);
     try {
       await deleteEmailCredential(id);
-      toast.success("SMTP credential deleted successfully!");
+      toast.success("Email credential deleted successfully!");
       setCredentials((prev) => prev.filter((c) => c.id !== id));
       return { success: true };
     } catch (err) {
       console.error("Failed to delete credential:", err);
-      toast.error(err.message || "Failed to delete SMTP credential.");
+      toast.error(err.message || "Failed to delete email credential.");
       return { success: false, error: err };
     } finally {
       setDeleting(false);
+    }
+  };
+
+  const testCredential = async (payload) => {
+    setTestingCredential(true);
+    try {
+      const res = await testEmailCredential(payload);
+      toast.success(res.message || "Test email delivered successfully!");
+      return { success: true, data: res.data };
+    } catch (err) {
+      console.error("Failed to test credential:", err);
+      toast.error(err.message || "Failed to deliver test email.");
+      return { success: false, error: err };
+    } finally {
+      setTestingCredential(false);
+    }
+  };
+
+  const markCredentialAsDefault = async (id) => {
+    setSettingDefault(true);
+    try {
+      const res = await setDefaultEmailCredential(id);
+      toast.success(res.message || "Profile set as system default!");
+      setCredentials((prev) =>
+        prev.map((c) => ({
+          ...c,
+          is_default: c.id === id
+        }))
+      );
+      // Refresh credentials in background for full consistency
+      getCredentials().catch((e) => console.warn("Failed to refresh credentials:", e));
+      return { success: true, data: res.data };
+    } catch (err) {
+      console.error("Failed to set default credential:", err);
+      toast.error(err.message || "Failed to set default email profile.");
+      return { success: false, error: err };
+    } finally {
+      setSettingDefault(false);
     }
   };
 
@@ -211,10 +263,14 @@ export function useEmailTemplates() {
     // Credentials
     credentials,
     loadingCredentials,
+    testingCredential,
+    settingDefault,
     getCredentials,
     addCredential,
     editCredential,
     removeCredential,
+    testCredential,
+    markCredentialAsDefault,
 
     // Logs
     logs,
@@ -222,4 +278,4 @@ export function useEmailTemplates() {
     loadingLogs,
     getLogs
   };
-}
+};

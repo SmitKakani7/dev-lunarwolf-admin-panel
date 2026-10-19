@@ -698,13 +698,14 @@ export default function UsersPage() {
       </div>
 
       <div className={styles.paginationWrapper}>
-        {!loading && pagination.total > 10 && (
+        {pagination.total > 10 && (
           <PagePagination
             currentPage={page}
             totalPages={pagination.total_pages || Math.ceil(pagination.total / 10)}
             itemsPerPage={10}
             totalItems={pagination.total}
             onPageChange={setPage}
+            disabled={loading}
           />
         )}
       </div>

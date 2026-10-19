@@ -4,6 +4,7 @@ import { useSelector } from "react-redux";
 import { useNewsletter } from "@/hooks/useNewsletter";
 import DeleteModal from "@/components/deleteModal";
 import { Plus, Edit, Trash2, X, Mail, RefreshCw, Search, ChevronLeft, ChevronRight } from "lucide-react";
+import { PageInput } from "@/components/pagePagination";
 import styles from "./newsletter.module.scss";
 
 export default function NewsletterPage() {
@@ -264,8 +265,9 @@ export default function NewsletterPage() {
               >
                 <ChevronLeft size={14} /> Prev
               </button>
-              <span style={{ fontSize: "13px", margin: "0 4px" }}>
-                Page <strong>{page}</strong> of <strong>{totalPages || 1}</strong>
+              <span style={{ fontSize: "13px", margin: "0 4px", display: "inline-flex", alignItems: "center" }}>
+                Page <PageInput page={page} totalPages={totalPages} onPageChange={setPage} size="sm" disabled={loading} /> of{" "}
+                <strong style={{ marginLeft: "4px" }}>{totalPages || 1}</strong>
               </span>
               <button
                 className={`${styles.btn} ${styles.ghost} ${styles.sm}`}

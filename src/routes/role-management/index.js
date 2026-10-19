@@ -259,13 +259,14 @@ export default function RoleManagementPage() {
       </div>
 
       <div className={styles.paginationWrapper}>
-        {!usersLoading && userPagination.total > 10 && (
+        {userPagination.total > 10 && (
           <PagePagination
             currentPage={userPage}
             totalPages={userPagination.total_pages || Math.ceil(userPagination.total / 10)}
             itemsPerPage={10}
             totalItems={userPagination.total}
             onPageChange={setUserPage}
+            disabled={usersLoading}
           />
         )}
       </div>

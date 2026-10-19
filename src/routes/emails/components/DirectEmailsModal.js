@@ -10,11 +10,23 @@ export default function DirectEmailsModal({ log, onClose }) {
 
   if (!log) return null;
 
-  const emailsList = Array.isArray(log.to_emails)
-    ? log.to_emails
-    : typeof log.to_emails === "string"
-    ? log.to_emails.split(",").map((e) => e.trim()).filter(Boolean)
-    : [];
+  const emailsList = React.useMemo(() => {
+    if (!log?.to_emails) return [];
+    if (Array.isArray(log.to_emails)) {
+      return log.to_emails
+        .flatMap((e) => (typeof e === "string" ? e.split(",") : [e]))
+        .map((e) => String(e).replace(/[\[\]"']/g, "").trim())
+        .filter((e) => Boolean(e) && e.includes("@"));
+    }
+    if (typeof log.to_emails === "string") {
+      return log.to_emails
+        .replace(/[\[\]"']/g, "")
+        .split(",")
+        .map((e) => e.trim())
+        .filter((e) => Boolean(e) && e.includes("@"));
+    }
+    return [];
+  }, [log?.to_emails]);
 
   const handleCopyAll = () => {
     if (emailsList.length > 0) {

@@ -181,12 +181,21 @@ export async function sendEmailMessage(payload) {
     template_id,
     templateId,
     attachment,
-    attachments
+    attachments,
+    provider,
+    body_type,
+    bodyType
   } = payload;
 
   const formData = new FormData();
 
-  // 1. Emails (from curl: -F 'emails=')
+  // 1. Provider (from curl: -F 'provider=microsoft')
+  const resolvedProvider = provider || payload.credential_provider;
+  if (resolvedProvider && resolvedProvider !== "none" && resolvedProvider !== "auto") {
+    formData.append("provider", String(resolvedProvider).toLowerCase().trim());
+  }
+
+  // 2. Emails (from curl: -F 'emails=recipient@example.com')
   const emailsValue = emails
     ? Array.isArray(emails)
       ? emails.map((e) => (typeof e === "object" ? e.email || e.value : e)).filter(Boolean).join(",")
@@ -194,7 +203,7 @@ export async function sendEmailMessage(payload) {
     : "";
   formData.append("emails", emailsValue);
 
-  // 2. Audience Filter (if emails is provided, filter must be blank "")
+  // 3. Audience Filter (if emails is provided, filter must be blank "")
   let filterVal = "";
   if (!emailsValue) {
     const rawFilter = filter?.query || filter?.type || filter;
@@ -206,7 +215,7 @@ export async function sendEmailMessage(payload) {
   }
   formData.append("filter", filterVal);
 
-  // 3. Template ID if selected
+  // 4. Template ID if selected
   const activeTemplateId = template_id || templateId;
   if (activeTemplateId && activeTemplateId !== "none") {
     formData.append("template_id", String(activeTemplateId));
@@ -214,14 +223,14 @@ export async function sendEmailMessage(payload) {
     formData.append("template_id", "");
   }
 
-  // 4. Subject (optional with template or custom)
+  // 5. Subject
   if (subject && String(subject).trim()) {
     formData.append("subject", String(subject).trim());
   } else {
     formData.append("subject", "");
   }
 
-  // 5. Body Content (HTML or Plain text)
+  // 6. Body Content (HTML or Plain text)
   const messageBody = body || htmlContent || payload.content || "";
   if (messageBody && String(messageBody).trim()) {
     formData.append("body", String(messageBody).trim());
@@ -229,23 +238,41 @@ export async function sendEmailMessage(payload) {
     formData.append("body", "");
   }
 
-  // 6. File Attachment
+  // 7. Body Type (from curl: -F 'body_type=html')
+  const activeBodyType =
+    body_type ||
+    bodyType ||
+    (messageBody && /<[a-z][\s\S]*>/i.test(messageBody) ? "html" : "html");
+  formData.append("body_type", String(activeBodyType).toLowerCase().trim());
+
+  // 8. File Attachment (PDF, Statement, Document - Microsoft Graph file attachment engine)
   const attachedFile =
     attachment ||
     (Array.isArray(attachments) && attachments[0]?.rawFile
       ? attachments[0].rawFile
       : Array.isArray(attachments) && attachments[0] instanceof File
         ? attachments[0]
-        : null);
+        : Array.isArray(attachments) && attachments.length > 0
+          ? attachments[0]
+          : null);
   if (attachedFile instanceof File || attachedFile instanceof Blob) {
-    formData.append("attachment", attachedFile, attachedFile.name || "attachment.pdf");
+    formData.append("attachment", attachedFile, attachedFile.name || "statement.pdf");
   }
 
-
-  // 7. Sender SMTP Credential ID (optional)
+  // 9. Sender Credential ID (optional)
   const activeCredentialId = payload.credential_id || payload.credentialId;
-  if (activeCredentialId && activeCredentialId !== "none") {
+  if (activeCredentialId && activeCredentialId !== "none" && activeCredentialId !== "microsoft_default") {
     formData.append("credential_id", String(activeCredentialId));
+  }
+
+  // 10. Dynamic Variables map (optional)
+  if (payload.variables && typeof payload.variables === "object") {
+    formData.append("variables", JSON.stringify(payload.variables));
+  }
+
+  // 11. Dry-Run Simulation (from curl: -F 'dry_run=true')
+  if (payload.dry_run || payload.dryRun) {
+    formData.append("dry_run", "true");
   }
 
   // Determine endpoint depending on BASE_URL
@@ -256,8 +283,13 @@ export async function sendEmailMessage(payload) {
     const response = await axiosInstance.post(endpoint, formData);
     return {
       success: true,
-      data: response.data,
-      message: response.data?.message || "Email dispatched successfully"
+      data: response.data?.data || response.data,
+      message:
+        response.data?.message ||
+        (payload.dry_run || payload.dryRun
+          ? "Dry-run simulation completed successfully"
+          : "Email dispatched successfully"),
+      is_dry_run: Boolean(payload.dry_run || payload.dryRun)
     };
   } catch (error) {
     console.error("sendEmailMessage error:", error);
@@ -272,13 +304,48 @@ export async function sendEmailMessage(payload) {
 }
 
 /* ==========================================================================
-   2. EMAIL CREDENTIALS (SMTP Management)
+   2. EMAIL CREDENTIALS (Microsoft 365 & SMTP Management)
    ========================================================================== */
 
+const EMAIL_CREDENTIALS_API_URL = "/admin/email-credentials";
+
 /**
- * Fetch all SMTP credentials from Supabase
+ * Helper to extract clean error message from backend API response
+ */
+function parseBackendError(err, defaultMsg = "Operation failed") {
+  if (err?.response?.data) {
+    const data = err.response.data;
+    const detail = data.detail || data.message || data.error;
+    if (typeof detail === "string") return detail;
+    if (Array.isArray(detail)) {
+      return detail.map((d) => d.msg || d.message || JSON.stringify(d)).join(", ");
+    }
+    if (typeof detail === "object" && detail !== null) {
+      return Object.values(detail).join(", ");
+    }
+  }
+  return err?.message || defaultMsg;
+}
+
+/**
+ * Fetch all email credentials from Backend API (with Supabase fallback)
  */
 export async function fetchEmailCredentials({ search = "" } = {}) {
+  // 1. Try Backend REST API first
+  try {
+    const res = await axiosInstance.get(EMAIL_CREDENTIALS_API_URL, {
+      params: search && search.trim() ? { search: search.trim() } : {}
+    });
+
+    const list = res.data?.data || res.data?.items || (Array.isArray(res.data) ? res.data : null);
+    if (Array.isArray(list)) {
+      return list;
+    }
+  } catch (backendErr) {
+    console.warn("Backend GET /admin/email-credentials unavailable, falling back to Supabase:", backendErr.message);
+  }
+
+  // 2. Supabase Fallback
   try {
     let query = supabase
       .from(EMAIL_CREDENTIALS_TABLE)
@@ -304,60 +371,160 @@ export async function fetchEmailCredentials({ search = "" } = {}) {
 }
 
 /**
- * Create a new SMTP credential in Supabase
+ * Create a new Email credential (Microsoft 365 or SMTP) via Backend API
  */
 export async function createEmailCredential(credentialData) {
   const {
     name,
+    provider = "smtp",
+    from_name = "",
+    // Microsoft 365 specific
+    ms_tenant_id,
+    ms_client_id,
+    ms_client_secret,
+    ms_sender_email,
+    // SMTP specific
     smtp_host,
     smtp_port = 587,
     smtp_user,
     smtp_password = "",
     from_email,
-    from_name = "",
+    // Common
+    is_default = false,
     is_active = true
   } = credentialData;
 
   if (!name?.trim()) throw new Error("Credential name is required.");
-  if (!smtp_host?.trim()) throw new Error("SMTP host is required.");
-  if (!from_email?.trim()) throw new Error("From Email is required.");
 
-  const payload = {
-    name: name.trim(),
-    smtp_host: smtp_host.trim(),
-    smtp_port: Number(smtp_port) || 587,
-    smtp_user: smtp_user?.trim() || "",
-    smtp_password: smtp_password || "",
-    from_email: from_email.trim(),
-    from_name: from_name?.trim() || "",
-    is_active: is_active ?? true,
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString()
-  };
+  let payload = {};
 
-  const { data, error } = await supabase
-    .from(EMAIL_CREDENTIALS_TABLE)
-    .insert([payload])
-    .select()
-    .single();
+  if (provider === "microsoft") {
+    if (!ms_tenant_id?.trim()) throw new Error("Azure Tenant ID is required for Microsoft 365.");
+    if (!ms_client_id?.trim()) throw new Error("Azure Client ID is required for Microsoft 365.");
+    if (!ms_client_secret?.trim()) throw new Error("Azure Client Secret is required for Microsoft 365.");
+    if (!ms_sender_email?.trim()) throw new Error("Sender Email is required for Microsoft 365.");
 
-  if (error) {
-    console.error("Error creating email credential in Supabase:", error);
-    throw error;
+    payload = {
+      name: name.trim(),
+      provider: "microsoft",
+      from_name: from_name?.trim() || "",
+      ms_tenant_id: ms_tenant_id.trim(),
+      ms_client_id: ms_client_id.trim(),
+      ms_client_secret: ms_client_secret,
+      ms_sender_email: ms_sender_email.trim(),
+      is_default: Boolean(is_default),
+      is_active: is_active ?? true
+    };
+  } else {
+    // Custom SMTP
+    if (!smtp_host?.trim()) throw new Error("SMTP host is required.");
+    if (!from_email?.trim()) throw new Error("From Email is required.");
+
+    payload = {
+      name: name.trim(),
+      provider: "smtp",
+      from_name: from_name?.trim() || "",
+      smtp_host: smtp_host.trim(),
+      smtp_port: Number(smtp_port) || 587,
+      smtp_user: smtp_user?.trim() || "",
+      smtp_password: smtp_password || "",
+      from_email: from_email.trim(),
+      is_default: Boolean(is_default),
+      is_active: is_active ?? true
+    };
   }
 
-  return data;
+  // 1. Send to Backend REST API (POST /api/v1/admin/email-credentials)
+  try {
+    const response = await axiosInstance.post(EMAIL_CREDENTIALS_API_URL, payload);
+    return response.data?.data || response.data;
+  } catch (backendError) {
+    console.warn("Backend POST /admin/email-credentials error:", backendError.response?.data || backendError.message);
+
+    // If backend returned explicit HTTP validation or business logic error, throw it directly
+    if (backendError.response?.status >= 400 && backendError.response?.status < 500) {
+      throw new Error(parseBackendError(backendError, "Failed to create email credential."));
+    }
+
+    // 2. Supabase Fallback if backend server is unreachable (status 502/503/network error)
+    try {
+      const supabasePayload = {
+        name: payload.name,
+        from_email: payload.ms_sender_email || payload.from_email || "",
+        from_name: payload.from_name || "",
+        smtp_host: payload.smtp_host || (payload.provider === "microsoft" ? "smtp.office365.com" : ""),
+        smtp_port: payload.smtp_port || 587,
+        smtp_user: payload.smtp_user || payload.ms_sender_email || "",
+        smtp_password: payload.smtp_password || payload.ms_client_secret || "",
+        is_active: payload.is_active ?? true,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString()
+      };
+
+      const { data, error } = await supabase
+        .from(EMAIL_CREDENTIALS_TABLE)
+        .insert([supabasePayload])
+        .select()
+        .single();
+
+      if (error) {
+        console.error("Supabase fallback insert error:", error);
+        throw new Error(parseBackendError(backendError, error.message));
+      }
+
+      return {
+        ...data,
+        ...payload
+      };
+    } catch (sbErr) {
+      throw new Error(parseBackendError(backendError, sbErr.message));
+    }
+  }
 }
 
 /**
- * Update an existing SMTP credential in Supabase
+ * Update an existing Email credential
+ * PUT /api/v1/admin/email-credentials/:id
  */
 export async function updateEmailCredential(id, credentialData) {
   if (!id) throw new Error("Credential ID is required for update.");
 
+  // Clean payload: omit empty secret/password if not rotated
+  const cleanPayload = {};
+  Object.keys(credentialData).forEach((key) => {
+    const val = credentialData[key];
+    if ((key === "ms_client_secret" || key === "smtp_password") && (!val || val === "")) {
+      return;
+    }
+    if (val !== undefined) {
+      cleanPayload[key] = val;
+    }
+  });
+
+  // 1. Try Backend REST API (PUT /api/v1/admin/email-credentials/:id)
+  try {
+    const res = await axiosInstance.put(
+      `${EMAIL_CREDENTIALS_API_URL}/${id}`,
+      cleanPayload,
+      {
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json"
+        }
+      }
+    );
+    return res.data?.data || res.data;
+  } catch (backendErr) {
+    console.warn("Backend PUT /admin/email-credentials failed, trying Supabase:", backendErr.message);
+    if (backendErr.response?.status >= 400 && backendErr.response?.status < 500) {
+      throw new Error(parseBackendError(backendErr, "Failed to update email credential."));
+    }
+  }
+
+  // 2. Supabase Fallback
   const payload = {
-    ...credentialData,
-    ...(credentialData.smtp_port ? { smtp_port: Number(credentialData.smtp_port) } : {}),
+    ...cleanPayload,
+    ...(cleanPayload.smtp_port ? { smtp_port: Number(cleanPayload.smtp_port) } : {}),
     updated_at: new Date().toISOString()
   };
 
@@ -377,11 +544,23 @@ export async function updateEmailCredential(id, credentialData) {
 }
 
 /**
- * Delete an SMTP credential from Supabase
+ * Delete an Email credential
  */
 export async function deleteEmailCredential(id) {
   if (!id) throw new Error("Credential ID is required for deletion.");
 
+  // 1. Try Backend REST API (DELETE /api/v1/admin/email-credentials/:id)
+  try {
+    await axiosInstance.delete(`${EMAIL_CREDENTIALS_API_URL}/${id}`);
+    return true;
+  } catch (backendErr) {
+    console.warn("Backend DELETE /admin/email-credentials failed, trying Supabase:", backendErr.message);
+    if (backendErr.response?.status >= 400 && backendErr.response?.status < 500) {
+      throw new Error(parseBackendError(backendErr, "Failed to delete email credential."));
+    }
+  }
+
+  // 2. Supabase Fallback
   const { error } = await supabase
     .from(EMAIL_CREDENTIALS_TABLE)
     .delete()
@@ -393,6 +572,92 @@ export async function deleteEmailCredential(id) {
   }
 
   return true;
+}
+
+/**
+ * Test an Email credential by sending a test message to recipient_email
+ * Supports:
+ * - With credential_id: { recipient_email, credential_id }
+ * - On-the-fly Microsoft: { recipient_email, provider: "microsoft", ms_tenant_id, ms_client_id, ms_client_secret, ms_sender_email }
+ * - On-the-fly SMTP: { recipient_email, provider: "smtp", smtp_host, smtp_port, smtp_user, smtp_password, from_email }
+ */
+export async function testEmailCredential(payload) {
+  if (!payload?.recipient_email?.trim()) {
+    throw new Error("Recipient email address is required.");
+  }
+
+  try {
+    const res = await axiosInstance.post(`${EMAIL_CREDENTIALS_API_URL}/test`, payload);
+    return {
+      success: true,
+      data: res.data?.data || res.data,
+      message: res.data?.message || res.data?.detail || "Test email delivered successfully!"
+    };
+  } catch (error) {
+    console.error("testEmailCredential error:", error);
+    const msg = parseBackendError(error, "Failed to deliver test email.");
+    throw new Error(msg);
+  }
+}
+
+/**
+ * Set an Email credential profile as System Default
+ * POST /api/v1/admin/email-credentials/:id/set-default
+ */
+export async function setDefaultEmailCredential(id) {
+  if (!id) throw new Error("Credential ID is required.");
+
+  // 1. Try Backend REST API
+  try {
+    const res = await axiosInstance.post(
+      `${EMAIL_CREDENTIALS_API_URL}/${id}/set-default`,
+      {},
+      {
+        headers: {
+          Accept: "application/json"
+        }
+      }
+    );
+    return {
+      success: true,
+      data: res.data?.data || res.data,
+      message: res.data?.message || "Email profile set as system default successfully!"
+    };
+  } catch (backendErr) {
+    console.warn(`Backend POST /admin/email-credentials/${id}/set-default failed, trying Supabase:`, backendErr.message);
+
+    if (backendErr.response?.status >= 400 && backendErr.response?.status < 500) {
+      throw new Error(parseBackendError(backendErr, "Failed to set default email profile."));
+    }
+
+    // 2. Supabase Fallback: unset default on all other credentials, set default on this ID
+    try {
+      await supabase
+        .from(EMAIL_CREDENTIALS_TABLE)
+        .update({ is_default: false })
+        .neq("id", id);
+
+      const { data, error } = await supabase
+        .from(EMAIL_CREDENTIALS_TABLE)
+        .update({ is_default: true, updated_at: new Date().toISOString() })
+        .eq("id", id)
+        .select()
+        .single();
+
+      if (error) {
+        console.error("Supabase fallback setDefault error:", error);
+        throw error;
+      }
+
+      return {
+        success: true,
+        data,
+        message: "Email profile set as system default successfully!"
+      };
+    } catch (sbErr) {
+      throw new Error(parseBackendError(backendErr, sbErr.message));
+    }
+  }
 }
 
 /* ==========================================================================

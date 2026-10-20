@@ -1099,11 +1099,11 @@ function SettingsPageInner() {
                   <span className={styles.fieldDescription}>Credits rewarded to new users automatically when their account registration is approved.</span>
                 </div>
                 <div className={styles.formField}>
-                  <Input label="AI Chat Usage Credits" type="number" placeholder="e.g. 1" value={chatCredits} onChange={(e) => setChatCredits(e.target.value.trimStart())} error={errors.chatCredits} min="0" step="1" />
+                  <Input label="AI Market Assistant" type="number" placeholder="e.g. 1" value={chatCredits} onChange={(e) => setChatCredits(e.target.value.trimStart())} error={errors.chatCredits} min="0" step="1" />
                   <span className={styles.fieldDescription}>Credits required per session/message when users interact with the AI Chat assistant.</span>
                 </div>
                 <div className={styles.formField}>
-                  <Input label="Market Analysis Credits" type="number" placeholder="e.g. 1" value={analysisCredits} onChange={(e) => setAnalysisCredits(e.target.value.trimStart())} error={errors.analysisCredits} min="0" step="1" />
+                  <Input label="AI Chart Scanner" type="number" placeholder="e.g. 1" value={analysisCredits} onChange={(e) => setAnalysisCredits(e.target.value.trimStart())} error={errors.analysisCredits} min="0" step="1" />
                   <span className={styles.fieldDescription}>Credits required when users request a comprehensive automated market analysis report.</span>
                 </div>
                 <div className={styles.formField}>
@@ -1111,7 +1111,7 @@ function SettingsPageInner() {
                   <span className={styles.fieldDescription}>Credits rewarded to the referrer when a new user signs up using their referral code.</span>
                 </div>
                 <div className={styles.formField}>
-                  <Input label="Trade Analysis Credits" type="number" placeholder="e.g. 1" value={tradeAnalysisCredits} onChange={(e) => setTradeAnalysisCredits(e.target.value.trimStart())} error={errors.tradeAnalysisCredits} min="0" step="1" />
+                  <Input label=" AI Past Trade Analyzer" type="number" placeholder="e.g. 1" value={tradeAnalysisCredits} onChange={(e) => setTradeAnalysisCredits(e.target.value.trimStart())} error={errors.tradeAnalysisCredits} min="0" step="1" />
                   <span className={styles.fieldDescription}>Credits required when users request a comprehensive trade analysis report.</span>
                 </div>
                 <div className={styles.formField}>

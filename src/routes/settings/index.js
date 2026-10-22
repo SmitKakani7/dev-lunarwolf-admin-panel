@@ -46,6 +46,7 @@ import {
 } from "@/api/dashboardTabs";
 import MaintenanceSetting from "./MaintenanceSetting";
 import SocialLinksSetting from "./SocialLinksSetting";
+import WebsiteUpdatesSetting from "./WebsiteUpdatesSetting";
 
 const LOOKUP_CONFIG = {
   projects: {
@@ -535,6 +536,7 @@ function SettingsPageInner() {
     credits: "credits_management",
     "dashboard-tabs": "credits_management",
     "social-links": "credits_management",
+    "website-updates": "credits_management",
     projects: "projects_management",
     sources: "sources_management",
     statuses: "statuses_management",
@@ -548,7 +550,7 @@ function SettingsPageInner() {
   const firstAllowedTab = useMemo(() => {
     if (!currentUserPermissions) return "credits";
     if (hasNoRestrictions) return "credits";
-    for (const tab of ["credits", "dashboard-tabs", "social-links", "projects", "sources", "statuses", "roles", "role-permissions", "referrals", "languages", "departments"]) {
+    for (const tab of ["credits", "dashboard-tabs", "social-links", "website-updates", "projects", "sources", "statuses", "roles", "role-permissions", "referrals", "languages", "departments"]) {
       const perm = menuPermissions[tab];
       if (currentUserPermissions.includes(perm)) return tab;
     }
@@ -658,7 +660,7 @@ function SettingsPageInner() {
 
   // Header button
   useHeaderContent(() => {
-    if (activeMenu === "credits" || activeMenu === "role-permissions" || activeMenu === "referrals" || activeMenu === "dashboard-tabs" || activeMenu === "social-links") return null;
+    if (activeMenu === "credits" || activeMenu === "role-permissions" || activeMenu === "referrals" || activeMenu === "dashboard-tabs" || activeMenu === "social-links" || activeMenu === "website-updates") return null;
 
     const labelMap = {
       roles: "Add Role",
@@ -1373,6 +1375,11 @@ function SettingsPageInner() {
       {/* ── Social Media & Community Links ── */}
       {activeMenu === "social-links" && (
         <SocialLinksSetting />
+      )}
+
+      {/* ── Website Updates & Announcements ── */}
+      {activeMenu === "website-updates" && (
+        <WebsiteUpdatesSetting />
       )}
 
       {/* ── Modals ── */}

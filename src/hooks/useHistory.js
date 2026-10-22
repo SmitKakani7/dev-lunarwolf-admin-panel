@@ -1,7 +1,12 @@
 "use client";
 import { useState, useCallback } from "react";
 import { toast } from "sonner";
-import { fetchQuestionHistory, fetchBlogHistory, fetchAnalysisHistory } from "@/api/supabaseHistory";
+import {
+  fetchQuestionHistory,
+  fetchBlogHistory,
+  fetchAnalysisHistory,
+  getWebsiteUpdates,
+} from "@/api/supabaseHistory";
 
 export function useHistory() {
   const [questionHistory, setQuestionHistory] = useState([]);
@@ -15,6 +20,10 @@ export function useHistory() {
   const [analysisHistory, setAnalysisHistory] = useState([]);
   const [analysisPagination, setAnalysisPagination] = useState({ total: 0, total_pages: 0 });
   const [analysisLoading, setAnalysisLoading] = useState(false);
+
+  const [websiteUpdates, setWebsiteUpdates] = useState([]);
+  const [websiteUpdatesPagination, setWebsiteUpdatesPagination] = useState({ total: 0, total_pages: 0 });
+  const [websiteUpdatesLoading, setWebsiteUpdatesLoading] = useState(false);
 
   const getQuestionHistory = useCallback(async (userId, params = {}) => {
     if (!userId) return;
@@ -58,6 +67,28 @@ export function useHistory() {
     }
   }, []);
 
+  const fetchWebsiteUpdates = useCallback(async (params = {}) => {
+    const page = params.page || 1;
+    const limit = params.limit || 10;
+    setWebsiteUpdatesLoading(true);
+    try {
+      const result = await getWebsiteUpdates(page, limit);
+      const items = result.notifications || result.data || result.items || [];
+      setWebsiteUpdates(items);
+      setWebsiteUpdatesPagination({
+        total: result.total || 0,
+        total_pages: result.totalPages || result.total_pages || Math.ceil((result.total || 0) / limit),
+      });
+    } catch (err) {
+      console.error("fetchWebsiteUpdates error:", err);
+      setWebsiteUpdates([]);
+      setWebsiteUpdatesPagination({ total: 0, total_pages: 0 });
+      toast.error(err.message || "Failed to fetch website updates");
+    } finally {
+      setWebsiteUpdatesLoading(false);
+    }
+  }, []);
+
   const clearHistory = useCallback(() => {
     setQuestionHistory([]);
     setQuestionPagination({ total: 0, total_pages: 0 });
@@ -71,6 +102,8 @@ export function useHistory() {
     questionHistory, questionPagination, questionLoading, getQuestionHistory,
     blogHistory, blogPagination, blogLoading, getBlogHistory,
     analysisHistory, analysisPagination, analysisLoading, getAnalysisHistory,
+    websiteUpdates, websiteUpdatesPagination, websiteUpdatesLoading, fetchWebsiteUpdates,
     clearHistory,
   };
 }
+

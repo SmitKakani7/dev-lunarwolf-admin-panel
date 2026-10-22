@@ -12,7 +12,7 @@ import UsersIcon from "@/icons/usersIcon";
 import UtilityIcon from "@/icons/utilityIcon";
 import CourseCategoriesIcon from "@/icons/courseCategoriesIcon";
 import LogoutIcon from "@/icons/logoutIcon";
-import { Settings, CreditCard, FolderOpen, Radio, Tag, ShieldCheck, Briefcase, Clock, Calendar, DollarSign, ListFilter, KeyRound, Link2, Share2, Receipt, Mail, Globe, Building2, MessageSquareText, Coins, Send, LayoutTemplate, WalletCards, Users, Layers, Activity } from "lucide-react";
+import { Settings, CreditCard, FolderOpen, Radio, Tag, ShieldCheck, Briefcase, Clock, Calendar, DollarSign, ListFilter, KeyRound, Link2, Share2, Receipt, Mail, Globe, Building2, MessageSquareText, Coins, Send, LayoutTemplate, WalletCards, Users, Layers, Activity, Megaphone } from "lucide-react";
 import { useSelector, useDispatch } from "react-redux";
 import { logoutUser } from "@/store/slices/authSlice";
 import { SYSTEM_PERMISSIONS } from "@/config/permissions";
@@ -36,6 +36,7 @@ const SETTINGS_SUBMENUS = [
   { key: "credits", label: "Credits Management", icon: CreditCard, permission: "credits_management" },
   { key: "dashboard-tabs", label: "Dashboard Tabs", icon: ListFilter, permission: "credits_management" },
   { key: "social-links", label: "Social Links", icon: Share2, permission: "credits_management" },
+  { key: "website-updates", label: "Website Updates", icon: Megaphone, permission: "credits_management" },
 ];
 
 const CRM_SUBMENUS = [

@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabaseClient";
+import axiosInstance from "@/lib/axiosInstance";
 
 /**
  * Fetch history using Supabase stored procedure / RPC function `get_user_history`.
@@ -100,4 +101,60 @@ export async function fetchAnalysisHistory(userId, { page = 1, limit = 10 } = {}
       total_pages: Math.ceil((count || 0) / limit),
     };
   }
+}
+
+/**
+ * Fetch past Website Updates & Announcements directly from Supabase user_notifications table.
+ * @param {number} page  - Current page number (starts at 1)
+ * @param {number} limit - Number of records per page (default: 10)
+ */
+export async function getWebsiteUpdates(page = 1, limit = 10) {
+  const from = (page - 1) * limit;
+  const to = from + limit - 1;
+
+  const { data, count, error } = await supabase
+    .from("user_notifications")
+    .select(
+      "id, event_type, title, message, data, priority, created_at",
+      { count: "exact" }
+    )
+    .eq("category", "website_updates")
+    .order("created_at", { ascending: false })
+    .range(from, to);
+
+  if (error) {
+    console.error("Supabase user_notifications query error:", error.message);
+    throw error;
+  }
+
+  return {
+    notifications: data || [],
+    total: count || 0,
+    page,
+    limit,
+    totalPages: Math.ceil((count || 0) / limit),
+  };
+}
+
+/**
+ * Publish / Broadcast Website Update or Announcement via Admin API
+ * Calls POST /admin/website-updates
+ * @param {Object} payload - { update_type, title, message, version, link, priority }
+ */
+export async function broadcastWebsiteUpdate(payload) {
+  const VALID_PRIORITIES = ["low", "normal", "high", "critical"];
+  const rawPriority = String(payload.priority || "normal").toLowerCase().trim();
+  const priority = VALID_PRIORITIES.includes(rawPriority) ? rawPriority : "normal";
+
+  const requestBody = {
+    update_type: payload.update_type,
+    title: payload.title,
+    message: payload.message,
+    version: payload.version || null,
+    link: payload.link || null,
+    priority,
+  };
+
+  const response = await axiosInstance.post("/admin/website-updates", requestBody);
+  return response.data;
 }

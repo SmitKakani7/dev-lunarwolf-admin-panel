@@ -47,6 +47,7 @@ import {
 import MaintenanceSetting from "./MaintenanceSetting";
 import SocialLinksSetting from "./SocialLinksSetting";
 import WebsiteUpdatesSetting from "./WebsiteUpdatesSetting";
+import TelegramSetting from "./TelegramSetting";
 
 const LOOKUP_CONFIG = {
   projects: {
@@ -534,6 +535,7 @@ function SettingsPageInner() {
 
   const menuPermissions = useMemo(() => ({
     credits: "credits_management",
+    telegram: "credits_management",
     "dashboard-tabs": "credits_management",
     "social-links": "credits_management",
     "website-updates": "credits_management",
@@ -550,7 +552,7 @@ function SettingsPageInner() {
   const firstAllowedTab = useMemo(() => {
     if (!currentUserPermissions) return "credits";
     if (hasNoRestrictions) return "credits";
-    for (const tab of ["credits", "dashboard-tabs", "social-links", "website-updates", "projects", "sources", "statuses", "roles", "role-permissions", "referrals", "languages", "departments"]) {
+    for (const tab of ["credits", "telegram", "dashboard-tabs", "social-links", "website-updates", "projects", "sources", "statuses", "roles", "role-permissions", "referrals", "languages", "departments"]) {
       const perm = menuPermissions[tab];
       if (currentUserPermissions.includes(perm)) return tab;
     }
@@ -660,7 +662,7 @@ function SettingsPageInner() {
 
   // Header button
   useHeaderContent(() => {
-    if (activeMenu === "credits" || activeMenu === "role-permissions" || activeMenu === "referrals" || activeMenu === "dashboard-tabs" || activeMenu === "social-links" || activeMenu === "website-updates") return null;
+    if (activeMenu === "credits" || activeMenu === "telegram" || activeMenu === "role-permissions" || activeMenu === "referrals" || activeMenu === "dashboard-tabs" || activeMenu === "social-links" || activeMenu === "website-updates") return null;
 
     const labelMap = {
       roles: "Add Role",
@@ -1380,6 +1382,11 @@ function SettingsPageInner() {
       {/* ── Website Updates & Announcements ── */}
       {activeMenu === "website-updates" && (
         <WebsiteUpdatesSetting />
+      )}
+
+      {/* ── Telegram Signals & Bot Settings ── */}
+      {activeMenu === "telegram" && (
+        <TelegramSetting />
       )}
 
       {/* ── Modals ── */}

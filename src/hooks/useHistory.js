@@ -5,6 +5,7 @@ import {
   fetchQuestionHistory,
   fetchBlogHistory,
   fetchAnalysisHistory,
+  fetchCreditHistory,
   getWebsiteUpdates,
 } from "@/api/supabaseHistory";
 
@@ -20,6 +21,10 @@ export function useHistory() {
   const [analysisHistory, setAnalysisHistory] = useState([]);
   const [analysisPagination, setAnalysisPagination] = useState({ total: 0, total_pages: 0 });
   const [analysisLoading, setAnalysisLoading] = useState(false);
+
+  const [creditHistory, setCreditHistory] = useState([]);
+  const [creditPagination, setCreditPagination] = useState({ total: 0, total_pages: 0 });
+  const [creditLoading, setCreditLoading] = useState(false);
 
   const [websiteUpdates, setWebsiteUpdates] = useState([]);
   const [websiteUpdatesPagination, setWebsiteUpdatesPagination] = useState({ total: 0, total_pages: 0 });
@@ -67,6 +72,19 @@ export function useHistory() {
     }
   }, []);
 
+  const getCreditHistory = useCallback(async (userId = null, params = {}) => {
+    setCreditLoading(true);
+    try {
+      const result = await fetchCreditHistory(userId, params);
+      setCreditHistory(result.data);
+      setCreditPagination({ total: result.total, total_pages: result.total_pages });
+    } catch (err) {
+      toast.error(err.message || "Failed to fetch credit history");
+    } finally {
+      setCreditLoading(false);
+    }
+  }, []);
+
   const fetchWebsiteUpdates = useCallback(async (params = {}) => {
     const page = params.page || 1;
     const limit = params.limit || 10;
@@ -96,12 +114,15 @@ export function useHistory() {
     setBlogPagination({ total: 0, total_pages: 0 });
     setAnalysisHistory([]);
     setAnalysisPagination({ total: 0, total_pages: 0 });
+    setCreditHistory([]);
+    setCreditPagination({ total: 0, total_pages: 0 });
   }, []);
 
   return {
     questionHistory, questionPagination, questionLoading, getQuestionHistory,
     blogHistory, blogPagination, blogLoading, getBlogHistory,
     analysisHistory, analysisPagination, analysisLoading, getAnalysisHistory,
+    creditHistory, creditPagination, creditLoading, getCreditHistory,
     websiteUpdates, websiteUpdatesPagination, websiteUpdatesLoading, fetchWebsiteUpdates,
     clearHistory,
   };

@@ -34,6 +34,7 @@ const EMAIL_SUBMENUS = [
 
 const SETTINGS_SUBMENUS = [
   { key: "credits", label: "Credits Management", icon: CreditCard, permission: "credits_management" },
+  // { key: "telegram", label: "Telegram Settings", icon: Send, permission: "credits_management" },
   { key: "dashboard-tabs", label: "Dashboard Tabs", icon: ListFilter, permission: "credits_management" },
   { key: "social-links", label: "Social Links", icon: Share2, permission: "credits_management" },
   { key: "website-updates", label: "Website Updates", icon: Megaphone, permission: "credits_management" },
@@ -126,11 +127,11 @@ function SidebarInner() {
 
   const visibleNavItems = permissionsReady
     ? NAV_ITEMS.filter(({ path }) => {
-        if (hasNoRestrictions) return true;
-        const requiredPerm = ROUTE_PERMISSIONS[path.toLowerCase().trim()];
-        if (!requiredPerm) return true; // public path
-        return permissions.includes(requiredPerm);
-      })
+      if (hasNoRestrictions) return true;
+      const requiredPerm = ROUTE_PERMISSIONS[path.toLowerCase().trim()];
+      if (!requiredPerm) return true; // public path
+      return permissions.includes(requiredPerm);
+    })
     : []; // render nothing until permissions are known
 
   const activeTab = searchParams.get("tab") || (pathname.startsWith("/settings") ? "credits" : pathname.startsWith("/hrms") ? "dashboard" : pathname.startsWith("/emails") ? "templates" : "");

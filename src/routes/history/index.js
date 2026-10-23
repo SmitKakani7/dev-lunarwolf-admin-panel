@@ -3,31 +3,34 @@ import React, { useEffect, useState, useMemo, Suspense } from "react";
 import styles from "./history.module.scss";
 import { useHistory } from "@/hooks/useHistory";
 import { fetchUserCredits, fetchUserByIdFromSupabase, fetchUsersForSelect } from "@/api/supabaseUsers";
-import { fetchUsersWithRoles } from "@/api/supabaseRoles";
 import CommonTable from "@/components/commonTable";
 import PagePagination from "@/components/pagePagination";
 import StyledSelect from "@/components/styledSelect";
 import { useHeaderContent } from "@/hooks/useHeaderContent";
 import ChatViewModal from "./components/ChatViewModal";
 import AnalysisViewModal from "./components/AnalysisViewModal";
-import { Eye } from "lucide-react";
+import CreditViewModal from "./components/CreditViewModal";
+import { Eye, ExternalLink } from "lucide-react";
 import { useSearchParams, useRouter } from "next/navigation";
 
 const TABS = [
   { key: "questions", label: "Question History" },
   // { key: "blogs", label: "Blog History" },
   { key: "analysis", label: "Analysis History" },
+  { key: "credits", label: "Credit History" },
 ];
 
 const Q_COLS = ["Sr No.", "Question", "Answer", "Credits Used", "Date", "Action"];
 const B_COLS = ["Sr No.", "Title", "Content", "Credits Used", "Date", "Action"];
 const A_COLS = ["Sr No.", "Symbol", "Timeframe", "Trade Call", "Entry", "Stop Loss", "Confidence", "Credits Used", "Date", "Action"];
+const C_COLS = ["Sr No.", "Credited User", "Given By (Admin)", "Amount", "Type", "Description", "Date", "Action"];
 
 function HistoryPageInner() {
   const {
     questionHistory, questionPagination, questionLoading, getQuestionHistory,
     blogHistory, blogPagination, blogLoading, getBlogHistory,
     analysisHistory, analysisPagination, analysisLoading, getAnalysisHistory,
+    creditHistory, creditPagination, creditLoading, getCreditHistory,
     clearHistory,
   } = useHistory();
 
@@ -41,14 +44,25 @@ function HistoryPageInner() {
   const [qPage, setQPage] = useState(1);
   const [bPage, setBPage] = useState(1);
   const [aPage, setAPage] = useState(1);
+  const [cPage, setCPage] = useState(1);
+  const [creditUserFilter, setCreditUserFilter] = useState({ value: "all", label: "All Users" });
+  const [creditTypeFilter, setCreditTypeFilter] = useState({ value: "all", label: "All Types" });
 
-  // Modal state
-  const [viewModal, setViewModal] = useState(null); // { type: "question"|"blog"|"analysis", data: row }
+  // Modal states
+  const [viewModal, setViewModal] = useState(null); // { type: "question"|"blog"|"analysis"|"credit", data: row }
 
   const initialLoadDone = React.useRef(false);
   const searchParams = useSearchParams();
   const router = useRouter();
   const urlUserId = searchParams.get("userId");
+  const urlTab = searchParams.get("tab");
+
+  // Sync tab from URL if present
+  useEffect(() => {
+    if (urlTab && TABS.some((t) => t.key === urlTab)) {
+      setActiveTab(urlTab);
+    }
+  }, [urlTab]);
 
   // Debounce user search input by 300ms
   useEffect(() => {
@@ -110,9 +124,16 @@ function HistoryPageInner() {
     };
   }, [urlUserId]);
 
+  // Fetch user history when user changes
   useEffect(() => {
-    if (!selectedUser) { clearHistory(); setUserCredits(null); return; }
-    setQPage(1); setBPage(1); setAPage(1);
+    if (!selectedUser) {
+      clearHistory();
+      setUserCredits(null);
+      return;
+    }
+    setQPage(1);
+    setBPage(1);
+    setAPage(1);
     getQuestionHistory(selectedUser.value, { page: 1, limit: 10 });
     getBlogHistory(selectedUser.value, { page: 1, limit: 10 });
     getAnalysisHistory(selectedUser.value, { page: 1, limit: 10 });
@@ -131,17 +152,36 @@ function HistoryPageInner() {
     if (selectedUser) getAnalysisHistory(selectedUser.value, { page: aPage, limit: 10 });
   }, [aPage]); // eslint-disable-line
 
+  // Credit history loads for all users by default or by filter
+  useEffect(() => {
+    const targetUserId = creditUserFilter?.value === "all" ? null : creditUserFilter?.value;
+    getCreditHistory(targetUserId, {
+      page: cPage,
+      limit: 10,
+      type: creditTypeFilter?.value || "all",
+    });
+  }, [cPage, creditUserFilter, creditTypeFilter, getCreditHistory]);
+
   const userOptions = useMemo(
-    () => users.map((u) => ({
-      value: u.id,
-      label: `${u.first_name || ""} ${u.last_name || ""}`.trim() || u.email || "Unnamed User",
-      email: u.email,
-    })),
+    () =>
+      users.map((u) => ({
+        value: u.id,
+        label: `${u.first_name || ""} ${u.last_name || ""}`.trim() || u.email || "Unnamed User",
+        email: u.email,
+      })),
     [users]
   );
 
   const formatDate = (d) => (d ? new Date(d).toLocaleDateString("en-GB") : "—");
-  const truncate = (str, n = 80) => str && str.length > n ? str.slice(0, n) + "…" : (str || "—");
+  const formatDateTime = (d) =>
+    d
+      ? new Date(d).toLocaleString("en-GB", {
+          dateStyle: "short",
+          timeStyle: "short",
+        })
+      : "—";
+
+  const truncate = (str, n = 80) => (str && str.length > n ? str.slice(0, n) + "…" : str || "—");
 
   const ViewBtn = ({ type, row }) => (
     <button
@@ -158,16 +198,26 @@ function HistoryPageInner() {
     if (key === "questions") return questionPagination.total;
     if (key === "blogs") return blogPagination.total;
     if (key === "analysis") return analysisPagination.total;
+    if (key === "credits") return creditPagination.total;
     return 0;
   };
 
   const handleUserChange = (opt) => {
     setSelectedUser(opt);
-    if (opt) {
-      router.push(`/history?userId=${opt.value}`, { scroll: false });
-    } else {
-      router.push(`/history`, { scroll: false });
-    }
+    const query = new URLSearchParams();
+    if (opt) query.set("userId", opt.value);
+    if (activeTab && activeTab !== "questions") query.set("tab", activeTab);
+    const qs = query.toString();
+    router.push(qs ? `/history?${qs}` : "/history", { scroll: false });
+  };
+
+  const handleTabChange = (tabKey) => {
+    setActiveTab(tabKey);
+    const query = new URLSearchParams();
+    if (selectedUser) query.set("userId", selectedUser.value);
+    if (tabKey !== "questions") query.set("tab", tabKey);
+    const qs = query.toString();
+    router.push(qs ? `/history?${qs}` : "/history", { scroll: false });
   };
 
   const customFilterOption = (option, rawInput) => {
@@ -183,6 +233,7 @@ function HistoryPageInner() {
     return terms.every((t) => fullSearchable.includes(t));
   };
 
+  // Dynamic header content (User selector)
   useHeaderContent(
     () => (
       <div style={{ minWidth: 260, maxWidth: 360, width: "100%" }}>
@@ -201,7 +252,9 @@ function HistoryPageInner() {
           filterOption={customFilterOption}
           formatOptionLabel={(opt) => (
             <div className={styles.userOption}>
-              <div className={styles.userOptionAvatar}>{opt.label?.[0]?.toUpperCase() || "U"}</div>
+              <div className={styles.userOptionAvatar}>
+                {opt.label?.[0]?.toUpperCase() || "U"}
+              </div>
               <div>
                 <div className={styles.userOptionName}>{opt.label}</div>
                 <div className={styles.userOptionEmail}>{opt.email}</div>
@@ -211,7 +264,7 @@ function HistoryPageInner() {
         />
       </div>
     ),
-    [userOptions, selectedUser?.value, usersLoading]
+    [userOptions, selectedUser, usersLoading]
   );
 
   const creditsUsed = useMemo(() => {
@@ -233,50 +286,53 @@ function HistoryPageInner() {
 
   return (
     <div className={styles.historyPage}>
-      {!selectedUser ? (
-        <div className={styles.emptyState}>
-          <div className={styles.emptyIcon}>👤</div>
-          <p>Select a user to view their history</p>
-        </div>
-      ) : (
-        <div className={styles.content}>
-          {/* Credit summary strip */}
-          {userCredits && (
-            <div className={styles.creditStrip}>
-              <div className={styles.creditItem}>
-                <span className={styles.creditLabel}>Available Credits</span>
-                <span className={styles.creditValue}>{availableCredits}</span>
-              </div>
-              <div className={styles.creditDivider} />
-              <div className={styles.creditItem}>
-                <span className={styles.creditLabel}>Total Credits</span>
-                <span className={styles.creditValue}>{userCredits.total_credits ?? 0}</span>
-              </div>
-              <div className={styles.creditDivider} />
-              <div className={styles.creditItem}>
-                <span className={styles.creditLabel}>Credits Used</span>
-                <span className={`${styles.creditValue} ${styles.creditUsed}`}>
-                  {creditsUsed}
-                </span>
-              </div>
+      <div className={styles.content}>
+        {/* Credit summary strip */}
+        {activeTab !== "credits" && selectedUser && userCredits && (
+          <div className={styles.creditStrip}>
+            <div className={styles.creditItem}>
+              <span className={styles.creditLabel}>Available Credits</span>
+              <span className={styles.creditValue}>{availableCredits}</span>
             </div>
-          )}
-
-          <div className={styles.tabs}>
-            {TABS.map((tab) => (
-              <button
-                key={tab.key}
-                className={`${styles.tab} ${activeTab === tab.key ? styles.activeTab : ""}`}
-                onClick={() => setActiveTab(tab.key)}
-              >
-                {tab.label}
-                <span className={styles.tabBadge}>{tabBadge(tab.key)}</span>
-              </button>
-            ))}
+            <div className={styles.creditDivider} />
+            <div className={styles.creditItem}>
+              <span className={styles.creditLabel}>Total Credits</span>
+              <span className={styles.creditValue}>{userCredits.total_credits ?? 0}</span>
+            </div>
+            <div className={styles.creditDivider} />
+            <div className={styles.creditItem}>
+              <span className={styles.creditLabel}>Credits Used</span>
+              <span className={`${styles.creditValue} ${styles.creditUsed}`}>
+                {creditsUsed}
+              </span>
+            </div>
           </div>
+        )}
 
-          <div className={styles.tableArea}>
-            {activeTab === "questions" && (
+        {/* Navigation Tabs */}
+        <div className={styles.tabs}>
+          {TABS.map((tab) => (
+            <button
+              key={tab.key}
+              className={`${styles.tab} ${activeTab === tab.key ? styles.activeTab : ""}`}
+              onClick={() => handleTabChange(tab.key)}
+            >
+              {tab.label}
+              <span className={styles.tabBadge}>{tabBadge(tab.key)}</span>
+            </button>
+          ))}
+        </div>
+
+        {/* Tab Content & Tables Area */}
+        <div className={styles.tableArea}>
+          {/* ── 1. Questions History ── */}
+          {activeTab === "questions" && (
+            !selectedUser ? (
+              <div className={styles.emptyState}>
+                <div className={styles.emptyIcon}>👤</div>
+                <p>Select a user from the header dropdown to view their question history</p>
+              </div>
+            ) : (
               <>
                 <CommonTable
                   columns={Q_COLS}
@@ -285,9 +341,15 @@ function HistoryPageInner() {
                   emptyDescription="This user hasn't asked any questions yet."
                   rows={questionHistory.map((row, idx) => [
                     (qPage - 1) * 10 + idx + 1,
-                    <span key={row.id} className={styles.questionCell}>{row.question}</span>,
-                    <span key={`a-${row.id}`} className={styles.answerCell}>{truncate(row.answer)}</span>,
-                    <span key={`cr-${row.id}`} className={styles.creditBadge}>{row.credits ?? 1}</span>,
+                    <span key={row.id} className={styles.questionCell}>
+                      {row.question}
+                    </span>,
+                    <span key={`a-${row.id}`} className={styles.answerCell}>
+                      {truncate(row.answer)}
+                    </span>,
+                    <span key={`cr-${row.id}`} className={styles.creditBadge}>
+                      {row.credits ?? 1}
+                    </span>,
                     formatDate(row.created_at),
                     <ViewBtn key={`v-${row.id}`} type="question" row={row} />,
                   ])}
@@ -304,9 +366,17 @@ function HistoryPageInner() {
                   )}
                 </div>
               </>
-            )}
+            )
+          )}
 
-            {activeTab === "blogs" && (
+          {/* ── 2. Blog History ── */}
+          {activeTab === "blogs" && (
+            !selectedUser ? (
+              <div className={styles.emptyState}>
+                <div className={styles.emptyIcon}>👤</div>
+                <p>Select a user to view their blog history</p>
+              </div>
+            ) : (
               <>
                 <CommonTable
                   columns={B_COLS}
@@ -315,9 +385,15 @@ function HistoryPageInner() {
                   emptyDescription="This user hasn't created any blogs yet."
                   rows={blogHistory.map((row, idx) => [
                     (bPage - 1) * 10 + idx + 1,
-                    <span key={row.id} className={styles.titleCell}>{row.title}</span>,
-                    <span key={`c-${row.id}`} className={styles.contentCell}>{truncate(row.content)}</span>,
-                    <span key={`cr-${row.id}`} className={styles.creditBadge}>{row.credits ?? 1}</span>,
+                    <span key={row.id} className={styles.titleCell}>
+                      {row.title}
+                    </span>,
+                    <span key={`c-${row.id}`} className={styles.contentCell}>
+                      {truncate(row.content)}
+                    </span>,
+                    <span key={`cr-${row.id}`} className={styles.creditBadge}>
+                      {row.credits ?? 1}
+                    </span>,
                     formatDate(row.created_at),
                     <ViewBtn key={`v-${row.id}`} type="blog" row={row} />,
                   ])}
@@ -334,9 +410,17 @@ function HistoryPageInner() {
                   )}
                 </div>
               </>
-            )}
+            )
+          )}
 
-            {activeTab === "analysis" && (
+          {/* ── 3. Analysis History ── */}
+          {activeTab === "analysis" && (
+            !selectedUser ? (
+              <div className={styles.emptyState}>
+                <div className={styles.emptyIcon}>👤</div>
+                <p>Select a user from the header dropdown to view their analysis history</p>
+              </div>
+            ) : (
               <>
                 <CommonTable
                   columns={A_COLS}
@@ -345,23 +429,35 @@ function HistoryPageInner() {
                   emptyDescription="This user hasn't run any analysis yet."
                   rows={analysisHistory.map((row, idx) => [
                     (aPage - 1) * 10 + idx + 1,
-                    <span key={row.id} className={styles.titleCell}>{row.symbol || "—"}</span>,
+                    <span key={row.id} className={styles.titleCell}>
+                      {row.symbol || "—"}
+                    </span>,
                     row.timeframe || "—",
                     row.trade_call ? (
                       <span
                         key={`tc-${row.id}`}
-                        className={`${styles.tradeCallBadge} ${["buy", "long"].includes(row.trade_call?.toLowerCase()) ? styles.bullish :
-                          ["sell", "short"].includes(row.trade_call?.toLowerCase()) ? styles.bearish :
-                            styles.neutralBadge
-                          }`}
+                        className={`${styles.tradeCallBadge} ${
+                          ["buy", "long"].includes(row.trade_call?.toLowerCase())
+                            ? styles.bullish
+                            : ["sell", "short"].includes(row.trade_call?.toLowerCase())
+                            ? styles.bearish
+                            : styles.neutralBadge
+                        }`}
                       >
                         {row.trade_call}
                       </span>
-                    ) : "—",
+                    ) : (
+                      "—"
+                    ),
                     row.entry || "—",
                     row.stop_loss || "—",
                     row.confidence || "—",
-                    <span key={`cr-${row.id}`} className={styles.creditBadge}>{row.credits ?? row.credits_used ?? 1}</span>,
+                    <span
+                      key={`cr-${row.id}`}
+                      className={styles.creditBadge}
+                    >
+                      {row.credits ?? row.credits_used ?? 1}
+                    </span>,
                     formatDate(row.created_at),
                     <ViewBtn key={`v-${row.id}`} type="analysis" row={row} />,
                   ])}
@@ -378,11 +474,168 @@ function HistoryPageInner() {
                   )}
                 </div>
               </>
-            )}
-          </div>
-        </div>
-      )}
+            )
+          )}
 
+          {/* ── 4. Credit History ── */}
+          {activeTab === "credits" && (
+            <>
+              {/* Filter Strip */}
+              <div className={styles.creditFilterBar}>
+                <div className={styles.filterGroup}>
+                  <label className={styles.filterLabel}>Filter by User:</label>
+                  <div style={{ minWidth: 240 }}>
+                    <StyledSelect
+                      options={[
+                        { value: "all", label: "All Users", email: "View all user allocations" },
+                        ...userOptions,
+                      ]}
+                      value={creditUserFilter}
+                      onChange={(opt) => {
+                        setCreditUserFilter(opt || { value: "all", label: "All Users" });
+                        setCPage(1);
+                      }}
+                      placeholder="Select user..."
+                      isClearable={false}
+                      filterOption={customFilterOption}
+                    />
+                  </div>
+                </div>
+
+                <div className={styles.filterGroup}>
+                  <label className={styles.filterLabel}>Type:</label>
+                  <div style={{ minWidth: 160 }}>
+                    <StyledSelect
+                      options={[
+                        { value: "all", label: "All Types" },
+                        { value: "add", label: "Credits Added" },
+                        { value: "deduct", label: "Credits Deducted" },
+                      ]}
+                      value={creditTypeFilter}
+                      onChange={(opt) => {
+                        setCreditTypeFilter(opt || { value: "all", label: "All Types" });
+                        setCPage(1);
+                      }}
+                      placeholder="All Types"
+                      isClearable={false}
+                    />
+                  </div>
+                </div>
+
+                <div className={styles.filterStats}>
+                  Total Records: <strong>{creditPagination.total}</strong>
+                </div>
+              </div>
+
+              <CommonTable
+                columns={C_COLS}
+                loading={creditLoading}
+                emptyMessage="No credit transactions found"
+                emptyDescription={
+                  creditUserFilter?.value !== "all"
+                    ? `No credit transactions found for ${creditUserFilter.label}.`
+                    : "No credit history records have been recorded yet."
+                }
+                rows={creditHistory
+                  .filter((row) => Boolean(row.added_by))
+                  .map((row, idx) => {
+                    const receiver = row.user || row.users;
+                    const receiverName = receiver
+                      ? `${receiver.first_name || ""} ${receiver.last_name || ""}`.trim() || receiver.email
+                      : "User";
+                    const receiverEmail = receiver?.email;
+
+                    const adminUser = row.added_by_user;
+                    const adminName = adminUser
+                      ? `${adminUser.first_name || ""} ${adminUser.last_name || ""}`.trim() || adminUser.email
+                      : "Admin";
+                    const adminEmail = adminUser?.email;
+
+                    const isDeduct =
+                      ["deduct", "debit", "used", "minus", "sub"].includes(
+                        (row.transaction_type || "").toLowerCase()
+                      ) || Number(row.amount) < 0;
+
+                  return [
+                    (cPage - 1) * 10 + idx + 1,
+                    <div key={`u-${row.id}`} className={styles.userCell}>
+                      <div className={styles.userAvatar}>
+                        {(receiverName?.[0] || "U").toUpperCase()}
+                      </div>
+                      <div className={styles.userInfo}>
+                        <span className={styles.userName}>{receiverName}</span>
+                        {receiverEmail && <span className={styles.userEmail}>{receiverEmail}</span>}
+                      </div>
+                    </div>,
+                    <div key={`a-${row.id}`} className={styles.adminCell}>
+                      {adminUser ? (
+                        <>
+                          <div className={styles.adminAvatar}>
+                            {(adminName?.[0] || "A").toUpperCase()}
+                          </div>
+                          <div className={styles.adminInfo}>
+                            <span className={styles.adminName}>{adminName}</span>
+                            {adminEmail && <span className={styles.adminEmail}>{adminEmail}</span>}
+                          </div>
+                        </>
+                      ) : (
+                        <span className={styles.systemBadge}>⚡ System</span>
+                      )}
+                    </div>,
+                    <span
+                      key={`amt-${row.id}`}
+                      className={isDeduct ? styles.amountDeduct : styles.amountAdd}
+                    >
+                      {isDeduct ? "-" : "+"}
+                      {Math.abs(Number(row.amount))} Credits
+                    </span>,
+                    <span
+                      key={`type-${row.id}`}
+                      className={`${styles.transactionBadge} ${
+                        isDeduct ? styles.badgeDeduct : styles.badgeAdd
+                      }`}
+                    >
+                      {row.transaction_type || "Add"}
+                    </span>,
+                    <span
+                      key={`desc-${row.id}`}
+                      className={styles.descriptionCell}
+                      title={row.description || ""}
+                    >
+                      {truncate(row.description, 50)}
+                    </span>,
+                    formatDateTime(row.created_at),
+                    <ViewBtn
+                      key={`v-${row.id}`}
+                      type="credit"
+                      row={{
+                        ...row,
+                        receiverName,
+                        receiverEmail,
+                        adminName,
+                        adminEmail,
+                      }}
+                    />,
+                  ];
+                })}
+              />
+              <div className={styles.paginationWrapper}>
+                {!creditLoading && creditPagination.total > 10 && (
+                  <PagePagination
+                    currentPage={cPage}
+                    totalPages={creditPagination.total_pages}
+                    itemsPerPage={10}
+                    totalItems={creditPagination.total}
+                    onPageChange={setCPage}
+                  />
+                )}
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+
+      {/* ── View Modals ── */}
       {viewModal && (viewModal.type === "question" || viewModal.type === "blog") && (
         <ChatViewModal
           type={viewModal.type}
@@ -393,6 +646,13 @@ function HistoryPageInner() {
 
       {viewModal && viewModal.type === "analysis" && (
         <AnalysisViewModal
+          data={viewModal.data}
+          onClose={() => setViewModal(null)}
+        />
+      )}
+
+      {viewModal && viewModal.type === "credit" && (
+        <CreditViewModal
           data={viewModal.data}
           onClose={() => setViewModal(null)}
         />

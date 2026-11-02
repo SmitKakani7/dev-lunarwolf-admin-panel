@@ -114,7 +114,7 @@
 .menu {
   position: absolute;
   top: calc(100% + 5px);
-  width: 240px;
+  width: 260px;
   background: #0d0d0d;
   border: 1px solid #262626;
   border-radius: 10px;
@@ -224,6 +224,9 @@
   font-size: 11px;
   color: #71717A;
   font-weight: 500;
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
 }
 
 .optionPlaceholder {

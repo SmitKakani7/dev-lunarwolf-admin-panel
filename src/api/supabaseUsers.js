@@ -9,6 +9,7 @@ export async function fetchUsersFromSupabase({
   search = "",
   role_id = "",
   country = "",
+  country_code = "",
   start_date = "",
   end_date = "",
   credit_utilization = "",
@@ -21,10 +22,11 @@ export async function fetchUsersFromSupabase({
   utm_medium = "",
   utm_campaign = "",
 } = {}) {
+  const effectiveCountry = country_code || country || "";
   // If email_verified, country, or date filter is active, use fallback table fetcher for guaranteed filtering
   if (
     (email_verified && email_verified !== "all") ||
-    (country && country !== "all") ||
+    (effectiveCountry && effectiveCountry !== "all") ||
     Boolean(start_date) ||
     Boolean(end_date)
   ) {
@@ -33,7 +35,8 @@ export async function fetchUsersFromSupabase({
       limit,
       search,
       role_id,
-      country,
+      country: effectiveCountry,
+      country_code: effectiveCountry,
       start_date,
       end_date,
       credit_utilization,
@@ -156,6 +159,7 @@ async function fallbackTableFetchUsers({
   search = "",
   role_id = "",
   country = "",
+  country_code = "",
   start_date = "",
   end_date = "",
   credit_utilization = "",
@@ -193,7 +197,7 @@ async function fallbackTableFetchUsers({
   const hasUtmMediumFilter = utm_medium && utm_medium.trim() !== "";
   const hasUtmCampaignFilter = utm_campaign && utm_campaign.trim() !== "";
 
-  const [usersRes, creditsRes, historyRes] = await Promise.all([
+  const [usersRes, creditsRes, historyRes, depositHistoryRes, lotsHistoryRes] = await Promise.all([
     supabase.from("users").select(`
       *,
       roles!users_role_id_fkey(name)
@@ -203,7 +207,17 @@ async function fallbackTableFetchUsers({
       .from("credit_history")
       .select("user_id, amount")
       .eq("transaction_type", "add")
-      .or("description.ilike.%Newera%,description.ilike.%popup%,description.ilike.%Automatic credits awarded%,description.ilike.%Automatic credits%")
+      .or("description.ilike.%Newera%,description.ilike.%popup%,description.ilike.%Automatic credits awarded%,description.ilike.%Automatic credits%"),
+    supabase
+      .from("credit_history")
+      .select("user_id")
+      .eq("transaction_type", "add")
+      .ilike("description", "%deposit%"),
+    supabase
+      .from("credit_history")
+      .select("user_id")
+      .eq("transaction_type", "add")
+      .or("description.ilike.%lot%,description.ilike.%lots%")
   ]);
 
   if (usersRes.error) throw usersRes.error;
@@ -223,6 +237,8 @@ async function fallbackTableFetchUsers({
   });
 
   const neweraUserSet = new Set((historyRes.data || []).map(r => r.user_id));
+  const depositUserSet = new Set((depositHistoryRes?.data || []).map(r => r.user_id));
+  const lotsUserSet = new Set((lotsHistoryRes?.data || []).map(r => r.user_id));
 
   let filtered = usersRes.data || [];
 
@@ -233,8 +249,20 @@ async function fallbackTableFetchUsers({
   }
 
   if (hasCountry) {
-    const targetCountry = country.trim().toLowerCase();
-    filtered = filtered.filter((u) => (u.country || "").toLowerCase() === targetCountry);
+    const target = (country_code || country).trim().toLowerCase();
+    const cleanTargetDigits = target.replace(/\D/g, "");
+    filtered = filtered.filter((u) => {
+      const uCountry = (u.country || "").toLowerCase();
+      const uCountryCode = (u.country_code || "").toLowerCase();
+      const phone = (u.phone_number || "").toLowerCase();
+      const cleanPhoneDigits = phone.replace(/\D/g, "");
+      return (
+        uCountry === target ||
+        uCountryCode === target ||
+        (target.startsWith("+") && phone.startsWith(target)) ||
+        (cleanTargetDigits && (phone.startsWith(cleanTargetDigits) || cleanPhoneDigits.startsWith(cleanTargetDigits)))
+      );
+    });
   }
 
   // Date Filtering on created_at
@@ -282,8 +310,8 @@ async function fallbackTableFetchUsers({
       if (credit_utilization === "zero_credit") return info.available <= 0;
       if (credit_utilization === "exhausted") return info.total > 0 && info.available <= 0;
       if (credit_utilization === "newera_popup") return neweraUserSet.has(u.id);
-      if (credit_utilization === "deposit_credit") return true;
-      if (credit_utilization === "lots_fetched") return true;
+      if (credit_utilization === "deposit_credit") return depositUserSet.has(u.id);
+      if (credit_utilization === "lots_fetched") return lotsUserSet.has(u.id);
       if (credit_utilization === "has_available") return info.available > 0;
       if (credit_utilization === "out_of_credit") return info.available <= 0;
       if (credit_utilization === "fully_utilized") return info.total > 0 && info.available <= 0;
@@ -378,13 +406,12 @@ export async function fetchUserByIdFromSupabase(id) {
       if (data.current_stage === undefined || data.is_phone_verified === undefined) {
         const { data: userData } = await supabase
           .from("users")
-          .select("current_stage, is_phone_verified, country")
+          .select("current_stage, is_phone_verified")
           .eq("id", id)
           .maybeSingle();
         if (userData) {
           if (data.current_stage === undefined) data.current_stage = userData.current_stage;
           if (data.is_phone_verified === undefined) data.is_phone_verified = userData.is_phone_verified;
-          if (data.country === undefined) data.country = userData.country;
         }
       }
       return data;

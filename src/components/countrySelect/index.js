@@ -1,15 +1,15 @@
 "use client";
 
 import React, { useState, useRef, useEffect, useMemo } from "react";
-import { Country } from "country-state-city";
 import * as Flags from "country-flag-icons/react/3x2";
 import { ChevronDown, Search, X } from "lucide-react";
+import { POPULAR_COUNTRIES } from "@/constants/countryCodes";
 import styles from "./countrySelect.module.scss";
 
 /**
  * Custom Country Select Dropdown with real SVG Country Flags.
- * Handles Windows OS emoji limitation by rendering crisp SVG flags.
- * Supports auto right/left alignment to never clip out of screen viewport.
+ * Displays the popular countries (India +91, Pakistan +92, etc.) matching system user registrations.
+ * Passes dial codes (e.g. +91, +93) to API filters as country_code.
  */
 export default function CountrySelect({
   value,
@@ -18,6 +18,7 @@ export default function CountrySelect({
   className = "",
   style = {},
   align = "auto", // "auto" | "right" | "left"
+  valueType = "dialCode", // "dialCode" (default: +91, +93) | "code" (ISO: IN, US) | "name" (India)
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -25,24 +26,19 @@ export default function CountrySelect({
   const dropdownRef = useRef(null);
   const searchInputRef = useRef(null);
 
-  const countries = useMemo(() => {
-    try {
-      return Country.getAllCountries().map((c) => ({
-        code: c.isoCode,
-        name: c.name,
-      }));
-    } catch (e) {
-      return [];
-    }
-  }, []);
+  const countries = useMemo(() => POPULAR_COUNTRIES, []);
 
   const selectedCountry = useMemo(() => {
     if (!value) return null;
+    const v = String(value).trim().toLowerCase();
+    const vNoPlus = v.replace(/^\+/, "");
     return (
       countries.find(
         (c) =>
-          c.name.toLowerCase() === value.toLowerCase() ||
-          c.code.toLowerCase() === value.toLowerCase()
+          c.dialCode.toLowerCase() === v ||
+          c.dialCode.replace(/^\+/, "").toLowerCase() === vNoPlus ||
+          c.code.toLowerCase() === v ||
+          c.name.toLowerCase() === v
       ) || null
     );
   }, [value, countries]);
@@ -50,9 +46,14 @@ export default function CountrySelect({
   const filteredCountries = useMemo(() => {
     if (!search.trim()) return countries;
     const q = search.trim().toLowerCase();
+    const qDigits = q.replace(/\D/g, "");
     return countries.filter(
       (c) =>
-        c.name.toLowerCase().includes(q) || c.code.toLowerCase().includes(q)
+        c.name.toLowerCase().includes(q) ||
+        c.code.toLowerCase().includes(q) ||
+        c.dialCode.toLowerCase().includes(q) ||
+        c.label.toLowerCase().includes(q) ||
+        (qDigits && c.dialCode.replace(/\D/g, "").includes(qDigits))
     );
   }, [countries, search]);
 
@@ -68,7 +69,6 @@ export default function CountrySelect({
 
   useEffect(() => {
     if (isOpen) {
-      // Check position to avoid right screen clipping
       if (align === "right") {
         setOpenRightAligned(true);
       } else if (align === "left") {
@@ -76,8 +76,7 @@ export default function CountrySelect({
       } else if (dropdownRef.current) {
         const rect = dropdownRef.current.getBoundingClientRect();
         const spaceOnRight = window.innerWidth - rect.left;
-        // If not enough space to the right (at least 260px) or trigger is on right half of screen
-        if (spaceOnRight < 260 || rect.right > window.innerWidth - 100) {
+        if (spaceOnRight < 280 || rect.right > window.innerWidth - 100) {
           setOpenRightAligned(true);
         } else {
           setOpenRightAligned(false);
@@ -92,14 +91,21 @@ export default function CountrySelect({
     }
   }, [isOpen, align]);
 
-  const handleSelect = (countryName) => {
-    onChange(countryName);
+  const handleSelect = (countryItem) => {
+    if (!countryItem) {
+      onChange("", null);
+    } else {
+      let val = countryItem.dialCode || countryItem.code;
+      if (valueType === "name") val = countryItem.name;
+      else if (valueType === "code") val = countryItem.code;
+      onChange(val, countryItem);
+    }
     setIsOpen(false);
   };
 
   const handleClear = (e) => {
     e.stopPropagation();
-    onChange("");
+    onChange("", null);
     setIsOpen(false);
   };
 
@@ -128,7 +134,9 @@ export default function CountrySelect({
           {selectedCountry ? (
             <>
               {renderFlag(selectedCountry.code)}
-              <span className={styles.countryName}>{selectedCountry.name}</span>
+              <span className={styles.countryName}>
+                {selectedCountry.label || `${selectedCountry.name} (${selectedCountry.dialCode})`}
+              </span>
             </>
           ) : (
             <span className={styles.placeholder}>{placeholder}</span>
@@ -163,7 +171,7 @@ export default function CountrySelect({
               ref={searchInputRef}
               type="text"
               className={styles.searchInput}
-              placeholder="Search country..."
+              placeholder="Search country or code..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               onClick={(e) => e.stopPropagation()}
@@ -173,7 +181,7 @@ export default function CountrySelect({
           <div className={styles.optionsList}>
             <div
               className={`${styles.option} ${!value ? styles.optionSelected : ""}`}
-              onClick={() => handleSelect("")}
+              onClick={() => handleSelect(null)}
             >
               <span className={styles.optionPlaceholder}>{placeholder}</span>
             </div>
@@ -183,16 +191,17 @@ export default function CountrySelect({
             ) : (
               filteredCountries.map((c) => {
                 const isSelected =
-                  selectedCountry && selectedCountry.code === c.code;
+                  selectedCountry &&
+                  (selectedCountry.code === c.code ||
+                    selectedCountry.dialCode === c.dialCode);
                 return (
                   <div
-                    key={c.code}
+                    key={`${c.code}-${c.dialCode}`}
                     className={`${styles.option} ${isSelected ? styles.optionSelected : ""}`}
-                    onClick={() => handleSelect(c.name)}
+                    onClick={() => handleSelect(c)}
                   >
                     {renderFlag(c.code)}
-                    <span className={styles.optionName}>{c.name}</span>
-                    <span className={styles.optionCode}>{c.code}</span>
+                    <span className={styles.optionName}>{c.label || c.name}</span>
                   </div>
                 );
               })

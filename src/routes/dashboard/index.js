@@ -29,6 +29,8 @@ import {
   UserPlus,
   Share2,
   ZapOff,
+  Sparkles,
+  Coins,
 } from "lucide-react";
 import {
   AreaChart,
@@ -97,8 +99,7 @@ export default function DashboardPage() {
     return list;
   }, [hasAdmin]);
 
-  // Inject Country Filter in top header actions - commented out for now
-  /*
+  // Inject Country Filter in top header actions
   useHeaderContent(
     () => (
       <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
@@ -111,7 +112,6 @@ export default function DashboardPage() {
     ),
     [selectedCountry]
   );
-  */
 
   useEffect(() => {
     if (activeView !== "admin") return;
@@ -516,6 +516,33 @@ export default function DashboardPage() {
       icon: ZapOff,
       route: "/user?filter=exhausted",
       filterKey: "exhausted",
+    },
+    {
+      title: "Newera Popup Credit Users",
+      value: stats.neweraPopupCreditUsers ?? stats.newera_popup_credit_users ?? stats.neweraPopupCreditIncreases ?? 0,
+      sub: "Credits increased via Newera popup",
+      type: "primary",
+      icon: Sparkles,
+      route: "/user?filter=newera_popup",
+      filterKey: "newera_popup",
+    },
+    {
+      title: "Deposit Credit Users",
+      value: stats.depositCreditUsers ?? stats.deposit_credit_users ?? 0,
+      sub: "Users with deposit credits",
+      type: "info",
+      icon: Coins,
+      route: "/user?filter=deposit_credit",
+      filterKey: "deposit_credit",
+    },
+    {
+      title: "Lots Fetched Credit Users",
+      value: stats.lotsFetchedCreditUsers ?? stats.lots_fetched_credit_users ?? 0,
+      sub: "Users with lots fetched credits",
+      type: "secondary",
+      icon: Layers,
+      route: "/user?filter=lots_fetched",
+      filterKey: "lots_fetched",
     },
   ];
 

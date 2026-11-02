@@ -8,6 +8,7 @@ import DeleteModal from "@/components/deleteModal";
 import Dropdown from "@/components/dropdown";
 import CommonSearch from "@/components/commonSearch";
 import CountrySelect from "@/components/countrySelect";
+import { POPULAR_COUNTRIES } from "@/constants/countryCodes";
 import UserDetailModal from "./components/UserDetailModal";
 import AddCreditModal from "./components/AddCreditModal";
 import UpdateStatusModal from "./components/UpdateStatusModal";
@@ -159,7 +160,7 @@ export default function UsersPage() {
         page: 1,
         limit: 10000,
         search: search || undefined,
-        country: countryFilter || undefined,
+        country_code: countryFilter || undefined,
         start_date: (startDate && endDate) ? startDate : undefined,
         end_date: (startDate && endDate) ? endDate : undefined,
         credit_utilization: creditUtilization || undefined,
@@ -266,7 +267,7 @@ export default function UsersPage() {
         page: 1,
         limit: 10000,
         search: search || undefined,
-        country: countryFilter || undefined,
+        country_code: countryFilter || undefined,
         start_date: (startDate && endDate) ? startDate : undefined,
         end_date: (startDate && endDate) ? endDate : undefined,
         credit_utilization: creditUtilization || undefined,
@@ -410,6 +411,7 @@ export default function UsersPage() {
       limit: 10,
       search: search || undefined,
       country: countryFilter || undefined,
+      country_code: countryFilter || undefined,
       start_date: hasBothDates ? startDate : undefined,
       end_date: hasBothDates ? endDate : undefined,
       credit_utilization: creditUtilization || undefined,
@@ -517,16 +519,22 @@ export default function UsersPage() {
 
       <div className={styles.filtersBar}>
         <div className={styles.filtersRow}>
-          {/* Country Filter - commented out for now
-          <div className={styles.filterLabel}>
-            <span>Country</span>
-            <CountrySelect
+          {/* Country Filter */}
+          <label className={styles.filterLabel}>
+            Country
+            <select
+              className={styles.filterSelect}
               value={countryFilter}
-              onChange={(val) => setCountryFilter(val)}
-              placeholder="All Countries"
-            />
-          </div>
-          */}
+              onChange={(e) => setCountryFilter(e.target.value)}
+            >
+              <option value="">All Countries</option>
+              {POPULAR_COUNTRIES.map((c) => (
+                <option key={c.label} value={c.dialCode}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
+          </label>
 
           {/* Credit Utilization / Dashboard Metric Select */}
           <label className={styles.filterLabel}>
@@ -542,6 +550,7 @@ export default function UsersPage() {
               <option value="utilized">Utilized Credited Users</option>
               <option value="zero_credit">Zero Credit Users</option>
               <option value="exhausted">Exhausted Credit Users</option>
+              <option value="newera_popup">Newera Popup Credit Users</option>
               <option value="deposit_credit">Deposit Credit Users</option>
               <option value="lots_fetched">Lots Fetched Credit Users</option>
               <option value="has_available">Has Available Credit (Credit &gt; 0)</option>

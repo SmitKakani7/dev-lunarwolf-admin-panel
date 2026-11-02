@@ -159,12 +159,12 @@ export function normalizeAdminDashboardResponse(rawResponse) {
 /**
  * Fetches dashboard summary statistics, registration trends, and recent signups.
  */
-export async function fetchDashboardData(roleId = null, country = null) {
+export async function fetchDashboardData(roleId = null, countryCode = null) {
   // 1. Attempt to call Backend API /api/v1/dashboard/admin
   try {
     const params = {};
     if (roleId) params.role_id = roleId;
-    if (country) params.country = country;
+    if (countryCode) params.country_code = countryCode;
     const res = await axiosInstance.get("/dashboard/admin", { params });
     if (res?.data) {
       console.log("Dashboard loaded from Backend API /dashboard/admin:", res.data);
@@ -189,6 +189,10 @@ export async function fetchDashboardData(roleId = null, country = null) {
   }
 
   const targetRoleId = userRoleId || roleId;
+  const countryDigits = countryCode ? countryCode.replace(/\D/g, "") : "";
+  const countryFilterPattern = countryDigits
+    ? `phone_number.like.+${countryDigits}%,phone_number.like.${countryDigits}%`
+    : null;
 
   // 1. Fetch total users (approved only)
   let totalUsersQuery = supabase
@@ -197,6 +201,9 @@ export async function fetchDashboardData(roleId = null, country = null) {
     .eq("approval_status", "approved");
   if (targetRoleId) {
     totalUsersQuery = totalUsersQuery.eq("role_id", targetRoleId);
+  }
+  if (countryFilterPattern) {
+    totalUsersQuery = totalUsersQuery.or(countryFilterPattern);
   }
   const { count: totalUsers, error: err1 } = await totalUsersQuery;
   if (err1) throw err1;
@@ -210,6 +217,9 @@ export async function fetchDashboardData(roleId = null, country = null) {
   if (targetRoleId) {
     activeUsersQuery = activeUsersQuery.eq("role_id", targetRoleId);
   }
+  if (countryFilterPattern) {
+    activeUsersQuery = activeUsersQuery.or(countryFilterPattern);
+  }
   const { count: activeUsers, error: err2 } = await activeUsersQuery;
   if (err2) throw err2;
 
@@ -221,6 +231,9 @@ export async function fetchDashboardData(roleId = null, country = null) {
   if (targetRoleId) {
     pendingApprovalsQuery = pendingApprovalsQuery.eq("role_id", targetRoleId);
   }
+  if (countryFilterPattern) {
+    pendingApprovalsQuery = pendingApprovalsQuery.or(countryFilterPattern);
+  }
   const { count: pendingApprovals, error: err3 } = await pendingApprovalsQuery;
   if (err3) throw err3;
 
@@ -231,6 +244,9 @@ export async function fetchDashboardData(roleId = null, country = null) {
     .eq("approval_status", "approved");
   if (targetRoleId) {
     approvedUserIdsQuery = approvedUserIdsQuery.eq("role_id", targetRoleId);
+  }
+  if (countryFilterPattern) {
+    approvedUserIdsQuery = approvedUserIdsQuery.or(countryFilterPattern);
   }
   const { data: approvedUserIds, error: errApproved } = await approvedUserIdsQuery;
   if (errApproved) throw errApproved;
@@ -266,6 +282,26 @@ export async function fetchDashboardData(roleId = null, country = null) {
   const neweraPopupCreditIncreases = filteredNeweraHistory.length;
   const neweraPopupCreditUsers = new Set(filteredNeweraHistory.map((r) => r.user_id)).size || neweraPopupCreditIncreases;
   const neweraPopupTotalCredits = filteredNeweraHistory.reduce((sum, row) => sum + (row.amount || 0), 0);
+
+  // 3. Deposit Credit Users (from credit_history)
+  const { data: depositHistory } = await supabase
+    .from("credit_history")
+    .select("user_id")
+    .eq("transaction_type", "add")
+    .ilike("description", "%deposit%");
+
+  const filteredDepositHistory = (depositHistory || []).filter((row) => approvedSet.has(row.user_id));
+  const depositCreditUsers = new Set(filteredDepositHistory.map((r) => r.user_id)).size;
+
+  // 4. Lots Fetched Credit Users (from credit_history)
+  const { data: lotsHistory } = await supabase
+    .from("credit_history")
+    .select("user_id")
+    .eq("transaction_type", "add")
+    .or("description.ilike.%lot%,description.ilike.%lots%");
+
+  const filteredLotsHistory = (lotsHistory || []).filter((row) => approvedSet.has(row.user_id));
+  const lotsFetchedCreditUsers = new Set(filteredLotsHistory.map((r) => r.user_id)).size;
 
   // 5. Fetch total questions
   let qQuery = supabase
@@ -306,6 +342,9 @@ export async function fetchDashboardData(roleId = null, country = null) {
     .eq("approval_status", "approved");
   if (targetRoleId) {
     recentQuery = recentQuery.eq("role_id", targetRoleId);
+  }
+  if (countryFilterPattern) {
+    recentQuery = recentQuery.or(countryFilterPattern);
   }
   const { data: recentUsers, error: err7 } = await recentQuery
     .order("created_at", { ascending: false })
@@ -440,6 +479,10 @@ export async function fetchDashboardData(roleId = null, country = null) {
       neweraPopupCreditIncreases,
       neweraPopupCreditUsers: neweraPopupCreditUsers ?? neweraPopupCreditIncreases,
       neweraPopupTotalCredits,
+      depositCreditUsers,
+      deposit_credit_users: depositCreditUsers,
+      lotsFetchedCreditUsers,
+      lots_fetched_credit_users: lotsFetchedCreditUsers,
     },
     recentUsers: recentUsers || [],
     registrationTrend,

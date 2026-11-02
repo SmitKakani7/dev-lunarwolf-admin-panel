@@ -7,6 +7,7 @@ import PagePagination from "@/components/pagePagination";
 import DeleteModal from "@/components/deleteModal";
 import Dropdown from "@/components/dropdown";
 import CommonSearch from "@/components/commonSearch";
+import CountrySelect from "@/components/countrySelect";
 import UserDetailModal from "./components/UserDetailModal";
 import AddCreditModal from "./components/AddCreditModal";
 import UpdateStatusModal from "./components/UpdateStatusModal";
@@ -22,6 +23,7 @@ import PhoneStatusBadge from "./components/PhoneStatusBadge";
 import { useRouter, useSearchParams } from "next/navigation";
 import { fetchUsersFromSupabase, fetchCreditsByUserIds } from "@/api/supabaseUsers";
 import { groupDataByMonth, maskPhoneNumber } from "@/utils/exportHelpers";
+import { getNumberMaskingSetting } from "@/utils/numberMaskingHelper";
 import * as XLSX from "xlsx";
 import { toast } from "sonner";
 import { FileSpreadsheet, FileText } from "lucide-react";
@@ -73,6 +75,9 @@ export default function UsersPage() {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [creditUtilization, setCreditUtilization] = useState(urlFilter);
+  const [countryFilter, setCountryFilter] = useState("");
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
   const [emailVerifiedFilter, setEmailVerifiedFilter] = useState("");
   const [loginBonus, setLoginBonus] = useState("");
   const [numField, setNumField] = useState("");
@@ -81,6 +86,7 @@ export default function UsersPage() {
   const [utmSource, setUtmSource] = useState("");
   const [utmMedium, setUtmMedium] = useState("");
   const [utmCampaign, setUtmCampaign] = useState("");
+  const [isNumberMasking, setIsNumberMasking] = useState(true);
 
   useEffect(() => {
     if (urlFilter) {
@@ -102,6 +108,50 @@ export default function UsersPage() {
   const [phoneVerifyTarget, setPhoneVerifyTarget] = useState(null);
   const [phoneVerifyLoading, setPhoneVerifyLoading] = useState(false);
 
+  // Check Number Masking setting from dashboard_tabs
+  useEffect(() => {
+    getNumberMaskingSetting()
+      .then((maskingEnabled) => {
+        setIsNumberMasking(maskingEnabled);
+      })
+      .catch(() => setIsNumberMasking(true));
+  }, []);
+
+  const getTodayDateString = () => {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, "0");
+    const d = String(now.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  };
+
+  const todayStr = getTodayDateString();
+
+  const handleStartDateChange = (e) => {
+    let val = e.target.value;
+    if (val && val > todayStr) {
+      val = todayStr;
+      toast.error("Future dates cannot be selected.");
+    }
+    setStartDate(val);
+    if (endDate && val && val > endDate) {
+      setEndDate(val);
+    }
+  };
+
+  const handleEndDateChange = (e) => {
+    let val = e.target.value;
+    if (val && val > todayStr) {
+      val = todayStr;
+      toast.error("Future dates cannot be selected.");
+    }
+    if (startDate && val && val < startDate) {
+      toast.error("To Date cannot be earlier than From Date.");
+      return;
+    }
+    setEndDate(val);
+  };
+
   const handleExportExcel = async () => {
     const toastId = toast.loading("Preparing Excel export...");
     try {
@@ -109,6 +159,9 @@ export default function UsersPage() {
         page: 1,
         limit: 10000,
         search: search || undefined,
+        country: countryFilter || undefined,
+        start_date: (startDate && endDate) ? startDate : undefined,
+        end_date: (startDate && endDate) ? endDate : undefined,
         credit_utilization: creditUtilization || undefined,
         email_verified: emailVerifiedFilter || undefined,
         login_bonus: loginBonus || undefined,
@@ -170,7 +223,7 @@ export default function UsersPage() {
             "Joined Date": u.created_at ? new Date(u.created_at).toLocaleDateString("en-GB") : "—",
             "Name": `${u.first_name || ""} ${u.last_name || ""}`.trim() || "—",
             "Email": u.email || "—",
-            "Phone Number": maskPhoneNumber(u.phone_number),
+            "Phone Number": isNumberMasking ? maskPhoneNumber(u.phone_number) : (u.phone_number || "—"),
             "Status": u.is_active ? "Active" : "Inactive",
             "Email Status": u.is_email_verified ? "Verified" : "Unverified",
             "Phone Status": u.is_phone_verified ? "Verified" : "Unverified",
@@ -213,6 +266,9 @@ export default function UsersPage() {
         page: 1,
         limit: 10000,
         search: search || undefined,
+        country: countryFilter || undefined,
+        start_date: (startDate && endDate) ? startDate : undefined,
+        end_date: (startDate && endDate) ? endDate : undefined,
         credit_utilization: creditUtilization || undefined,
         email_verified: emailVerifiedFilter || undefined,
         login_bonus: loginBonus || undefined,
@@ -288,7 +344,7 @@ export default function UsersPage() {
             u.created_at ? new Date(u.created_at).toLocaleDateString("en-GB") : "—",
             `${u.first_name || ""} ${u.last_name || ""}`.trim() || "—",
             u.email || "—",
-            maskPhoneNumber(u.phone_number),
+            isNumberMasking ? maskPhoneNumber(u.phone_number) : (u.phone_number || "—"),
             u.is_active ? "Active" : "Inactive",
             u.is_email_verified ? "Verified" : "Unverified",
             u.is_phone_verified ? "Verified" : "Unverified",
@@ -342,10 +398,20 @@ export default function UsersPage() {
   }, []);
 
   const loadUsers = useCallback(() => {
+    // If only one date is entered (partial date range), do not trigger API call
+    if ((startDate && !endDate) || (!startDate && endDate)) {
+      return;
+    }
+
+    const hasBothDates = Boolean(startDate && endDate);
+
     getUsers({
       page,
       limit: 10,
       search: search || undefined,
+      country: countryFilter || undefined,
+      start_date: hasBothDates ? startDate : undefined,
+      end_date: hasBothDates ? endDate : undefined,
       credit_utilization: creditUtilization || undefined,
       email_verified: emailVerifiedFilter || undefined,
       login_bonus: loginBonus || undefined,
@@ -358,20 +424,28 @@ export default function UsersPage() {
       sort_by: "created_at",
       sort_order: "desc"
     });
-  }, [page, search, creditUtilization, emailVerifiedFilter, loginBonus, numField, numOperator, numValue, utmSource, utmMedium, utmCampaign, getUsers]);
+  }, [page, search, countryFilter, startDate, endDate, creditUtilization, emailVerifiedFilter, loginBonus, numField, numOperator, numValue, utmSource, utmMedium, utmCampaign, getUsers]);
 
   // Reset to page 1 when any filter changes (except page itself)
   useEffect(() => {
+    // Do not reset page if only one date is partially entered
+    if ((startDate && !endDate) || (!startDate && endDate)) {
+      return;
+    }
     setPage(1);
-  }, [search, creditUtilization, emailVerifiedFilter, loginBonus, numField, numOperator, numValue, utmSource, utmMedium, utmCampaign]);
+  }, [search, countryFilter, startDate, endDate, creditUtilization, emailVerifiedFilter, loginBonus, numField, numOperator, numValue, utmSource, utmMedium, utmCampaign]);
 
   // Debounced loadUsers whenever page or filter values change
   useEffect(() => {
+    // If only one date is partially entered, wait until both are selected before firing API call
+    if ((startDate && !endDate) || (!startDate && endDate)) {
+      return;
+    }
     const timer = setTimeout(() => {
       loadUsers();
     }, 300);
     return () => clearTimeout(timer);
-  }, [loadUsers]);
+  }, [loadUsers, startDate, endDate]);
 
   const handleView = async (id) => {
     await getUserById(id);
@@ -442,190 +516,236 @@ export default function UsersPage() {
     <div className={styles.usersPage}>
 
       <div className={styles.filtersBar}>
-        {/* Credit Utilization / Dashboard Metric Select */}
-        <label className={styles.filterLabel}>
-          Credit Utilization / Metric
-          <select
-            className={styles.filterSelect}
-            value={creditUtilization}
-            onChange={(e) => setCreditUtilization(e.target.value)}
-          >
-            <option value="">All Users / Metrics</option>
-            <option value="direct">Direct Registrations</option>
-            <option value="referral">Referral Registrations</option>
-            <option value="utilized">Utilized Credited Users</option>
-            <option value="zero_credit">Zero Credit Users</option>
-            <option value="exhausted">Exhausted Credit Users</option>
-            <option value="deposit_credit">Deposit Credit Users</option>
-            <option value="lots_fetched">Lots Fetched Credit Users</option>
-            <option value="has_available">Has Available Credit (Credit &gt; 0)</option>
-            <option value="out_of_credit">Out of Credit (Credit = 0)</option>
-            <option value="fully_utilized">Credit Fully Utilized</option>
-            <option value="partially_utilized">Partially Utilized Credit</option>
-            <option value="unused">Unused Credit (Used = 0)</option>
-          </select>
-        </label>
+        <div className={styles.filtersRow}>
+          {/* Country Filter - commented out for now
+          <div className={styles.filterLabel}>
+            <span>Country</span>
+            <CountrySelect
+              value={countryFilter}
+              onChange={(val) => setCountryFilter(val)}
+              placeholder="All Countries"
+            />
+          </div>
+          */}
 
-        {/* Email Verification Status Select */}
-        <label className={styles.filterLabel}>
-          Email Verification
-          <select
-            className={styles.filterSelect}
-            value={emailVerifiedFilter}
-            onChange={(e) => setEmailVerifiedFilter(e.target.value)}
-          >
-            <option value="">All Email Status</option>
-            <option value="verified">Verified</option>
-            <option value="unverified">Unverified</option>
-          </select>
-        </label>
-
-        {/* Login Bonus Select */}
-        <label className={styles.filterLabel}>
-          Login Bonus Status
-          <select
-            className={styles.filterSelect}
-            value={loginBonus}
-            onChange={(e) => setLoginBonus(e.target.value)}
-          >
-            <option value="">All Users</option>
-            <option value="not_started">Login Bonus Not Started</option>
-            <option value="in_progress">Login Bonus In Progress</option>
-            <option value="fully_used">Login Bonus Fully Used</option>
-          </select>
-        </label>
-
-        {/* Numeric Comparison - Field Select */}
-        <label className={styles.filterLabel}>
-          Numeric Filter
-          <select
-            className={styles.filterSelect}
-            value={numField}
-            onChange={(e) => {
-              setNumField(e.target.value);
-              if (!e.target.value) {
-                setNumOperator("gt");
-                setNumValue("");
-              }
-            }}
-          >
-            <option value="">All Numeric</option>
-            <option value="remaining">Remaining Credit</option>
-            <option value="used">Used Credit</option>
-            <option value="total">Total Credit</option>
-          </select>
-        </label>
-
-        {/* Numeric Operator Select (Visible only if Field is selected) */}
-        {numField && (
+          {/* Credit Utilization / Dashboard Metric Select */}
           <label className={styles.filterLabel}>
-            Operator
+            Credit Utilization / Metric
             <select
               className={styles.filterSelect}
-              style={{ minWidth: "80px" }}
-              value={numOperator}
-              onChange={(e) => setNumOperator(e.target.value)}
+              value={creditUtilization}
+              onChange={(e) => setCreditUtilization(e.target.value)}
             >
-              <option value="gt">Greater Than</option>
-              <option value="gte">Greater Than or Equal</option>
-              <option value="lt">Less Than</option>
-              <option value="lte">Less Than or Equal</option>
-              <option value="eq">Equal To</option>
+              <option value="">All Users / Metrics</option>
+              <option value="direct">Direct Registrations</option>
+              <option value="referral">Referral Registrations</option>
+              <option value="utilized">Utilized Credited Users</option>
+              <option value="zero_credit">Zero Credit Users</option>
+              <option value="exhausted">Exhausted Credit Users</option>
+              <option value="deposit_credit">Deposit Credit Users</option>
+              <option value="lots_fetched">Lots Fetched Credit Users</option>
+              <option value="has_available">Has Available Credit (Credit &gt; 0)</option>
+              <option value="out_of_credit">Out of Credit (Credit = 0)</option>
+              <option value="fully_utilized">Credit Fully Utilized</option>
+              <option value="partially_utilized">Partially Utilized Credit</option>
+              <option value="unused">Unused Credit (Used = 0)</option>
             </select>
           </label>
-        )}
 
-        {/* Numeric Value Input (Visible only if Field is selected) */}
-        {numField && (
+          {/* Email Verification Status Select */}
           <label className={styles.filterLabel}>
-            Value
+            Email Verification
+            <select
+              className={styles.filterSelect}
+              value={emailVerifiedFilter}
+              onChange={(e) => setEmailVerifiedFilter(e.target.value)}
+            >
+              <option value="">All Email Status</option>
+              <option value="verified">Verified</option>
+              <option value="unverified">Unverified</option>
+            </select>
+          </label>
+
+          {/* Login Bonus Select */}
+          <label className={styles.filterLabel}>
+            Login Bonus Status
+            <select
+              className={styles.filterSelect}
+              value={loginBonus}
+              onChange={(e) => setLoginBonus(e.target.value)}
+            >
+              <option value="">All Users</option>
+              <option value="not_started">Login Bonus Not Started</option>
+              <option value="in_progress">Login Bonus In Progress</option>
+              <option value="fully_used">Login Bonus Fully Used</option>
+            </select>
+          </label>
+
+          {/* Numeric Comparison - Field Select */}
+          <label className={styles.filterLabel}>
+            Numeric Filter
+            <select
+              className={styles.filterSelect}
+              value={numField}
+              onChange={(e) => {
+                setNumField(e.target.value);
+                if (!e.target.value) {
+                  setNumOperator("gt");
+                  setNumValue("");
+                }
+              }}
+            >
+              <option value="">All Numeric</option>
+              <option value="remaining">Remaining Credit</option>
+              <option value="used">Used Credit</option>
+              <option value="total">Total Credit</option>
+            </select>
+          </label>
+
+          {/* Numeric Operator Select (Visible only if Field is selected) */}
+          {numField && (
+            <label className={styles.filterLabel}>
+              Operator
+              <select
+                className={styles.filterSelect}
+                style={{ minWidth: "80px" }}
+                value={numOperator}
+                onChange={(e) => setNumOperator(e.target.value)}
+              >
+                <option value="gt">Greater Than</option>
+                <option value="gte">Greater Than or Equal</option>
+                <option value="lt">Less Than</option>
+                <option value="lte">Less Than or Equal</option>
+                <option value="eq">Equal To</option>
+              </select>
+            </label>
+          )}
+
+          {/* Numeric Value Input (Visible only if Field is selected) */}
+          {numField && (
+            <label className={styles.filterLabel}>
+              Value
+              <input
+                type="number"
+                className={styles.filterInput}
+                placeholder="e.g. 100"
+                value={numValue}
+                onChange={(e) => setNumValue(e.target.value)}
+              />
+            </label>
+          )}
+
+          {/* UTM Source */}
+          <label className={styles.filterLabel}>
+            UTM Source
             <input
-              type="number"
+              type="text"
               className={styles.filterInput}
-              placeholder="e.g. 100"
-              value={numValue}
-              onChange={(e) => setNumValue(e.target.value)}
+              style={{ minWidth: "120px", maxWidth: "150px" }}
+              placeholder="e.g. google"
+              value={utmSource}
+              onChange={(e) => setUtmSource(e.target.value)}
             />
           </label>
-        )}
 
-        {/* UTM Source */}
-        <label className={styles.filterLabel}>
-          UTM Source
-          <input
-            type="text"
-            className={styles.filterInput}
-            style={{ minWidth: "120px", maxWidth: "150px" }}
-            placeholder="e.g. google"
-            value={utmSource}
-            onChange={(e) => setUtmSource(e.target.value)}
-          />
-        </label>
+          {/* UTM Medium */}
+          <label className={styles.filterLabel}>
+            UTM Medium
+            <input
+              type="text"
+              className={styles.filterInput}
+              style={{ minWidth: "120px", maxWidth: "150px" }}
+              placeholder="e.g. cpc"
+              value={utmMedium}
+              onChange={(e) => setUtmMedium(e.target.value)}
+            />
+          </label>
 
-        {/* UTM Medium */}
-        <label className={styles.filterLabel}>
-          UTM Medium
-          <input
-            type="text"
-            className={styles.filterInput}
-            style={{ minWidth: "120px", maxWidth: "150px" }}
-            placeholder="e.g. cpc"
-            value={utmMedium}
-            onChange={(e) => setUtmMedium(e.target.value)}
-          />
-        </label>
+          {/* UTM Campaign */}
+          <label className={styles.filterLabel}>
+            UTM Campaign
+            <input
+              type="text"
+              className={styles.filterInput}
+              style={{ minWidth: "120px", maxWidth: "150px" }}
+              placeholder="e.g. promo"
+              value={utmCampaign}
+              onChange={(e) => setUtmCampaign(e.target.value)}
+            />
+          </label>
+        </div>
 
-        {/* UTM Campaign */}
-        <label className={styles.filterLabel}>
-          UTM Campaign
-          <input
-            type="text"
-            className={styles.filterInput}
-            style={{ minWidth: "120px", maxWidth: "150px" }}
-            placeholder="e.g. promo"
-            value={utmCampaign}
-            onChange={(e) => setUtmCampaign(e.target.value)}
-          />
-        </label>
+        <div className={styles.filtersRowSecondary}>
+          {/* Left: Date Filters & Clear Filters */}
+          <div className={styles.dateFiltersGroup}>
+            <label className={styles.filterLabel}>
+              From Date
+              <input
+                type="date"
+                className={styles.filterDateInput}
+                value={startDate}
+                max={endDate ? (endDate < todayStr ? endDate : todayStr) : todayStr}
+                onChange={handleStartDateChange}
+              />
+            </label>
 
-        {/* Clear Filters Button */}
-        {(creditUtilization || emailVerifiedFilter || loginBonus || numField || numValue !== "" || utmSource || utmMedium || utmCampaign) && (
-          <button
-            type="button"
-            className={styles.clearBtn}
-            onClick={() => {
-              setCreditUtilization("");
-              setEmailVerifiedFilter("");
-              setLoginBonus("");
-              setNumField("");
-              setNumOperator("gt");
-              setNumValue("");
-              setUtmSource("");
-              setUtmMedium("");
-              setUtmCampaign("");
-            }}
-          >
-            Clear Filters
-          </button>
-        )}
+            <label className={styles.filterLabel}>
+              To Date
+              <input
+                type="date"
+                className={styles.filterDateInput}
+                value={endDate}
+                min={startDate || undefined}
+                max={todayStr}
+                onChange={handleEndDateChange}
+              />
+            </label>
 
-        {/* Export Action Buttons */}
-        <button
-          type="button"
-          className={styles.exportExcelBtn}
-          onClick={handleExportExcel}
-        >
-          <FileSpreadsheet size={15} />
-          <span>Export Excel</span>
-        </button>
-        <button
-          type="button"
-          className={styles.exportPdfBtn}
-          onClick={handleExportPDF}
-        >
-          <FileText size={15} />
-          <span>Export PDF</span>
-        </button>
+            {/* Clear Filters Button */}
+            {(countryFilter || creditUtilization || emailVerifiedFilter || loginBonus || numField || numValue !== "" || utmSource || utmMedium || utmCampaign || startDate || endDate) && (
+              <button
+                type="button"
+                className={styles.clearBtn}
+                onClick={() => {
+                  setCountryFilter("");
+                  setCreditUtilization("");
+                  setEmailVerifiedFilter("");
+                  setLoginBonus("");
+                  setNumField("");
+                  setNumOperator("gt");
+                  setNumValue("");
+                  setUtmSource("");
+                  setUtmMedium("");
+                  setUtmCampaign("");
+                  setStartDate("");
+                  setEndDate("");
+                }}
+              >
+                Clear Filters
+              </button>
+            )}
+          </div>
+
+          {/* Right: Export Action Buttons */}
+          <div className={styles.actionButtonsGroup}>
+            <button
+              type="button"
+              className={styles.exportExcelBtn}
+              onClick={handleExportExcel}
+            >
+              <FileSpreadsheet size={15} />
+              <span>Export Excel</span>
+            </button>
+            <button
+              type="button"
+              className={styles.exportPdfBtn}
+              onClick={handleExportPDF}
+            >
+              <FileText size={15} />
+              <span>Export PDF</span>
+            </button>
+          </div>
+        </div>
       </div>
 
       <div className={styles.tableArea}>
@@ -651,7 +771,11 @@ export default function UsersPage() {
               <div key={`e-${user.id}`}>
                 <span>{user.email || "—"}</span>
               </div>,
-              <PhoneCallLink key={`p-${user.id}`} phoneNumber={user.phone_number} mask={true} />,
+              <PhoneCallLink
+                key={`p-${user.id}`}
+                phoneNumber={user.phone_number}
+                mask={isNumberMasking}
+              />,
              
               <StatusBadge key={`s-${user.id}`} active={user.is_active} />,
               
@@ -715,6 +839,7 @@ export default function UsersPage() {
           user={selectedUser}
           userCredits={userCredits}
           creditsLoading={creditsLoading}
+          maskPhoneNumber={isNumberMasking}
           onClose={() => { setDetailOpen(false); clearSelectedUser(); }}
           loading={detailLoading}
         />

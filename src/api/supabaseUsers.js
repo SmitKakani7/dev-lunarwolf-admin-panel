@@ -8,6 +8,9 @@ export async function fetchUsersFromSupabase({
   limit = 10,
   search = "",
   role_id = "",
+  country = "",
+  start_date = "",
+  end_date = "",
   credit_utilization = "",
   email_verified = "",
   login_bonus = "",
@@ -18,13 +21,21 @@ export async function fetchUsersFromSupabase({
   utm_medium = "",
   utm_campaign = "",
 } = {}) {
-  // If email_verified filter is active, use fallback table fetcher for guaranteed filtering
-  if (email_verified && email_verified !== "all") {
+  // If email_verified, country, or date filter is active, use fallback table fetcher for guaranteed filtering
+  if (
+    (email_verified && email_verified !== "all") ||
+    (country && country !== "all") ||
+    Boolean(start_date) ||
+    Boolean(end_date)
+  ) {
     return await fallbackTableFetchUsers({
       page,
       limit,
       search,
       role_id,
+      country,
+      start_date,
+      end_date,
       credit_utilization,
       email_verified,
       login_bonus,
@@ -98,6 +109,9 @@ export async function fetchUsersFromSupabase({
               if (u.is_phone_verified === undefined) {
                 u.is_phone_verified = enrichMap[u.id]?.is_phone_verified ?? false;
               }
+              if (u.country === undefined) {
+                u.country = enrichMap[u.id]?.country ?? null;
+              }
             });
           }
         }
@@ -117,6 +131,9 @@ export async function fetchUsersFromSupabase({
       limit,
       search,
       role_id,
+      country,
+      start_date,
+      end_date,
       credit_utilization,
       email_verified,
       login_bonus,
@@ -138,6 +155,9 @@ async function fallbackTableFetchUsers({
   limit = 10,
   search = "",
   role_id = "",
+  country = "",
+  start_date = "",
+  end_date = "",
   credit_utilization = "",
   email_verified = "",
   login_bonus = "",
@@ -162,6 +182,9 @@ async function fallbackTableFetchUsers({
 
   const hasSearch = search && search.trim() !== "";
   const hasRole = role_id !== "";
+  const hasCountry = country && country.trim() !== "" && country !== "all";
+  const hasStartDate = Boolean(start_date && start_date.trim() !== "");
+  const hasEndDate = Boolean(end_date && end_date.trim() !== "");
   const hasUtilizationFilter = credit_utilization && credit_utilization !== "all";
   const hasEmailVerifiedFilter = email_verified && email_verified !== "all";
   const hasLoginBonusFilter = login_bonus && login_bonus !== "all";
@@ -209,6 +232,30 @@ async function fallbackTableFetchUsers({
     filtered = filtered.filter((u) => u.role_id === userRoleId);
   }
 
+  if (hasCountry) {
+    const targetCountry = country.trim().toLowerCase();
+    filtered = filtered.filter((u) => (u.country || "").toLowerCase() === targetCountry);
+  }
+
+  // Date Filtering on created_at
+  if (hasStartDate) {
+    const [sY, sM, sD] = start_date.split("-").map(Number);
+    const startTimestamp = new Date(sY, sM - 1, sD, 0, 0, 0, 0).getTime();
+    filtered = filtered.filter((u) => {
+      if (!u.created_at) return false;
+      return new Date(u.created_at).getTime() >= startTimestamp;
+    });
+  }
+
+  if (hasEndDate) {
+    const [eY, eM, eD] = end_date.split("-").map(Number);
+    const endTimestamp = new Date(eY, eM - 1, eD, 23, 59, 59, 999).getTime();
+    filtered = filtered.filter((u) => {
+      if (!u.created_at) return false;
+      return new Date(u.created_at).getTime() <= endTimestamp;
+    });
+  }
+
   if (hasSearch) {
     const q = search.trim().toLowerCase();
     const parts = q.split(/\s+/).filter(Boolean);
@@ -218,7 +265,8 @@ async function fallbackTableFetchUsers({
       const full = `${first} ${last}`.trim();
       const email = (u.email || "").toLowerCase();
       const phone = (u.phone_number || "").toLowerCase();
-      const searchable = `${first} ${last} ${full} ${email} ${phone}`;
+      const uCountry = (u.country || "").toLowerCase();
+      const searchable = `${first} ${last} ${full} ${email} ${phone} ${uCountry}`;
 
       return parts.every((p) => searchable.includes(p));
     });
@@ -330,12 +378,13 @@ export async function fetchUserByIdFromSupabase(id) {
       if (data.current_stage === undefined || data.is_phone_verified === undefined) {
         const { data: userData } = await supabase
           .from("users")
-          .select("current_stage, is_phone_verified")
+          .select("current_stage, is_phone_verified, country")
           .eq("id", id)
           .maybeSingle();
         if (userData) {
           if (data.current_stage === undefined) data.current_stage = userData.current_stage;
           if (data.is_phone_verified === undefined) data.is_phone_verified = userData.is_phone_verified;
+          if (data.country === undefined) data.country = userData.country;
         }
       }
       return data;
@@ -516,4 +565,3 @@ export async function fetchUsersForSelect(search = "") {
     return fallbackData || [];
   }
 }
-

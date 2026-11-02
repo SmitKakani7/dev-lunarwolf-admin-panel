@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useSelector } from "react-redux";
 import styles from "./dashboard.module.scss";
 import { fetchDashboardData } from "@/api/supabaseDashboard";
+import { getAdminDashboardDataApi } from "@/api/dashboard";
 import { fetchUsersFromSupabase } from "@/api/supabaseUsers";
 import { fetchAllRoles } from "@/api/supabaseRoles";
 import * as XLSX from "xlsx";
@@ -14,6 +15,8 @@ import SalesmanDashboard from "./SalesmanDashboard";
 import EmployeeHrmsDashboard from "./EmployeeHrmsDashboard";
 import MetricCard from "@/components/metricCard";
 import PhoneCallLink from "@/components/PhoneCallLink";
+import CountrySelect from "@/components/countrySelect";
+import { useHeaderContent } from "@/hooks/useHeaderContent";
 import {
   Users,
   CheckCircle,
@@ -51,6 +54,7 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [selectedRole, setSelectedRole] = useState("");
+  const [selectedCountry, setSelectedCountry] = useState("");
   const [allRoles, setAllRoles] = useState([]);
 
   const userRole = (user?.roles?.name || authState?.allRoles?.[user?.role_id] || "").toLowerCase().trim();
@@ -93,6 +97,22 @@ export default function DashboardPage() {
     return list;
   }, [hasAdmin]);
 
+  // Inject Country Filter in top header actions - commented out for now
+  /*
+  useHeaderContent(
+    () => (
+      <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+        <CountrySelect
+          value={selectedCountry}
+          onChange={(val) => setSelectedCountry(val)}
+          placeholder="Filter by Country"
+        />
+      </div>
+    ),
+    [selectedCountry]
+  );
+  */
+
   useEffect(() => {
     if (activeView !== "admin") return;
     fetchAllRoles()
@@ -105,7 +125,7 @@ export default function DashboardPage() {
     async function loadDashboard() {
       try {
         setLoading(true);
-        const res = await fetchDashboardData(selectedRole || null);
+        const res = await fetchDashboardData(selectedRole || null, selectedCountry || null);
         setData(res);
       } catch (err) {
         console.error("Dashboard error:", err);
@@ -115,7 +135,7 @@ export default function DashboardPage() {
       }
     }
     loadDashboard();
-  }, [activeView, selectedRole]);
+  }, [activeView, selectedRole, selectedCountry]);
 
   const renderTabs = () => {
     if (views.length <= 1) return null;

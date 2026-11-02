@@ -159,10 +159,12 @@ export function normalizeAdminDashboardResponse(rawResponse) {
 /**
  * Fetches dashboard summary statistics, registration trends, and recent signups.
  */
-export async function fetchDashboardData(roleId = null) {
+export async function fetchDashboardData(roleId = null, country = null) {
   // 1. Attempt to call Backend API /api/v1/dashboard/admin
   try {
-    const params = roleId ? { role_id: roleId } : {};
+    const params = {};
+    if (roleId) params.role_id = roleId;
+    if (country) params.country = country;
     const res = await axiosInstance.get("/dashboard/admin", { params });
     if (res?.data) {
       console.log("Dashboard loaded from Backend API /dashboard/admin:", res.data);

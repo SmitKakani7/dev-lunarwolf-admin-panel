@@ -8,7 +8,14 @@ import PhoneCallLink from "@/components/PhoneCallLink";
 import { useRouter } from "next/navigation";
 import { Clock } from "lucide-react";
 
-export default function UserDetailModal({ user, userCredits, creditsLoading, onClose, loading }) {
+export default function UserDetailModal({
+  user,
+  userCredits,
+  creditsLoading,
+  onClose,
+  loading,
+  maskPhoneNumber = true,
+}) {
   const router = useRouter();
   return (
     <div className={styles.modalOverlay} onClick={onClose}>
@@ -64,7 +71,15 @@ export default function UserDetailModal({ user, userCredits, creditsLoading, onC
 
             {/* All fields */}
             <div className={styles.profileGrid}>              
-              <Field label="Phone" value={<PhoneCallLink phoneNumber={user.phone_number} mask={true} />} />
+              <Field
+                label="Phone"
+                value={
+                  <PhoneCallLink
+                    phoneNumber={user.phone_number}
+                    mask={maskPhoneNumber}
+                  />
+                }
+              />
               <Field label="Phone Status" value={user.is_phone_verified ? "Verified" : "Unverified"} />
               <Field label="Active" value={user.is_active ? "Yes" : "No"} />
               <Field label="Current Stage" value={user.current_stage || "—"} />

@@ -94,7 +94,10 @@ function ReferralsPageInner() {
           "Month": group.name,
           "User / Referee Name": "",
           "Email Address": "",
-          "Referral Code / Joined Date": "",
+          "Referral Code": "",
+          "Joined Date": "",
+          "Subscription Plan": "",
+          "Broker Credit & Deposit": "",
           "Referred Count": "",
         });
 
@@ -104,7 +107,10 @@ function ReferralsPageInner() {
             "Month": group.name,
             "User / Referee Name": `${ref.first_name || ""} ${ref.last_name || ""}`.trim() || "—",
             "Email Address": ref.email || "—",
-            "Referral Code / Joined Date": ref.referral_code || "—",
+            "Referral Code": ref.referral_code || "—",
+            "Joined Date": "—",
+            "Subscription Plan": "—",
+            "Broker Credit & Deposit": "—",
             "Referred Count": ref.referred_users ? ref.referred_users.length : 0,
           });
 
@@ -118,15 +124,18 @@ function ReferralsPageInner() {
                 ? `${referee.plan_name || "Plan"} (${referee.plan_status || "ACTIVE"})`
                 : "Free Tier / No Plan";
               const creditInfo = referee.added_broker_credit
-                ? `+${Number(referee.broker_deposit_amount || 0).toFixed(2)}`
+                ? `+${Number(referee.broker_deposit_amount || 0).toFixed(2)} (Credit Added)`
                 : "$0.00 (No credit)";
               rows.push({
                 "Sr No.": "",
                 "Month": group.name,
-                "User / Referee Name": `    - ${`${referee.first_name || ""} ${referee.last_name || ""}`.trim() || "—"}`,
+                "User / Referee Name": `   - ${`${referee.first_name || ""} ${referee.last_name || ""}`.trim() || "—"}`,
                 "Email Address": referee.email || "—",
-                "Referral Code / Joined Date": refereeDate,
-                "Referred Count": `${planInfo} | ${creditInfo}`,
+                "Referral Code": "—",
+                "Joined Date": refereeDate,
+                "Subscription Plan": planInfo,
+                "Broker Credit & Deposit": creditInfo,
+                "Referred Count": "",
               });
             });
           }
@@ -159,17 +168,16 @@ function ReferralsPageInner() {
       const { default: jsPDF } = await import("jspdf");
       const { default: autoTable } = await import("jspdf-autotable");
 
-      const doc = new jsPDF("p", "mm", "a4");
+      const doc = new jsPDF("l", "mm", "a4");
       const timestamp = new Date().toISOString().slice(0, 10);
 
-      doc.setFontSize(18);
+      doc.setFontSize(16);
       doc.setTextColor(24, 201, 139);
-      doc.text("ChronosX - Referrals Report", 14, 18);
+      doc.text("Referrals & Network Report", 14, 16);
 
-      doc.setFontSize(10);
-      doc.setTextColor(150, 150, 150);
-      doc.text(`Generated on: ${new Date().toLocaleString()}`, 14, 25);
-      doc.text(`Total Referrers: ${referrals.length}`, 14, 30);
+      doc.setFontSize(9);
+      doc.setTextColor(140, 140, 140);
+      doc.text(`Generated on: ${new Date().toLocaleString()}   |   Total Referrers: ${referrals.length}`, 14, 23);
 
       const tableRows = [];
       let srNo = 1;
@@ -178,57 +186,97 @@ function ReferralsPageInner() {
         const refName = `${ref.first_name || ""} ${ref.last_name || ""}`.trim() || "—";
         const count = ref.referred_users ? ref.referred_users.length : 0;
 
-        tableRows.push([
-          srNo++,
-          refName,
-          ref.email || "—",
-          ref.referral_code || "—",
-          count,
-        ]);
+        tableRows.push({
+          isReferee: false,
+          cells: [
+            String(srNo++),
+            refName,
+            ref.email || "—",
+            ref.referral_code || "—",
+            "—",
+            "—",
+            "—",
+            String(count),
+          ],
+        });
 
         if (ref.referred_users && ref.referred_users.length > 0) {
           ref.referred_users.forEach((referee) => {
-            const refereeName = `${referee.first_name || ""} ${referee.last_name || ""}`.trim() || "—";
+            const refereeName = `${referee.first_name || ""} ${referee.last_name || ""}`.trim() || "Unnamed User";
             const rawDate = referee.joined_at || referee.created_at;
             const joinedDate = rawDate
               ? new Date(rawDate).toLocaleDateString("en-GB")
               : "—";
             const planText = referee.purchased_plan
               ? `${referee.plan_name || "Plan"} (${referee.plan_status || "ACTIVE"})`
-              : "Free Tier";
+              : "Free Tier / No Plan";
+            const creditText = referee.added_broker_credit
+              ? `+${Number(referee.broker_deposit_amount || 0).toFixed(2)}`
+              : "$0.00";
 
-            tableRows.push([
-              "",
-              `  └ ${refereeName}`,
-              `  └ ${referee.email || "—"}`,
-              `Joined: ${joinedDate} [${planText}]`,
-              "",
-            ]);
+            tableRows.push({
+              isReferee: true,
+              cells: [
+                "",
+                `   - ${refereeName}`,
+                referee.email || "—",
+                "—",
+                joinedDate,
+                planText,
+                creditText,
+                "",
+              ],
+            });
           });
         }
       });
 
       autoTable(doc, {
-        startY: 36,
-        head: [["Sr No.", "Referrer / Referee Name", "Email Address", "Referral Code", "Ref. Count"]],
-        body: tableRows,
-        theme: "striped",
+        startY: 28,
+        head: [["Sr No.", "Referrer / Referee Name", "Email Address", "Referral Code", "Joined Date", "Subscription Plan", "Broker Credit", "Ref. Count"]],
+        body: tableRows.map((r) => r.cells),
+        theme: "plain",
         headStyles: {
           fillColor: [18, 18, 18],
           textColor: [24, 201, 139],
           fontStyle: "bold",
-        },
-        styles: {
-          fontSize: 9,
-          textColor: [40, 40, 40],
+          fontSize: 8.5,
           cellPadding: 3,
         },
-        alternateRowStyles: {
-          fillColor: [248, 248, 248],
+        styles: {
+          fontSize: 8,
+          cellPadding: 2.8,
+          textColor: [30, 30, 30],
+          overflow: "linebreak",
+        },
+        columnStyles: {
+          0: { cellWidth: 14, halign: "center" },
+          1: { cellWidth: 50 },
+          2: { cellWidth: 62 },
+          3: { cellWidth: 36 },
+          4: { cellWidth: 26, halign: "center" },
+          5: { cellWidth: 42 },
+          6: { cellWidth: 28, halign: "right" },
+          7: { cellWidth: 20, halign: "center" },
+        },
+        didParseCell: (data) => {
+          if (data.section === "body") {
+            const rowMeta = tableRows[data.row.index];
+            if (rowMeta?.isReferee) {
+              data.cell.styles.fillColor = [248, 250, 252];
+              data.cell.styles.textColor = [71, 85, 105];
+              data.cell.styles.fontSize = 7.5;
+            } else {
+              data.cell.styles.fillColor = [255, 255, 255];
+              data.cell.styles.fontStyle = "bold";
+              data.cell.styles.textColor = [15, 23, 42];
+            }
+          }
         },
       });
 
-      doc.save(`Referrals_Report_${timestamp}.pdf`);
+      const fileName = `Referrals_Report_${timestamp}.pdf`;
+      doc.save(fileName);
       toast.dismiss(toastId);
       toast.success("PDF export downloaded successfully.");
     } catch (err) {

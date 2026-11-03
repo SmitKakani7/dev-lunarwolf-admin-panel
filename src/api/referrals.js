@@ -28,6 +28,7 @@ export async function getReferralsFromSupabase(userId = null) {
     if (data && typeof data === "object") {
       if (Array.isArray(data.referrals)) return data.referrals;
       if (Array.isArray(data.data)) return data.data;
+      if (data.user_id || data.id || data.referred_users) return [data];
     }
 
     return [];

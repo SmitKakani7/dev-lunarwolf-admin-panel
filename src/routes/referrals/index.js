@@ -257,7 +257,18 @@ function ReferralsPageInner() {
         if (Array.isArray(list)) {
           data = list;
         } else if (list && typeof list === "object") {
-          data = list.referrals || list.data || list.items || [];
+          if (Array.isArray(list.referrals)) {
+            data = list.referrals;
+          } else if (Array.isArray(list.data)) {
+            data = list.data;
+          } else if (Array.isArray(list.items)) {
+            data = list.items;
+          } else if (list.user_id || list.id || list.referred_users) {
+            // When filtered by user_id, backend returns a single referrer object
+            data = [list];
+          } else {
+            data = [];
+          }
         }
       } catch (apiErr) {
         console.warn("Backend referrals API error, falling back to direct Supabase:", apiErr?.message);

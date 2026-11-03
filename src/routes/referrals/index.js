@@ -110,16 +110,23 @@ function ReferralsPageInner() {
 
           if (ref.referred_users && ref.referred_users.length > 0) {
             ref.referred_users.forEach((referee) => {
-              const refereeDate = referee.created_at
-                ? new Date(referee.created_at).toLocaleDateString("en-GB")
+              const rawDate = referee.joined_at || referee.created_at;
+              const refereeDate = rawDate
+                ? new Date(rawDate).toLocaleDateString("en-GB")
                 : "—";
+              const planInfo = referee.purchased_plan
+                ? `${referee.plan_name || "Plan"} (${referee.plan_status || "ACTIVE"})`
+                : "Free Tier / No Plan";
+              const creditInfo = referee.added_broker_credit
+                ? `+${Number(referee.broker_deposit_amount || 0).toFixed(2)}`
+                : "$0.00 (No credit)";
               rows.push({
                 "Sr No.": "",
                 "Month": group.name,
                 "User / Referee Name": `    - ${`${referee.first_name || ""} ${referee.last_name || ""}`.trim() || "—"}`,
                 "Email Address": referee.email || "—",
                 "Referral Code / Joined Date": refereeDate,
-                "Referred Count": "",
+                "Referred Count": `${planInfo} | ${creditInfo}`,
               });
             });
           }
@@ -182,15 +189,19 @@ function ReferralsPageInner() {
         if (ref.referred_users && ref.referred_users.length > 0) {
           ref.referred_users.forEach((referee) => {
             const refereeName = `${referee.first_name || ""} ${referee.last_name || ""}`.trim() || "—";
-            const joinedDate = referee.created_at
-              ? new Date(referee.created_at).toLocaleDateString("en-GB")
+            const rawDate = referee.joined_at || referee.created_at;
+            const joinedDate = rawDate
+              ? new Date(rawDate).toLocaleDateString("en-GB")
               : "—";
+            const planText = referee.purchased_plan
+              ? `${referee.plan_name || "Plan"} (${referee.plan_status || "ACTIVE"})`
+              : "Free Tier";
 
             tableRows.push([
               "",
               `  └ ${refereeName}`,
               `  └ ${referee.email || "—"}`,
-              `Joined: ${joinedDate}`,
+              `Joined: ${joinedDate} [${planText}]`,
               "",
             ]);
           });
@@ -494,6 +505,8 @@ function ReferralsPageInner() {
                                             <tr>
                                               <th>Referee Name</th>
                                               <th>Email Address</th>
+                                              <th>Subscription Plan</th>
+                                              <th>Broker Credit & Deposit</th>
                                               <th>Joined Date</th>
                                             </tr>
                                           </thead>
@@ -504,9 +517,40 @@ function ReferralsPageInner() {
                                                 referee.email?.[0] ||
                                                 "R"
                                               ).toUpperCase();
-                                              const refereeDate = referee.created_at
-                                                ? new Date(referee.created_at).toISOString().split("T")[0]
+                                              const rawDate = referee.joined_at || referee.created_at;
+                                              const refereeDate = rawDate
+                                                ? new Date(rawDate).toISOString().split("T")[0]
                                                 : "—";
+
+                                              // Determine subscription plan status badge (Green if ACTIVE, Red if EXPIRED)
+                                              const planStatusUpper = String(referee.plan_status || "").toUpperCase().trim();
+                                              const isExpired = [
+                                                "EXPIRE",
+                                                "EXPIRED",
+                                                "INACTIVE",
+                                                "CANCELLED",
+                                                "CANCELED",
+                                                "TERMINATED",
+                                              ].some((st) => planStatusUpper.includes(st));
+                                              const isActive =
+                                                planStatusUpper === "ACTIVE" || (!isExpired && Boolean(referee.purchased_plan));
+
+                                              const planBadgeClass = isExpired
+                                                ? `${styles.planBadge} ${styles.planExpired}`
+                                                : isActive
+                                                ? `${styles.planBadge} ${styles.planActive}`
+                                                : `${styles.planBadge} ${styles.planNone}`;
+
+                                              const formatCurrency = (val) => {
+                                                const num = Number(val);
+                                                return isNaN(num)
+                                                  ? "0.00"
+                                                  : num.toLocaleString("en-US", {
+                                                      minimumFractionDigits: 2,
+                                                      maximumFractionDigits: 2,
+                                                    });
+                                              };
+
                                               return (
                                                 <tr key={referee.id || rIdx}>
                                                   <td>
@@ -519,6 +563,41 @@ function ReferralsPageInner() {
                                                     </div>
                                                   </td>
                                                   <td>{referee.email || "—"}</td>
+                                                  <td>
+                                                    {referee.purchased_plan ? (
+                                                      <div style={{ display: "inline-flex", flexDirection: "column", gap: "3px" }}>
+                                                        <span className={planBadgeClass}>
+                                                          {referee.plan_name || "Plan"}{" "}
+                                                          {referee.plan_status ? `• ${referee.plan_status}` : ""}
+                                                        </span>
+                                                        {referee.plan_purchased_at && (
+                                                          <span className={styles.timeSub} style={{ fontSize: "11px", margin: 0 }}>
+                                                            {new Date(referee.plan_purchased_at).toLocaleDateString()}
+                                                          </span>
+                                                        )}
+                                                      </div>
+                                                    ) : (
+                                                      <span className={`${styles.planBadge} ${styles.planNone}`}>
+                                                        Free Tier / No Plan
+                                                      </span>
+                                                    )}
+                                                  </td>
+                                                  <td>
+                                                    <div className={styles.creditCol}>
+                                                      {referee.added_broker_credit ? (
+                                                        <>
+                                                          <span className={styles.creditAmount}>
+                                                            +${formatCurrency(referee.broker_deposit_amount)}
+                                                          </span>
+                                                          <span className={styles.creditSub}>Credit Added</span>
+                                                        </>
+                                                      ) : (
+                                                        <span className={styles.creditAmountZero}>
+                                                          $0.00 <span className={styles.creditSub}>(No credit)</span>
+                                                        </span>
+                                                      )}
+                                                    </div>
+                                                  </td>
                                                   <td>{refereeDate}</td>
                                                 </tr>
                                               );

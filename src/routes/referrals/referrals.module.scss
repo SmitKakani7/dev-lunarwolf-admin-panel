@@ -829,14 +829,59 @@
 .planBadge {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 3px 8px;
-  border-radius: 6px;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 700;
   background: rgba(255, 255, 255, 0.05);
-  border: 1px solid #222222;
-  font-size: 12px;
-  font-weight: 600;
-  color: #d4d4d8;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.45);
+
+  &.planActive {
+    background: rgba(24, 201, 139, 0.15);
+    border: 1px solid rgba(24, 201, 139, 0.4);
+    color: #18C98B;
+  }
+
+  &.planExpired {
+    background: rgba(248, 113, 113, 0.15);
+    border: 1px solid rgba(248, 113, 113, 0.4);
+    color: #F87171;
+  }
+
+  &.planNone {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: rgba(255, 255, 255, 0.45);
+  }
+}
+
+.creditCol {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+
+  .creditAmount {
+    font-weight: 700;
+    color: #18C98B;
+    font-size: 13px;
+  }
+
+  .creditAmountZero {
+    color: rgba(255, 255, 255, 0.45);
+    font-size: 13px;
+  }
+
+  .creditSub {
+    font-size: 11px;
+    color: rgba(255, 255, 255, 0.5);
+  }
+}
+
+.timeSub {
+  font-size: 11px;
+  color: #71717a;
 }
 
 .ratePill {

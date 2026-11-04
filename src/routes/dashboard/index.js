@@ -11,6 +11,7 @@ import { fetchAllRoles } from "@/api/supabaseRoles";
 import * as XLSX from "xlsx";
 import { toast } from "sonner";
 import { maskPhoneNumber } from "@/utils/exportHelpers";
+import { getNumberMaskingSetting, isAdminOrSuperAdminRole } from "@/utils/numberMaskingHelper";
 import SalesmanDashboard from "./SalesmanDashboard";
 import EmployeeHrmsDashboard from "./EmployeeHrmsDashboard";
 import MetricCard from "@/components/metricCard";
@@ -58,9 +59,24 @@ export default function DashboardPage() {
   const [selectedRole, setSelectedRole] = useState("");
   const [selectedCountry, setSelectedCountry] = useState("");
   const [allRoles, setAllRoles] = useState([]);
+  const [isNumberMasking, setIsNumberMasking] = useState(true);
 
-  const userRole = (user?.roles?.name || authState?.allRoles?.[user?.role_id] || "").toLowerCase().trim();
+  const userRole = (
+    user?.roles?.name ||
+    user?.role_name ||
+    user?.role?.name ||
+    (typeof user?.role === "string" ? user?.role : "") ||
+    authState?.allRoles?.[user?.role_id] ||
+    ""
+  ).toLowerCase().trim();
   const hasNoRestrictions = userRole === "admin";
+
+  // Check Number Masking setting (Admin/Super Admin always see full numbers)
+  useEffect(() => {
+    getNumberMaskingSetting(userRole)
+      .then((maskingEnabled) => setIsNumberMasking(maskingEnabled))
+      .catch(() => setIsNumberMasking(true));
+  }, [userRole]);
 
   const hasAdminPerm = userPermissions && userPermissions.includes("view_admin_dashboard");
   const hasSalesPerm = userPermissions && userPermissions.includes("view_sales_dashboard");
@@ -330,12 +346,13 @@ export default function DashboardPage() {
         return;
       }
 
+      const canExportPhone = isAdminOrSuperAdminRole(userRole);
       const rows = matchedUsers.map((u, index) => ({
         "Sr No.": index + 1,
         "First Name": u.first_name || "",
         "Last Name": u.last_name || "",
         "Email": u.email || "",
-        "Phone": maskPhoneNumber(u.phone_number),
+        "Phone": canExportPhone ? (u.phone_number || "—") : "—",
         "Status": u.is_active ? "Active" : "Inactive",
         "Approval": u.approval_status || "Approved",
         "Remaining Credits": u.available_credits ?? 0,
@@ -402,11 +419,12 @@ export default function DashboardPage() {
         ["Sr No.", "Name", "Email", "Phone", "Status", "Available Credits", "Total Credits", "Used Credits", "UTM Source", "Joined Date"]
       ];
 
+      const canExportPhone = isAdminOrSuperAdminRole(userRole);
       const tableRows = matchedUsers.map((u, idx) => [
         idx + 1,
         `${u.first_name || ""} ${u.last_name || ""}`.trim() || "—",
         u.email || "—",
-        maskPhoneNumber(u.phone_number),
+        canExportPhone ? (u.phone_number || "—") : "—",
         u.is_active ? "Active" : "Inactive",
         u.available_credits ?? 0,
         u.total_credits ?? 0,
@@ -517,15 +535,15 @@ export default function DashboardPage() {
       route: "/user?filter=exhausted",
       filterKey: "exhausted",
     },
-    {
-      title: "Newera Popup Credit Users",
-      value: stats.neweraPopupCreditUsers ?? stats.newera_popup_credit_users ?? stats.neweraPopupCreditIncreases ?? 0,
-      sub: "Credits increased via Newera popup",
-      type: "primary",
-      icon: Sparkles,
-      route: "/user?filter=newera_popup",
-      filterKey: "newera_popup",
-    },
+    // {
+    //   title: "Newera Popup Credit Users",
+    //   value: stats.neweraPopupCreditUsers ?? stats.newera_popup_credit_users ?? stats.neweraPopupCreditIncreases ?? 0,
+    //   sub: "Credits increased via Newera popup",
+    //   type: "primary",
+    //   icon: Sparkles,
+    //   route: "/user?filter=newera_popup",
+    //   filterKey: "newera_popup",
+    // },
     {
       title: "Deposit Credit Users",
       value: stats.depositCreditUsers ?? stats.deposit_credit_users ?? 0,
@@ -720,7 +738,7 @@ export default function DashboardPage() {
                 <span className={styles.email}>{user.email || "—"}</span>
               </div>
             </div>,
-            <PhoneCallLink phoneNumber={user.phone_number} mask={true} />,
+            <PhoneCallLink phoneNumber={user.phone_number} mask={isNumberMasking} />,
             <span style={{ fontWeight: 500 }}>{user.roles?.name || "—"}</span>,
             <span style={{ color: "var(--text-muted)" }}>
               {user.created_at ? new Date(user.created_at).toLocaleDateString("en-GB", { month: "short", day: "numeric", year: "numeric" }) : "—"}

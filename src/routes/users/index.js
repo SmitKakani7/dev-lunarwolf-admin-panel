@@ -1,5 +1,6 @@
 "use client";
 import React, { useEffect, useState, useCallback } from "react";
+import { useSelector } from "react-redux";
 import styles from "./users.module.scss";
 import { useUsers } from "@/hooks/useUsers";
 import CommonTable from "@/components/commonTable";
@@ -24,7 +25,7 @@ import PhoneStatusBadge from "./components/PhoneStatusBadge";
 import { useRouter, useSearchParams } from "next/navigation";
 import { fetchUsersFromSupabase, fetchCreditsByUserIds } from "@/api/supabaseUsers";
 import { groupDataByMonth, maskPhoneNumber } from "@/utils/exportHelpers";
-import { getNumberMaskingSetting } from "@/utils/numberMaskingHelper";
+import { getNumberMaskingSetting, isAdminOrSuperAdminRole } from "@/utils/numberMaskingHelper";
 import * as XLSX from "xlsx";
 import { toast } from "sonner";
 import { FileSpreadsheet, FileText } from "lucide-react";
@@ -63,6 +64,17 @@ export default function UsersPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const urlFilter = searchParams ? (searchParams.get("filter") || searchParams.get("credit_utilization") || "") : "";
+
+  const authState = useSelector((state) => state.auth);
+  const loggedInUser = authState?.user;
+  const loggedInUserRole = (
+    loggedInUser?.roles?.name ||
+    loggedInUser?.role_name ||
+    loggedInUser?.role?.name ||
+    (typeof loggedInUser?.role === "string" ? loggedInUser?.role : "") ||
+    authState?.allRoles?.[loggedInUser?.role_id] ||
+    ""
+  ).toLowerCase().trim();
 
   const {
     users, pagination, loading,
@@ -109,14 +121,14 @@ export default function UsersPage() {
   const [phoneVerifyTarget, setPhoneVerifyTarget] = useState(null);
   const [phoneVerifyLoading, setPhoneVerifyLoading] = useState(false);
 
-  // Check Number Masking setting from dashboard_tabs
+  // Check Number Masking setting from dashboard_tabs (Admin/Super Admin always see full numbers)
   useEffect(() => {
-    getNumberMaskingSetting()
+    getNumberMaskingSetting(loggedInUserRole)
       .then((maskingEnabled) => {
         setIsNumberMasking(maskingEnabled);
       })
       .catch(() => setIsNumberMasking(true));
-  }, []);
+  }, [loggedInUserRole]);
 
   const getTodayDateString = () => {
     const now = new Date();
@@ -193,6 +205,7 @@ export default function UsersPage() {
       const groupedMonths = groupDataByMonth(allMatchedUsers, (u) => u.created_at);
       const sheetData = [];
       let overallSrNo = 1;
+      const canExportPhone = isAdminOrSuperAdminRole(loggedInUserRole);
 
       groupedMonths.forEach((group) => {
         // Add Section Header Row for Month Group
@@ -224,7 +237,7 @@ export default function UsersPage() {
             "Joined Date": u.created_at ? new Date(u.created_at).toLocaleDateString("en-GB") : "—",
             "Name": `${u.first_name || ""} ${u.last_name || ""}`.trim() || "—",
             "Email": u.email || "—",
-            "Phone Number": isNumberMasking ? maskPhoneNumber(u.phone_number) : (u.phone_number || "—"),
+            "Phone Number": canExportPhone ? (u.phone_number || "—") : "—",
             "Status": u.is_active ? "Active" : "Inactive",
             "Email Status": u.is_email_verified ? "Verified" : "Unverified",
             "Phone Status": u.is_phone_verified ? "Verified" : "Unverified",
@@ -319,6 +332,7 @@ export default function UsersPage() {
 
       const tableRows = [];
       let overallSrNo = 1;
+      const canExportPhone = isAdminOrSuperAdminRole(loggedInUserRole);
 
       groupedMonths.forEach((group) => {
         // Section Header Row
@@ -345,7 +359,7 @@ export default function UsersPage() {
             u.created_at ? new Date(u.created_at).toLocaleDateString("en-GB") : "—",
             `${u.first_name || ""} ${u.last_name || ""}`.trim() || "—",
             u.email || "—",
-            isNumberMasking ? maskPhoneNumber(u.phone_number) : (u.phone_number || "—"),
+            canExportPhone ? (u.phone_number || "—") : "—",
             u.is_active ? "Active" : "Inactive",
             u.is_email_verified ? "Verified" : "Unverified",
             u.is_phone_verified ? "Verified" : "Unverified",

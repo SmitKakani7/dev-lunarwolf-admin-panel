@@ -23,7 +23,7 @@ import StatusBadge from "./components/StatusBadge";
 import EmailStatusBadge from "./components/EmailStatusBadge";
 import PhoneStatusBadge from "./components/PhoneStatusBadge";
 import { useRouter, useSearchParams } from "next/navigation";
-import { fetchUsersFromSupabase, fetchCreditsByUserIds } from "@/api/supabaseUsers";
+import { fetchUsersFromSupabase, fetchCreditsByUserIds, parseAnyDate } from "@/api/supabaseUsers";
 import { groupDataByMonth, maskPhoneNumber } from "@/utils/exportHelpers";
 import { getNumberMaskingSetting, isAdminOrSuperAdminRole } from "@/utils/numberMaskingHelper";
 import * as XLSX from "xlsx";
@@ -140,29 +140,40 @@ export default function UsersPage() {
 
   const todayStr = getTodayDateString();
 
+  const toStandardDate = (val) => {
+    if (!val) return "";
+    const p = parseAnyDate(val);
+    if (!p) return "";
+    return `${p.year}-${String(p.month).padStart(2, "0")}-${String(p.day).padStart(2, "0")}`;
+  };
+
   const handleStartDateChange = (e) => {
-    let val = e.target.value;
-    if (val && val > todayStr) {
-      val = todayStr;
+    const raw = e.target.value;
+    const stdVal = toStandardDate(raw);
+    if (stdVal && stdVal > todayStr) {
       toast.error("Future dates cannot be selected.");
+      setStartDate(todayStr);
+      return;
     }
-    setStartDate(val);
-    if (endDate && val && val > endDate) {
-      setEndDate(val);
+    setStartDate(stdVal);
+    if (endDate && stdVal && stdVal > endDate) {
+      setEndDate(stdVal);
     }
   };
 
   const handleEndDateChange = (e) => {
-    let val = e.target.value;
-    if (val && val > todayStr) {
-      val = todayStr;
+    const raw = e.target.value;
+    const stdVal = toStandardDate(raw);
+    if (stdVal && stdVal > todayStr) {
       toast.error("Future dates cannot be selected.");
+      setEndDate(todayStr);
+      return;
     }
-    if (startDate && val && val < startDate) {
+    if (startDate && stdVal && stdVal < startDate) {
       toast.error("To Date cannot be earlier than From Date.");
       return;
     }
-    setEndDate(val);
+    setEndDate(stdVal);
   };
 
   const handleExportExcel = async () => {

@@ -98,7 +98,7 @@ export async function fetchUsersFromSupabase({
         if (userIds.length > 0) {
           const { data: enrichedRows } = await supabase
             .from("users")
-            .select("id, current_stage, is_phone_verified, phone_number, country")
+            .select("id, current_stage, is_phone_verified, phone_number")
             .in("id", userIds);
           if (enrichedRows && enrichedRows.length > 0) {
             const enrichMap = {};
@@ -116,7 +116,7 @@ export async function fetchUsersFromSupabase({
                 u.phone_number = enrichMap[u.id]?.phone_number ?? null;
               }
               if (u.country === undefined) {
-                u.country = enrichMap[u.id]?.country ?? null;
+                u.country = null;
               }
             });
           }
@@ -153,20 +153,153 @@ export async function fetchUsersFromSupabase({
   }
 }
 
-let cachedUserRoleId = "44b71348-74d5-42ef-831a-be7c2da4882e";
+let cachedUserRoleId = null;
 async function getUserRoleId() {
   if (cachedUserRoleId) return cachedUserRoleId;
   try {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("roles")
       .select("id")
       .ilike("name", "user")
       .maybeSingle();
-    if (data?.id) cachedUserRoleId = data.id;
+    if (error) {
+      console.warn("Could not fetch user role id:", error.message);
+    }
+    if (data?.id) {
+      cachedUserRoleId = data.id;
+      return cachedUserRoleId;
+    }
   } catch (e) {
     console.error("Error fetching user role id:", e);
   }
-  return cachedUserRoleId || "44b71348-74d5-42ef-831a-be7c2da4882e";
+  return null;
+}
+
+function normalizeYear(y) {
+  if (y >= 1000) return y;
+  if (y >= 0 && y < 100) {
+    return y < 70 ? 2000 + y : 1900 + y;
+  }
+  return y;
+}
+
+export function parseAnyDate(input) {
+  if (!input) return null;
+
+  if (input instanceof Date) {
+    if (isNaN(input.getTime())) return null;
+    return {
+      year: input.getFullYear(),
+      month: input.getMonth() + 1,
+      day: input.getDate(),
+    };
+  }
+
+  if (typeof input === "number") {
+    const ts = input < 1e11 ? input * 1000 : input;
+    const d = new Date(ts);
+    if (!isNaN(d.getTime())) {
+      return {
+        year: d.getFullYear(),
+        month: d.getMonth() + 1,
+        day: d.getDate(),
+      };
+    }
+    return null;
+  }
+
+  const str = String(input).trim();
+  if (!str) return null;
+
+  if (/^\d{10,13}$/.test(str)) {
+    const ts = Number(str) < 1e11 ? Number(str) * 1000 : Number(str);
+    const d = new Date(ts);
+    if (!isNaN(d.getTime())) {
+      return {
+        year: d.getFullYear(),
+        month: d.getMonth() + 1,
+        day: d.getDate(),
+      };
+    }
+  }
+
+  if (str.includes("T")) {
+    const d = new Date(str);
+    if (!isNaN(d.getTime())) {
+      return {
+        year: d.getFullYear(),
+        month: d.getMonth() + 1,
+        day: d.getDate(),
+      };
+    }
+  }
+
+  const parts = str.split(/[-/.\s]+/).filter(Boolean);
+  if (parts.length >= 3) {
+    const p0 = Number(parts[0]);
+    const p1 = Number(parts[1]);
+    const p2 = Number(parts[2]);
+
+    if (!isNaN(p0) && !isNaN(p1) && !isNaN(p2)) {
+      // Format: YYYY-MM-DD or YYYY/MM/DD
+      if (parts[0].length === 4 || p0 > 1000) {
+        return { year: p0, month: p1, day: p2 };
+      }
+
+      // Format: MM-DD-YY, MM DD YY, MM/DD/YY, DD-MM-YY, DD-MM-YYYY, etc.
+      const year = normalizeYear(p2);
+
+      // If p0 > 12 -> must be DD-MM-YY (e.g. 25-11-26)
+      if (p0 > 12 && p1 <= 12) {
+        return { year, month: p1, day: p0 };
+      }
+      // If p1 > 12 -> must be MM-DD-YY (e.g. 11-25-26)
+      if (p1 > 12 && p0 <= 12) {
+        return { year, month: p0, day: p1 };
+      }
+
+      // When both p0 <= 12 and p1 <= 12 (e.g. 11 04 26):
+      const currentMonth = new Date().getMonth() + 1;
+      if (p0 === currentMonth && p1 !== currentMonth) {
+        return { year, month: p0, day: p1 }; // MM DD YY
+      }
+      if (p1 === currentMonth && p0 !== currentMonth) {
+        return { year, month: p1, day: p0 }; // DD MM YY
+      }
+
+      // If space-separated ("MM DD YY")
+      if (str.includes(" ") && !str.includes("-") && !str.includes("/")) {
+        return { year, month: p0, day: p1 }; // MM DD YY
+      }
+
+      return { year, month: p1, day: p0 };
+    }
+  }
+
+  const native = new Date(str);
+  if (!isNaN(native.getTime())) {
+    return {
+      year: native.getFullYear(),
+      month: native.getMonth() + 1,
+      day: native.getDate(),
+    };
+  }
+
+  return null;
+}
+
+function getStartDateISO(dateInput) {
+  const p = parseAnyDate(dateInput);
+  if (!p) return null;
+  const d = new Date(p.year, p.month - 1, p.day, 0, 0, 0, 0);
+  return d.toISOString();
+}
+
+function getEndDateISO(dateInput) {
+  const p = parseAnyDate(dateInput);
+  if (!p) return null;
+  const d = new Date(p.year, p.month - 1, p.day, 23, 59, 59, 999);
+  return d.toISOString();
 }
 
 function applySearchFilter(query, search) {
@@ -188,15 +321,17 @@ function applySearchFilter(query, search) {
 }
 
 function applyDateFilter(query, start_date, end_date) {
-  if (start_date && start_date.trim()) {
-    const [sY, sM, sD] = start_date.split("-").map(Number);
-    const startISO = new Date(sY, sM - 1, sD, 0, 0, 0, 0).toISOString();
-    query = query.gte("created_at", startISO);
+  if (start_date && String(start_date).trim()) {
+    const startISO = getStartDateISO(start_date);
+    if (startISO) {
+      query = query.gte("created_at", startISO);
+    }
   }
-  if (end_date && end_date.trim()) {
-    const [eY, eM, eD] = end_date.split("-").map(Number);
-    const endISO = new Date(eY, eM - 1, eD, 23, 59, 59, 999).toISOString();
-    query = query.lte("created_at", endISO);
+  if (end_date && String(end_date).trim()) {
+    const endISO = getEndDateISO(end_date);
+    if (endISO) {
+      query = query.lte("created_at", endISO);
+    }
   }
   return query;
 }
@@ -216,9 +351,7 @@ function applyCountryFilter(query, targetCountry) {
   if (targetCountry && targetCountry !== "all") {
     const cleanDigits = targetCountry.replace(/[^\d]/g, "");
     if (cleanDigits) {
-      return query.or(`phone_number.like.${targetCountry}%,phone_number.like.+${cleanDigits}%,phone_number.like.${cleanDigits}%,country.ilike.%${targetCountry}%,country_code.ilike.%${targetCountry}%`);
-    } else {
-      return query.or(`country.ilike.%${targetCountry}%,country_code.ilike.%${targetCountry}%`);
+      return query.or(`phone_number.like.${targetCountry}%,phone_number.like.+${cleanDigits}%,phone_number.like.${cleanDigits}%`);
     }
   }
   return query;

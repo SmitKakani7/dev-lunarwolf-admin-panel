@@ -150,6 +150,90 @@ export async function fetchUsersFromSupabase({
   }
 }
 
+let cachedUserRoleId = "44b71348-74d5-42ef-831a-be7c2da4882e";
+async function getUserRoleId() {
+  if (cachedUserRoleId) return cachedUserRoleId;
+  try {
+    const { data } = await supabase
+      .from("roles")
+      .select("id")
+      .ilike("name", "user")
+      .maybeSingle();
+    if (data?.id) cachedUserRoleId = data.id;
+  } catch (e) {
+    console.error("Error fetching user role id:", e);
+  }
+  return cachedUserRoleId || "44b71348-74d5-42ef-831a-be7c2da4882e";
+}
+
+function applySearchFilter(query, search) {
+  if (!search || !search.trim()) return query;
+  const term = search.trim();
+  const parts = term.split(/\s+/).filter(Boolean);
+  if (parts.length > 1) {
+    const p1 = parts[0];
+    const p2 = parts.slice(1).join(" ");
+    return query.or(
+      `and(first_name.ilike.%${p1}%,last_name.ilike.%${p2}%),` +
+      `and(first_name.ilike.%${p2}%,last_name.ilike.%${p1}%),` +
+      `first_name.ilike.%${term}%,last_name.ilike.%${term}%,email.ilike.%${term}%,phone_number.ilike.%${term}%`
+    );
+  }
+  return query.or(
+    `first_name.ilike.%${term}%,last_name.ilike.%${term}%,email.ilike.%${term}%,phone_number.ilike.%${term}%`
+  );
+}
+
+function applyDateFilter(query, start_date, end_date) {
+  if (start_date && start_date.trim()) {
+    const [sY, sM, sD] = start_date.split("-").map(Number);
+    const startISO = new Date(sY, sM - 1, sD, 0, 0, 0, 0).toISOString();
+    query = query.gte("created_at", startISO);
+  }
+  if (end_date && end_date.trim()) {
+    const [eY, eM, eD] = end_date.split("-").map(Number);
+    const endISO = new Date(eY, eM - 1, eD, 23, 59, 59, 999).toISOString();
+    query = query.lte("created_at", endISO);
+  }
+  return query;
+}
+
+function applyEmailVerifiedFilter(query, email_verified) {
+  if (email_verified && email_verified !== "all") {
+    if (email_verified === "verified") {
+      return query.eq("is_email_verified", true);
+    } else {
+      return query.or("is_email_verified.is.null,is_email_verified.eq.false");
+    }
+  }
+  return query;
+}
+
+function applyCountryFilter(query, targetCountry) {
+  if (targetCountry && targetCountry !== "all") {
+    const cleanDigits = targetCountry.replace(/[^\d]/g, "");
+    if (cleanDigits) {
+      return query.or(`phone_number.like.${targetCountry}%,phone_number.like.+${cleanDigits}%,phone_number.like.${cleanDigits}%,country.ilike.%${targetCountry}%,country_code.ilike.%${targetCountry}%`);
+    } else {
+      return query.or(`country.ilike.%${targetCountry}%,country_code.ilike.%${targetCountry}%`);
+    }
+  }
+  return query;
+}
+
+function applyUtmFilters(query, utm_source, utm_medium, utm_campaign) {
+  if (utm_source && utm_source.trim()) {
+    query = query.ilike("utm_source", `%${utm_source.trim()}%`);
+  }
+  if (utm_medium && utm_medium.trim()) {
+    query = query.ilike("utm_medium", `%${utm_medium.trim()}%`);
+  }
+  if (utm_campaign && utm_campaign.trim()) {
+    query = query.ilike("utm_campaign", `%${utm_campaign.trim()}%`);
+  }
+  return query;
+}
+
 /**
  * Fallback table fetcher if RPC function is not yet created in SQL Editor
  */
@@ -172,52 +256,92 @@ async function fallbackTableFetchUsers({
   utm_medium = "",
   utm_campaign = "",
 } = {}) {
-  let userRoleId = null;
-  try {
-    const { data: userRoleData } = await supabase
-      .from("roles")
-      .select("id")
-      .ilike("name", "user")
-      .maybeSingle();
-    if (userRoleData) userRoleId = userRoleData.id;
-  } catch (e) {
-    console.error("Error fetching user role id:", e);
+  const userRoleId = await getUserRoleId();
+
+  let usersQuery = supabase.from("users").select(`
+    *,
+    roles!users_role_id_fkey(name)
+  `, { count: "exact" });
+
+  if (role_id && role_id !== "all") {
+    usersQuery = usersQuery.eq("role_id", role_id);
+  } else if (userRoleId) {
+    usersQuery = usersQuery.eq("role_id", userRoleId);
   }
 
-  const hasSearch = search && search.trim() !== "";
-  const hasRole = role_id !== "";
-  const hasCountry = country && country.trim() !== "" && country !== "all";
-  const hasStartDate = Boolean(start_date && start_date.trim() !== "");
-  const hasEndDate = Boolean(end_date && end_date.trim() !== "");
+  const effectiveCountry = country_code || country;
+  usersQuery = applyDateFilter(usersQuery, start_date, end_date);
+  usersQuery = applyEmailVerifiedFilter(usersQuery, email_verified);
+  usersQuery = applyCountryFilter(usersQuery, effectiveCountry);
+  usersQuery = applyUtmFilters(usersQuery, utm_source, utm_medium, utm_campaign);
+  usersQuery = applySearchFilter(usersQuery, search);
+
   const hasUtilizationFilter = credit_utilization && credit_utilization !== "all";
-  const hasEmailVerifiedFilter = email_verified && email_verified !== "all";
   const hasLoginBonusFilter = login_bonus && login_bonus !== "all";
   const hasNumericFilter = numeric_field && numeric_operator && numeric_value !== undefined && numeric_value !== "";
-  const hasUtmSourceFilter = utm_source && utm_source.trim() !== "";
-  const hasUtmMediumFilter = utm_medium && utm_medium.trim() !== "";
-  const hasUtmCampaignFilter = utm_campaign && utm_campaign.trim() !== "";
+  const needsCreditFiltering = hasUtilizationFilter || hasLoginBonusFilter || hasNumericFilter;
 
+  if (!needsCreditFiltering) {
+    const from = (page - 1) * limit;
+    const to = from + limit - 1;
+
+    const { data: users, count, error: usersErr } = await usersQuery
+      .order("created_at", { ascending: false })
+      .range(from, to);
+
+    if (usersErr) throw usersErr;
+
+    const userList = users || [];
+
+    if (userList.length > 0) {
+      const userIds = userList.map((u) => u.id).filter(Boolean);
+      const creditsData = await fetchCreditsByUserIds(userIds);
+      const creditsMap = {};
+      creditsData.forEach((r) => {
+        creditsMap[r.user_id] = {
+          available: r.available_credits ?? 0,
+          total: r.total_credits ?? 0,
+        };
+      });
+      userList.forEach((u) => {
+        const c = creditsMap[u.id] || { available: 0, total: 0 };
+        u.available_credits = c.available;
+        u.total_credits = c.total;
+        u.used_credits = Math.max(0, c.total - c.available);
+      });
+    }
+
+    return {
+      data: userList,
+      total: count || 0,
+      page,
+      limit,
+      total_pages: Math.ceil((count || 0) / limit) || 1,
+    };
+  }
+
+  // Credit or numeric filters path
   const [usersRes, creditsRes, historyRes, depositHistoryRes, lotsHistoryRes] = await Promise.all([
-    supabase.from("users").select(`
-      *,
-      roles!users_role_id_fkey(name)
-    `),
-    supabase.from("user_credit_management").select("user_id, available_credits, total_credits"),
+    usersQuery.order("created_at", { ascending: false }).range(0, 49999),
+    supabase.from("user_credit_management").select("user_id, available_credits, total_credits").range(0, 49999),
     supabase
       .from("credit_history")
       .select("user_id, amount")
       .eq("transaction_type", "add")
-      .or("description.ilike.%Newera%,description.ilike.%popup%,description.ilike.%Automatic credits awarded%,description.ilike.%Automatic credits%"),
+      .or("description.ilike.%Newera%,description.ilike.%popup%,description.ilike.%Automatic credits awarded%,description.ilike.%Automatic credits%")
+      .range(0, 49999),
     supabase
       .from("credit_history")
       .select("user_id")
       .eq("transaction_type", "add")
-      .ilike("description", "%deposit%"),
+      .ilike("description", "%deposit%")
+      .range(0, 49999),
     supabase
       .from("credit_history")
       .select("user_id")
       .eq("transaction_type", "add")
       .or("description.ilike.%lot%,description.ilike.%lots%")
+      .range(0, 49999)
   ]);
 
   if (usersRes.error) throw usersRes.error;
@@ -242,64 +366,6 @@ async function fallbackTableFetchUsers({
 
   let filtered = usersRes.data || [];
 
-  if (hasRole) {
-    filtered = filtered.filter((u) => u.role_id === role_id);
-  } else if (userRoleId) {
-    filtered = filtered.filter((u) => u.role_id === userRoleId);
-  }
-
-  if (hasCountry) {
-    const target = (country_code || country).trim().toLowerCase();
-    const cleanTargetDigits = target.replace(/\D/g, "");
-    filtered = filtered.filter((u) => {
-      const uCountry = (u.country || "").toLowerCase();
-      const uCountryCode = (u.country_code || "").toLowerCase();
-      const phone = (u.phone_number || "").toLowerCase();
-      const cleanPhoneDigits = phone.replace(/\D/g, "");
-      return (
-        uCountry === target ||
-        uCountryCode === target ||
-        (target.startsWith("+") && phone.startsWith(target)) ||
-        (cleanTargetDigits && (phone.startsWith(cleanTargetDigits) || cleanPhoneDigits.startsWith(cleanTargetDigits)))
-      );
-    });
-  }
-
-  // Date Filtering on created_at
-  if (hasStartDate) {
-    const [sY, sM, sD] = start_date.split("-").map(Number);
-    const startTimestamp = new Date(sY, sM - 1, sD, 0, 0, 0, 0).getTime();
-    filtered = filtered.filter((u) => {
-      if (!u.created_at) return false;
-      return new Date(u.created_at).getTime() >= startTimestamp;
-    });
-  }
-
-  if (hasEndDate) {
-    const [eY, eM, eD] = end_date.split("-").map(Number);
-    const endTimestamp = new Date(eY, eM - 1, eD, 23, 59, 59, 999).getTime();
-    filtered = filtered.filter((u) => {
-      if (!u.created_at) return false;
-      return new Date(u.created_at).getTime() <= endTimestamp;
-    });
-  }
-
-  if (hasSearch) {
-    const q = search.trim().toLowerCase();
-    const parts = q.split(/\s+/).filter(Boolean);
-    filtered = filtered.filter((u) => {
-      const first = (u.first_name || "").toLowerCase();
-      const last = (u.last_name || "").toLowerCase();
-      const full = `${first} ${last}`.trim();
-      const email = (u.email || "").toLowerCase();
-      const phone = (u.phone_number || "").toLowerCase();
-      const uCountry = (u.country || "").toLowerCase();
-      const searchable = `${first} ${last} ${full} ${email} ${phone} ${uCountry}`;
-
-      return parts.every((p) => searchable.includes(p));
-    });
-  }
-
   if (hasUtilizationFilter) {
     filtered = filtered.filter((u) => {
       const info = creditsMap[u.id] || { available: 0, total: 0 };
@@ -319,11 +385,6 @@ async function fallbackTableFetchUsers({
       if (credit_utilization === "unused") return info.total > 0 && info.available === info.total;
       return true;
     });
-  }
-
-  if (hasEmailVerifiedFilter) {
-    const isTargetVerified = email_verified === "verified";
-    filtered = filtered.filter((u) => !!u.is_email_verified === isTargetVerified);
   }
 
   if (hasLoginBonusFilter) {
@@ -358,19 +419,6 @@ async function fallbackTableFetchUsers({
     }
   }
 
-  if (hasUtmSourceFilter) {
-    const srcQuery = utm_source.trim().toLowerCase();
-    filtered = filtered.filter((u) => (u.utm_source || "").toLowerCase().includes(srcQuery));
-  }
-  if (hasUtmMediumFilter) {
-    const medQuery = utm_medium.trim().toLowerCase();
-    filtered = filtered.filter((u) => (u.utm_medium || "").toLowerCase().includes(medQuery));
-  }
-  if (hasUtmCampaignFilter) {
-    const campQuery = utm_campaign.trim().toLowerCase();
-    filtered = filtered.filter((u) => (u.utm_campaign || "").toLowerCase().includes(campQuery));
-  }
-
   filtered.sort((a, b) => {
     const dateA = a.created_at ? new Date(a.created_at) : new Date(0);
     const dateB = b.created_at ? new Date(b.created_at) : new Date(0);
@@ -381,12 +429,19 @@ async function fallbackTableFetchUsers({
   const from = (page - 1) * limit;
   const paginatedData = filtered.slice(from, from + limit);
 
+  paginatedData.forEach((u) => {
+    const c = creditsMap[u.id] || { available: 0, total: 0 };
+    u.available_credits = c.available;
+    u.total_credits = c.total;
+    u.used_credits = Math.max(0, c.total - c.available);
+  });
+
   return {
     data: paginatedData,
     total,
     page,
     limit,
-    total_pages: Math.ceil(total / limit),
+    total_pages: Math.ceil(total / limit) || 1,
   };
 }
 

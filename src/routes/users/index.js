@@ -202,7 +202,7 @@ export default function UsersPage() {
           "Joined Date": "",
           "Name": "",
           "Email": "",
-          "Phone Number": "",
+          "Contact Number": "",
           "Status": "",
           "Email Status": "",
           "Phone Status": "",
@@ -224,7 +224,7 @@ export default function UsersPage() {
             "Joined Date": u.created_at ? new Date(u.created_at).toLocaleDateString("en-GB") : "—",
             "Name": `${u.first_name || ""} ${u.last_name || ""}`.trim() || "—",
             "Email": u.email || "—",
-            "Phone Number": isNumberMasking ? maskPhoneNumber(u.phone_number) : (u.phone_number || "—"),
+            "Contact Number": u.phone_number || "—",
             "Status": u.is_active ? "Active" : "Inactive",
             "Email Status": u.is_email_verified ? "Verified" : "Unverified",
             "Phone Status": u.is_phone_verified ? "Verified" : "Unverified",
@@ -314,7 +314,7 @@ export default function UsersPage() {
       doc.text(`Generated on ${new Date().toLocaleDateString("en-GB")}`, 14, 26);
 
       const tableHeaders = [
-        ["Sr No.", "Month", "Joined Date", "Name", "Email", "Phone", "Status", "Email Status", "Phone Status", "Remaining Credits", "Total Credits", "Used Credits", "Current Stage", "UTM Source", "UTM Medium", "UTM Campaign"]
+        ["Sr No.", "Month", "Joined Date", "Name", "Email", "Contact Number", "Status", "Email Status", "Phone Status", "Remaining Credits", "Total Credits", "Used Credits", "Current Stage", "UTM Source", "UTM Medium", "UTM Campaign"]
       ];
 
       const tableRows = [];
@@ -345,7 +345,7 @@ export default function UsersPage() {
             u.created_at ? new Date(u.created_at).toLocaleDateString("en-GB") : "—",
             `${u.first_name || ""} ${u.last_name || ""}`.trim() || "—",
             u.email || "—",
-            isNumberMasking ? maskPhoneNumber(u.phone_number) : (u.phone_number || "—"),
+            u.phone_number || "—",
             u.is_active ? "Active" : "Inactive",
             u.is_email_verified ? "Verified" : "Unverified",
             u.is_phone_verified ? "Verified" : "Unverified",

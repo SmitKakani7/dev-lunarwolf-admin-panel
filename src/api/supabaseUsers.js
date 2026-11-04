@@ -92,13 +92,13 @@ export async function fetchUsersFromSupabase({
         ...u,
         roles: u.roles || (u.role_name ? { name: u.role_name } : undefined),
       }));
-      // Enrich current_stage & is_phone_verified from users table if RPC response does not return them
-      if (userList.length > 0 && (userList[0].current_stage === undefined || userList[0].is_phone_verified === undefined)) {
+      // Enrich current_stage, is_phone_verified, phone_number & country from users table if RPC response does not return them
+      if (userList.length > 0 && (userList[0].current_stage === undefined || userList[0].is_phone_verified === undefined || userList[0].phone_number === undefined)) {
         const userIds = userList.map((u) => u.id).filter(Boolean);
         if (userIds.length > 0) {
           const { data: enrichedRows } = await supabase
             .from("users")
-            .select("id, current_stage, is_phone_verified")
+            .select("id, current_stage, is_phone_verified, phone_number, country")
             .in("id", userIds);
           if (enrichedRows && enrichedRows.length > 0) {
             const enrichMap = {};
@@ -111,6 +111,9 @@ export async function fetchUsersFromSupabase({
               }
               if (u.is_phone_verified === undefined) {
                 u.is_phone_verified = enrichMap[u.id]?.is_phone_verified ?? false;
+              }
+              if (u.phone_number === undefined) {
+                u.phone_number = enrichMap[u.id]?.phone_number ?? null;
               }
               if (u.country === undefined) {
                 u.country = enrichMap[u.id]?.country ?? null;

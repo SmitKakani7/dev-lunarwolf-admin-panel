@@ -170,7 +170,7 @@ export default function UsersPage() {
     try {
       const res = await fetchUsersFromSupabase({
         page: 1,
-        limit: 10000,
+        limit: 50000,
         search: search || undefined,
         country_code: countryFilter || undefined,
         start_date: (startDate && endDate) ? startDate : undefined,
@@ -278,7 +278,7 @@ export default function UsersPage() {
     try {
       const res = await fetchUsersFromSupabase({
         page: 1,
-        limit: 10000,
+        limit: 50000,
         search: search || undefined,
         country_code: countryFilter || undefined,
         start_date: (startDate && endDate) ? startDate : undefined,

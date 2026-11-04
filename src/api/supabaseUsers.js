@@ -240,6 +240,48 @@ function applyUtmFilters(query, utm_source, utm_medium, utm_campaign) {
 /**
  * Fallback table fetcher if RPC function is not yet created in SQL Editor
  */
+/**
+ * Helper to fetch rows from a Supabase query builder, handling chunked pagination
+ * when requesting more than PostgREST's 1,000 max-rows limit per response.
+ */
+async function fetchAllRowsInRange(queryBuilder, from = 0, to = 9999) {
+  const CHUNK_SIZE = 1000;
+  const targetCount = to - from + 1;
+
+  if (targetCount <= CHUNK_SIZE) {
+    const { data, count, error } = await queryBuilder.range(from, to);
+    if (error) throw error;
+    return { data: data || [], count: count ?? (data || []).length };
+  }
+
+  let allData = [];
+  let currentFrom = from;
+  let exactTotalCount = 0;
+
+  while (currentFrom <= to) {
+    const currentTo = Math.min(currentFrom + CHUNK_SIZE - 1, to);
+    const { data: chunk, count: chunkCount, error } = await queryBuilder.range(currentFrom, currentTo);
+    if (error) throw error;
+
+    if (chunkCount !== undefined && exactTotalCount === 0) {
+      exactTotalCount = chunkCount;
+    }
+
+    if (!chunk || chunk.length === 0) break;
+    allData.push(...chunk);
+
+    if (exactTotalCount > 0 && allData.length >= exactTotalCount) break;
+    if (chunk.length < CHUNK_SIZE) break;
+
+    currentFrom += CHUNK_SIZE;
+  }
+
+  return {
+    data: allData,
+    count: exactTotalCount || allData.length,
+  };
+}
+
 async function fallbackTableFetchUsers({
   page = 1,
   limit = 10,
@@ -288,11 +330,11 @@ async function fallbackTableFetchUsers({
     const from = (page - 1) * limit;
     const to = from + limit - 1;
 
-    const { data: users, count, error: usersErr } = await usersQuery
-      .order("created_at", { ascending: false })
-      .range(from, to);
-
-    if (usersErr) throw usersErr;
+    const { data: users, count } = await fetchAllRowsInRange(
+      usersQuery.order("created_at", { ascending: false }),
+      from,
+      to
+    );
 
     const userList = users || [];
 
@@ -325,8 +367,8 @@ async function fallbackTableFetchUsers({
 
   // Credit or numeric filters path
   const [usersRes, creditsRes, historyRes, depositHistoryRes, lotsHistoryRes] = await Promise.all([
-    usersQuery.order("created_at", { ascending: false }).range(0, 49999),
-    supabase.from("user_credit_management").select("user_id, available_credits, total_credits").range(0, 49999),
+    fetchAllRowsInRange(usersQuery.order("created_at", { ascending: false }), 0, 49999),
+    fetchAllRowsInRange(supabase.from("user_credit_management").select("user_id, available_credits, total_credits"), 0, 49999),
     supabase
       .from("credit_history")
       .select("user_id, amount")
@@ -567,19 +609,24 @@ export async function fetchUserCredits(userId) {
 export async function fetchCreditsByUserIds(userIds = []) {
   if (!userIds || !userIds.length) return [];
 
-  // Batch in chunks of 50 to prevent HTTP GET URL length limit errors (HTTP 414 / PostgREST limits)
-  const CHUNK_SIZE = 50;
-  const results = [];
+  const CHUNK_SIZE = 100;
+  const promises = [];
 
   for (let i = 0; i < userIds.length; i += CHUNK_SIZE) {
     const chunk = userIds.slice(i, i + CHUNK_SIZE);
-    const { data, error } = await supabase
-      .from("user_credit_management")
-      .select("user_id, available_credits, total_credits")
-      .in("user_id", chunk);
+    promises.push(
+      supabase
+        .from("user_credit_management")
+        .select("user_id, available_credits, total_credits")
+        .in("user_id", chunk)
+    );
+  }
 
-    if (error) throw error;
-    if (data) results.push(...data);
+  const responses = await Promise.all(promises);
+  const results = [];
+  for (const res of responses) {
+    if (res.error) throw res.error;
+    if (res.data) results.push(...res.data);
   }
 
   return results;

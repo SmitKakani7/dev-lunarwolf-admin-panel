@@ -23,12 +23,19 @@ export async function fetchUsersFromSupabase({
   utm_campaign = "",
 } = {}) {
   const effectiveCountry = country_code || country || "";
-  // If email_verified, country, or date filter is active, use fallback table fetcher for guaranteed filtering
+  const hasNumeric = Boolean(numeric_field);
+  const hasCreditUtilization = Boolean(credit_utilization && credit_utilization !== "all");
+  const hasLoginBonus = Boolean(login_bonus && login_bonus !== "all");
+
+  // Route to fallbackTableFetchUsers for guaranteed filtering when any complex or client-filtered criteria is active
   if (
     (email_verified && email_verified !== "all") ||
     (effectiveCountry && effectiveCountry !== "all") ||
     Boolean(start_date) ||
-    Boolean(end_date)
+    Boolean(end_date) ||
+    hasNumeric ||
+    hasCreditUtilization ||
+    hasLoginBonus
   ) {
     return await fallbackTableFetchUsers({
       page,
@@ -75,7 +82,7 @@ export async function fetchUsersFromSupabase({
       p_login_bonus: login_bonus || null,
       p_num_field: numeric_field || null,
       p_num_operator: numeric_operator || null,
-      p_num_value: numeric_value !== "" && numeric_value !== undefined ? Number(numeric_value) : null,
+      p_num_value: numeric_value !== "" && numeric_value !== undefined ? Number(numeric_value) : (numeric_field ? 0 : null),
       p_utm_source: utm_source || null,
       p_utm_medium: utm_medium || null,
       p_utm_campaign: utm_campaign || null,
@@ -456,7 +463,7 @@ async function fallbackTableFetchUsers({
 
   const hasUtilizationFilter = credit_utilization && credit_utilization !== "all";
   const hasLoginBonusFilter = login_bonus && login_bonus !== "all";
-  const hasNumericFilter = numeric_field && numeric_operator && numeric_value !== undefined && numeric_value !== "";
+  const hasNumericFilter = Boolean(numeric_field);
   const needsCreditFiltering = hasUtilizationFilter || hasLoginBonusFilter || hasNumericFilter;
 
   if (!needsCreditFiltering) {
@@ -578,20 +585,22 @@ async function fallbackTableFetchUsers({
   }
 
   if (hasNumericFilter) {
-    const X = Number(numeric_value);
+    const rawVal = numeric_value !== "" && numeric_value !== undefined ? numeric_value : 0;
+    const X = Number(rawVal);
     if (!isNaN(X)) {
       filtered = filtered.filter((u) => {
         const info = creditsMap[u.id] || { available: 0, total: 0 };
         let val = 0;
         if (numeric_field === "remaining") val = info.available;
         if (numeric_field === "total") val = info.total;
-        if (numeric_field === "used") val = info.total - info.available;
+        if (numeric_field === "used") val = Math.max(0, info.total - info.available);
 
-        if (numeric_operator === "gt") return val > X;
-        if (numeric_operator === "gte") return val >= X;
-        if (numeric_operator === "lt") return val < X;
-        if (numeric_operator === "lte") return val <= X;
-        if (numeric_operator === "eq") return val === X;
+        const op = numeric_operator || "gt";
+        if (op === "gt") return val > X;
+        if (op === "gte") return val >= X;
+        if (op === "lt") return val < X;
+        if (op === "lte") return val <= X;
+        if (op === "eq") return val === X;
         return true;
       });
     }

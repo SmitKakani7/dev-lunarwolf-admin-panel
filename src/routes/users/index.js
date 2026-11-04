@@ -191,7 +191,7 @@ export default function UsersPage() {
         login_bonus: loginBonus || undefined,
         numeric_field: numField || undefined,
         numeric_operator: numOperator || undefined,
-        numeric_value: numValue !== "" ? numValue : undefined,
+        numeric_value: numValue !== "" ? numValue : (numField ? "0" : undefined),
         utm_source: utmSource || undefined,
         utm_medium: utmMedium || undefined,
         utm_campaign: utmCampaign || undefined,
@@ -299,7 +299,7 @@ export default function UsersPage() {
         login_bonus: loginBonus || undefined,
         numeric_field: numField || undefined,
         numeric_operator: numOperator || undefined,
-        numeric_value: numValue !== "" ? numValue : undefined,
+        numeric_value: numValue !== "" ? numValue : (numField ? "0" : undefined),
         utm_source: utmSource || undefined,
         utm_medium: utmMedium || undefined,
         utm_campaign: utmCampaign || undefined,
@@ -444,7 +444,7 @@ export default function UsersPage() {
       login_bonus: loginBonus || undefined,
       numeric_field: numField || undefined,
       numeric_operator: numOperator || undefined,
-      numeric_value: numValue !== "" ? numValue : undefined,
+      numeric_value: numValue !== "" ? numValue : (numField ? "0" : undefined),
       utm_source: utmSource || undefined,
       utm_medium: utmMedium || undefined,
       utm_campaign: utmCampaign || undefined,
@@ -622,10 +622,13 @@ export default function UsersPage() {
               className={styles.filterSelect}
               value={numField}
               onChange={(e) => {
-                setNumField(e.target.value);
-                if (!e.target.value) {
+                const val = e.target.value;
+                setNumField(val);
+                if (!val) {
                   setNumOperator("gt");
                   setNumValue("");
+                } else if (numValue === "") {
+                  setNumValue("0");
                 }
               }}
             >

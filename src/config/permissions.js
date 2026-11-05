@@ -129,8 +129,15 @@ export const SYSTEM_PERMISSIONS = [
       { name: "role_permissions_management", label: "Assign Role Permissions", description: "Access to assigning permissions to roles" },
       { name: "languages_management", label: "Languages Configuration", description: "Access to crm languages lookup settings" },
       { name: "departments_management", label: "Departments Configuration", description: "Access to crm departments lookup settings" },
-      { name: "social_links_management", label: "Social Links Management", description: "Access to manage public community and social media links" }
+      { name: "social_links_management", label: "Social Links Management", description: "Access to manage public community and social media links" },
+      { name: "referral_plan_addons", label: "Referral Plan Addons", description: "Access to referral plan add-on bonus credits" }
     ]
+  },
+  {
+    name: "setting",
+    label: "Referral Plan Addons",
+    description: "Access to manage referral plan add-on bonus credits per plan tier",
+    path: "/admin/referral-plan-addons"
   }
 ];
 

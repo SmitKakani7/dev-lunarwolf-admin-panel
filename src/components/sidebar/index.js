@@ -12,7 +12,7 @@ import UsersIcon from "@/icons/usersIcon";
 import UtilityIcon from "@/icons/utilityIcon";
 import CourseCategoriesIcon from "@/icons/courseCategoriesIcon";
 import LogoutIcon from "@/icons/logoutIcon";
-import { Settings, CreditCard, FolderOpen, Radio, Tag, ShieldCheck, Briefcase, Clock, Calendar, DollarSign, ListFilter, KeyRound, Link2, Share2, Receipt, Mail, Globe, Building2, MessageSquareText, Coins, Send, LayoutTemplate, WalletCards, Users, Layers, Activity, Megaphone } from "lucide-react";
+import { Settings, CreditCard, FolderOpen, Radio, Tag, ShieldCheck, Briefcase, Clock, Calendar, DollarSign, ListFilter, KeyRound, Link2, Share2, Receipt, Mail, Globe, Building2, MessageSquareText, Coins, Send, LayoutTemplate, WalletCards, Users, Layers, Activity, Megaphone, Gift } from "lucide-react";
 import { useSelector, useDispatch } from "react-redux";
 import { logoutUser } from "@/store/slices/authSlice";
 import { SYSTEM_PERMISSIONS } from "@/config/permissions";
@@ -63,6 +63,7 @@ const NAV_ITEMS = [
   { path: "/deposits", label: "Crypto Deposits", icon: Coins },
   { path: "/indicators", label: "Bot Indicators", icon: Activity },
   { path: "/referrals", label: "Affiliate & Referrals", icon: CoursesIcon },
+  { path: "/admin/referral-plan-addons", label: "Referral Plan Addons", icon: Gift },
   { path: "/brokers", label: "Brokers", icon: Building2 },
   { path: "/history", label: "History", icon: CourseCategoriesIcon },
   // { path: "/crm", label: "CRM", icon: UtilityIcon },
@@ -131,7 +132,7 @@ function SidebarInner() {
       if (hasNoRestrictions) return true;
       const requiredPerm = ROUTE_PERMISSIONS[path.toLowerCase().trim()];
       if (!requiredPerm) return true; // public path
-      return permissions.includes(requiredPerm);
+      return permissions.includes(requiredPerm) || (path.includes("referral-plan-addons") && (permissions.includes("setting") || permissions.includes("settings")));
     })
     : []; // render nothing until permissions are known
 

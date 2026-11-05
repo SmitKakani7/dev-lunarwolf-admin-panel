@@ -1,10 +1,14 @@
 import axios from "axios";
 import { supabase } from "@/lib/supabaseClient";
 
-const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL ||
-  process.env.NEXT_PUBLIC_BACKEND_URL ||
-  "http://192.168.0.153:8000";
+const getApiBaseUrl = () => {
+  const base =
+    process.env.NEXT_PUBLIC_API_URL ||
+    process.env.NEXT_PUBLIC_BACKEND_URL ||
+    "";
+  if (!base) return "/api/v1";
+  return base.endsWith("/api/v1") ? base : `${base.replace(/\/+$/, "")}/api/v1`;
+};
 
 const getAuthHeaders = () => {
   let token = "";
@@ -12,6 +16,7 @@ const getAuthHeaders = () => {
     token =
       localStorage.getItem("token") ||
       localStorage.getItem("accessToken") ||
+      localStorage.getItem("access_token") ||
       "";
   }
   return {
@@ -23,7 +28,7 @@ const getAuthHeaders = () => {
 
 /**
  * 1. Admin: List All Commissions
- * Endpoint: GET /api/v1/affiliate/admin/commissions?page=1&limit=20
+ * Endpoint: GET /api/v1/admin/affiliate/commissions?page=1&limit=20
  */
 export const fetchAdminCommissions = async ({
   page = 1,
@@ -35,12 +40,8 @@ export const fetchAdminCommissions = async ({
   if (status && status !== "ALL") params.status = status;
   if (search && search.trim()) params.search = search.trim();
 
-  // Try backend endpoint first
   try {
-    const url = API_BASE_URL.endsWith("/api/v1")
-      ? `${API_BASE_URL}/affiliate/admin/commissions`
-      : `${API_BASE_URL}/api/v1/affiliate/admin/commissions`;
-
+    const url = `${getApiBaseUrl()}/admin/affiliate/commissions`;
     const response = await axios.get(url, {
       headers: getAuthHeaders(),
       params,
@@ -128,7 +129,7 @@ export const fetchAdminCommissions = async ({
 
 /**
  * 2. Admin: List Withdrawal Requests
- * Endpoint: GET /api/v1/affiliate/admin/withdrawals?page=1&limit=20&status=PENDING
+ * Endpoint: GET /api/v1/admin/affiliate/withdrawals?page=1&limit=20&status=PENDING
  */
 export const fetchAdminWithdrawals = async ({
   page = 1,
@@ -140,12 +141,8 @@ export const fetchAdminWithdrawals = async ({
   if (status && status !== "ALL") params.status = status;
   if (search && search.trim()) params.search = search.trim();
 
-  // Try backend endpoint first
   try {
-    const url = API_BASE_URL.endsWith("/api/v1")
-      ? `${API_BASE_URL}/affiliate/admin/withdrawals`
-      : `${API_BASE_URL}/api/v1/affiliate/admin/withdrawals`;
-
+    const url = `${getApiBaseUrl()}/admin/affiliate/withdrawals`;
     const response = await axios.get(url, {
       headers: getAuthHeaders(),
       params,
@@ -230,7 +227,7 @@ export const fetchAdminWithdrawals = async ({
 
 /**
  * 3. Admin: Approve Crypto Withdrawal
- * Endpoint: POST /api/v1/affiliate/admin/withdrawals/{id}/approve
+ * Endpoint: POST /api/v1/admin/affiliate/withdrawals/{id}/approve
  * Payload: { "tx_hash": "0x..." }
  */
 export const approveAdminWithdrawal = async (withdrawalId, { tx_hash }) => {
@@ -242,10 +239,7 @@ export const approveAdminWithdrawal = async (withdrawalId, { tx_hash }) => {
   };
 
   try {
-    const url = API_BASE_URL.endsWith("/api/v1")
-      ? `${API_BASE_URL}/affiliate/admin/withdrawals/${withdrawalId}/approve`
-      : `${API_BASE_URL}/api/v1/affiliate/admin/withdrawals/${withdrawalId}/approve`;
-
+    const url = `${getApiBaseUrl()}/admin/affiliate/withdrawals/${withdrawalId}/approve`;
     const response = await axios.post(url, payload, {
       headers: getAuthHeaders(),
     });
@@ -292,7 +286,7 @@ export const approveAdminWithdrawal = async (withdrawalId, { tx_hash }) => {
 
 /**
  * 4. Admin: Reject Crypto Withdrawal
- * Endpoint: POST /api/v1/affiliate/admin/withdrawals/{id}/reject
+ * Endpoint: POST /api/v1/admin/affiliate/withdrawals/{id}/reject
  * Payload: { "reason": "..." }
  */
 export const rejectAdminWithdrawal = async (withdrawalId, { reason }) => {
@@ -304,10 +298,7 @@ export const rejectAdminWithdrawal = async (withdrawalId, { reason }) => {
   };
 
   try {
-    const url = API_BASE_URL.endsWith("/api/v1")
-      ? `${API_BASE_URL}/affiliate/admin/withdrawals/${withdrawalId}/reject`
-      : `${API_BASE_URL}/api/v1/affiliate/admin/withdrawals/${withdrawalId}/reject`;
-
+    const url = `${getApiBaseUrl()}/admin/affiliate/withdrawals/${withdrawalId}/reject`;
     const response = await axios.post(url, payload, {
       headers: getAuthHeaders(),
     });
@@ -350,6 +341,160 @@ export const rejectAdminWithdrawal = async (withdrawalId, { reason }) => {
       "Failed to reject withdrawal.";
     throw new Error(errorMsg);
   }
+};
+
+/**
+ * 5. Admin: Fetch Commission Slabs & Minimum Referral Requirement
+ * Endpoint: GET /api/v1/admin/affiliate/slabs
+ * Returns: { min_referrals_for_commission, slabs: [{ min_referrals, max_referrals, rate }] }
+ */
+export const fetchAdminSlabs = async () => {
+  try {
+    const url = `${getApiBaseUrl()}/admin/affiliate/slabs`;
+    const response = await axios.get(url, {
+      headers: getAuthHeaders(),
+    });
+    const resData = response?.data?.data !== undefined ? response.data.data : response?.data;
+    return {
+      min_referrals_for_commission: Number(resData?.min_referrals_for_commission ?? 11),
+      slabs: Array.isArray(resData?.slabs) ? resData.slabs : [],
+    };
+  } catch (err) {
+    console.warn("[adminAffiliateService] fetchAdminSlabs error:", err?.message);
+    return {
+      min_referrals_for_commission: 11,
+      slabs: [
+        { min_referrals: 0, max_referrals: 29, rate: 10 },
+        { min_referrals: 30, max_referrals: null, rate: 20 },
+      ],
+    };
+  }
+};
+
+/**
+ * 6. Admin: Save Commission Slabs (Full Replacement)
+ * Endpoint: PUT /api/v1/admin/affiliate/slabs
+ * Body: [{ min_referrals, max_referrals, rate }]
+ */
+export const updateAdminSlabs = async (slabs) => {
+  const validation = validateSlabs(slabs);
+  if (!validation.valid) {
+    throw new Error(validation.error);
+  }
+
+  const payload = slabs.map((s) => ({
+    min_referrals: Number(s.min_referrals),
+    max_referrals: s.max_referrals !== null && s.max_referrals !== undefined && s.max_referrals !== ""
+      ? Number(s.max_referrals)
+      : null,
+    rate: Number(s.rate),
+  }));
+
+  try {
+    const url = `${getApiBaseUrl()}/admin/affiliate/slabs`;
+    const response = await axios.put(url, payload, {
+      headers: getAuthHeaders(),
+    });
+    return response?.data;
+  } catch (err) {
+    const errorMsg =
+      err.response?.data?.detail ||
+      err.response?.data?.message ||
+      err.response?.data?.error ||
+      err.message ||
+      "Failed to update affiliate slabs.";
+    throw new Error(errorMsg);
+  }
+};
+
+/**
+ * 7. Admin: Update Minimum Referrals Requirement for Commission Eligibility
+ * Endpoint: PUT /api/v1/admin/settings
+ * Body: { affiliate_min_referrals_for_commission: number }
+ */
+export const updateAdminMinReferrals = async (minReferrals) => {
+  const num = Number(minReferrals);
+  if (isNaN(num) || num < 0) {
+    throw new Error("Minimum referrals must be a non-negative number.");
+  }
+
+  try {
+    const url = `${getApiBaseUrl()}/admin/settings`;
+    const response = await axios.put(
+      url,
+      { affiliate_min_referrals_for_commission: num },
+      { headers: getAuthHeaders() }
+    );
+    return response?.data;
+  } catch (err) {
+    const errorMsg =
+      err.response?.data?.detail ||
+      err.response?.data?.message ||
+      err.response?.data?.error ||
+      err.message ||
+      "Failed to update minimum referrals setting.";
+    throw new Error(errorMsg);
+  }
+};
+
+/**
+ * Client-side validation for commission slabs
+ * Rules:
+ * - Must be sorted by min_referrals ascending.
+ * - Each max must be greater than or equal to min.
+ * - Each max must be below next min (no overlaps, next.min > prev.max).
+ * - Only the last row may have no max.
+ */
+export const validateSlabs = (slabs) => {
+  if (!Array.isArray(slabs) || slabs.length === 0) {
+    return { valid: false, error: "At least one commission slab is required." };
+  }
+
+  for (let i = 0; i < slabs.length; i++) {
+    const s = slabs[i];
+    const min = Number(s.min_referrals);
+    const max = (s.max_referrals !== null && s.max_referrals !== undefined && s.max_referrals !== "")
+      ? Number(s.max_referrals)
+      : null;
+    const rate = Number(s.rate);
+
+    if (isNaN(min) || min < 0) {
+      return { valid: false, error: `Row ${i + 1}: Minimum referrals must be a non-negative number.` };
+    }
+    if (isNaN(rate) || rate < 0 || rate > 100) {
+      return { valid: false, error: `Row ${i + 1}: Commission rate must be between 0% and 100%.` };
+    }
+
+    const isLast = i === slabs.length - 1;
+    if (!isLast && max === null) {
+      return { valid: false, error: `Row ${i + 1}: Only the last slab may leave Max Referrals empty.` };
+    }
+
+    if (max !== null) {
+      if (isNaN(max) || max < min) {
+        return { valid: false, error: `Row ${i + 1}: Max referrals (${max}) cannot be less than Min referrals (${min}).` };
+      }
+    }
+
+    if (i > 0) {
+      const prev = slabs[i - 1];
+      const prevMin = Number(prev.min_referrals);
+      const prevMax = Number(prev.max_referrals);
+
+      if (min <= prevMin) {
+        return { valid: false, error: `Row ${i + 1}: Slabs must be sorted in strictly ascending order by Min referrals.` };
+      }
+
+      if (prev.max_referrals !== null && min <= prevMax) {
+        return {
+          valid: false,
+          error: `Overlap detected between Row ${i} (max: ${prevMax}) and Row ${i + 1} (min: ${min}). Min must be greater than previous Max.`,
+        };
+      }
+    }
+  }
+
+  return { valid: true };
 };
 
 /**

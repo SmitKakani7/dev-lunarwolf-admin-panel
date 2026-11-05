@@ -14,6 +14,7 @@ import NoDataFound from "@/components/noDataFound";
 import PagePagination from "@/components/pagePagination";
 import AffiliateCommissionsTab from "./components/AffiliateCommissionsTab";
 import AffiliateWithdrawalsTab from "./components/AffiliateWithdrawalsTab";
+import AffiliateSlabsTab from "./components/AffiliateSlabsTab";
 import { toast } from "sonner";
 import * as XLSX from "xlsx";
 import { groupDataByMonth } from "@/utils/exportHelpers";
@@ -40,6 +41,8 @@ function ReferralsPageInner() {
       ? "commissions"
       : tabParam === "withdrawals"
       ? "withdrawals"
+      : tabParam === "slabs"
+      ? "slabs"
       : "referrals";
 
   // Authentication & Permissions check
@@ -388,18 +391,51 @@ function ReferralsPageInner() {
       <div className={styles.headerSection}>
         <h2>
           {activeTab === "commissions"
-            ? "Affiliate Commissions"
+            ? "Affiliate Commissions Ledger"
             : activeTab === "withdrawals"
             ? "Affiliate Withdrawal Requests"
+            : activeTab === "slabs"
+            ? "Affiliate Commission Slabs & Settings"
             : "Affiliate & Referral Management"}
         </h2>
         <p>
           {activeTab === "commissions"
-            ? "Track and manage all affiliate commissions generated across user subscriptions."
+            ? "Track and audit all affiliate commissions generated across user subscriptions and deposits."
             : activeTab === "withdrawals"
             ? "Review, approve on-chain crypto payouts, and manage affiliate withdrawal requests."
+            : activeTab === "slabs"
+            ? "Configure tier milestones, commission percentage rates, and minimum qualification thresholds."
             : "Manage user referral networks and track referred users."}
         </p>
+      </div>
+
+      {/* Tabs navigation row */}
+      <div style={{ display: "flex", gap: "10px", marginBottom: "20px", borderBottom: "1px solid rgba(255,255,255,0.08)", paddingBottom: "12px", flexWrap: "wrap" }}>
+        {[
+          { key: "referrals", label: "User Referrals" },
+          { key: "commissions", label: "Commissions Ledger" },
+          { key: "withdrawals", label: "Withdrawal Requests" },
+          { key: "slabs", label: "Commission Slabs" }
+        ].map((t) => (
+          <button
+            key={t.key}
+            type="button"
+            onClick={() => router.push(`/referrals?tab=${t.key}`)}
+            style={{
+              background: activeTab === t.key ? "#18C98B" : "rgba(255,255,255,0.05)",
+              color: activeTab === t.key ? "#040605" : "rgba(255,255,255,0.7)",
+              border: activeTab === t.key ? "none" : "1px solid rgba(255,255,255,0.1)",
+              borderRadius: "8px",
+              padding: "8px 18px",
+              fontSize: "13px",
+              fontWeight: 700,
+              cursor: "pointer",
+              transition: "all 0.2s ease"
+            }}
+          >
+            {t.label}
+          </button>
+        ))}
       </div>
 
       {/* Tab 1: User Referrals Tree & List */}
@@ -692,6 +728,9 @@ function ReferralsPageInner() {
 
       {/* Tab 3: Withdrawal Requests */}
       {activeTab === "withdrawals" && <AffiliateWithdrawalsTab />}
+
+      {/* Tab 4: Commission Slabs */}
+      {activeTab === "slabs" && <AffiliateSlabsTab />}
     </div>
   );
 }

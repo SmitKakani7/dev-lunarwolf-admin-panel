@@ -23,6 +23,7 @@ const AFFILIATE_SUBMENUS = [
   { key: "referrals", label: "User Referrals", icon: Users, path: "/referrals?tab=referrals" },
   { key: "commissions", label: "Commissions", icon: DollarSign, path: "/referrals?tab=commissions" },
   { key: "withdrawals", label: "Withdrawal Requests", icon: WalletCards, path: "/referrals?tab=withdrawals" },
+  { key: "slabs", label: "Commission Slabs", icon: Layers, path: "/referrals?tab=slabs" },
 ];
 
 const EMAIL_SUBMENUS = [

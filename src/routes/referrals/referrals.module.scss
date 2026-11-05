@@ -6,9 +6,21 @@
   flex: 1;
   min-height: 0;
   height: 100%;
-  overflow: hidden;
+  overflow-y: auto;
+  overflow-x: hidden;
   background: #000000;
-  padding: 20px 24px 0;
+  padding: 20px 24px 40px;
+
+  scrollbar-width: thin;
+  scrollbar-color: #262626 transparent;
+
+  &::-webkit-scrollbar {
+    width: 6px;
+  }
+  &::-webkit-scrollbar-thumb {
+    background: #262626;
+    border-radius: 4px;
+  }
 }
 
 .headerSection {
@@ -510,9 +522,9 @@
   display: flex;
   flex-direction: column;
   flex: 1;
-  min-height: 0;
+  min-height: min-content;
   gap: 16px;
-  overflow: hidden;
+  overflow: visible;
 }
 
 /* ==========================================================================

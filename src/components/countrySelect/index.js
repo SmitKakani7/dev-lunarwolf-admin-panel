@@ -38,7 +38,8 @@ export default function CountrySelect({
           c.dialCode.toLowerCase() === v ||
           c.dialCode.replace(/^\+/, "").toLowerCase() === vNoPlus ||
           c.code.toLowerCase() === v ||
-          c.name.toLowerCase() === v
+          c.name.toLowerCase() === v ||
+          (v === "united states" && c.name.toLowerCase().includes("united states"))
       ) || null
     );
   }, [value, countries]);
@@ -96,8 +97,11 @@ export default function CountrySelect({
       onChange("", null);
     } else {
       let val = countryItem.dialCode || countryItem.code;
-      if (valueType === "name") val = countryItem.name;
-      else if (valueType === "code") val = countryItem.code;
+      if (valueType === "name") {
+        val = countryItem.name === "United States / Canada" ? "United States" : countryItem.name;
+      } else if (valueType === "code") {
+        val = countryItem.code;
+      }
       onChange(val, countryItem);
     }
     setIsOpen(false);

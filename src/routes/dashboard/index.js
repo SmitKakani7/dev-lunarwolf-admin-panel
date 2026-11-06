@@ -123,6 +123,7 @@ export default function DashboardPage() {
           value={selectedCountry}
           onChange={(val) => setSelectedCountry(val)}
           placeholder="Filter by Country"
+          valueType="name"
         />
       </div>
     ),

@@ -6,9 +6,9 @@ export const getDashboardStats = () =>
 export const getDashboardCharts = (params) =>
   axiosInstance.get("/admin/dashboard/charts", { params });
 
-export const getAdminDashboardDataApi = (roleId = null, countryCode = null) => {
+export const getAdminDashboardDataApi = (roleId = null, region = null) => {
   const params = {};
   if (roleId) params.role_id = roleId;
-  if (countryCode) params.country_code = countryCode;
+  if (region) params.region = region;
   return axiosInstance.get("/dashboard/admin", { params });
 };

@@ -1,5 +1,6 @@
 import { supabase } from "@/lib/supabaseClient";
 import axiosInstance from "@/lib/axiosInstance";
+import { POPULAR_COUNTRIES } from "@/constants/countryCodes";
 
 /**
  * Normalizes backend response from /api/v1/dashboard/admin into frontend structure.
@@ -159,15 +160,15 @@ export function normalizeAdminDashboardResponse(rawResponse) {
 /**
  * Fetches dashboard summary statistics, registration trends, and recent signups.
  */
-export async function fetchDashboardData(roleId = null, countryCode = null) {
+export async function fetchDashboardData(roleId = null, region = null) {
   // 1. Attempt to call Backend API /api/v1/dashboard/admin
   try {
     const params = {};
     if (roleId) params.role_id = roleId;
-    if (countryCode) params.country_code = countryCode;
+    if (region) params.region = region;
     const res = await axiosInstance.get("/dashboard/admin", { params });
     if (res?.data) {
-      console.log("Dashboard loaded from Backend API /dashboard/admin:", res.data);
+      console.log("Dashboard loaded from Backend API /dashboard/admin with region:", region, res.data);
       return normalizeAdminDashboardResponse(res.data);
     }
   } catch (apiErr) {
@@ -189,10 +190,28 @@ export async function fetchDashboardData(roleId = null, countryCode = null) {
   }
 
   const targetRoleId = userRoleId || roleId;
-  const countryDigits = countryCode ? countryCode.replace(/\D/g, "") : "";
-  const countryFilterPattern = countryDigits
-    ? `phone_number.like.+${countryDigits}%,phone_number.like.${countryDigits}%`
-    : null;
+
+  // Look up country dial code if region is a known country name
+  const matchedCountry = POPULAR_COUNTRIES.find(
+    (c) =>
+      c.name.toLowerCase() === (region || "").toLowerCase() ||
+      c.dialCode.toLowerCase() === (region || "").toLowerCase() ||
+      (region && c.name.toLowerCase().includes(region.toLowerCase()))
+  );
+  const countryDigits = matchedCountry
+    ? matchedCountry.dialCode.replace(/\D/g, "")
+    : region ? region.replace(/\D/g, "") : "";
+
+  // Support matching either the region column directly OR phone_number pattern as fallback
+  let regionFilterPattern = null;
+  if (region) {
+    const cleanRegion = region.replace(" / Canada", "").trim();
+    if (countryDigits) {
+      regionFilterPattern = `region.ilike.%${cleanRegion}%,phone_number.like.+${countryDigits}%,phone_number.like.${countryDigits}%`;
+    } else {
+      regionFilterPattern = `region.ilike.%${cleanRegion}%`;
+    }
+  }
 
   // 1. Fetch total users (approved only)
   let totalUsersQuery = supabase
@@ -202,8 +221,8 @@ export async function fetchDashboardData(roleId = null, countryCode = null) {
   if (targetRoleId) {
     totalUsersQuery = totalUsersQuery.eq("role_id", targetRoleId);
   }
-  if (countryFilterPattern) {
-    totalUsersQuery = totalUsersQuery.or(countryFilterPattern);
+  if (regionFilterPattern) {
+    totalUsersQuery = totalUsersQuery.or(regionFilterPattern);
   }
   const { count: totalUsers, error: err1 } = await totalUsersQuery;
   if (err1) throw err1;
@@ -217,8 +236,8 @@ export async function fetchDashboardData(roleId = null, countryCode = null) {
   if (targetRoleId) {
     activeUsersQuery = activeUsersQuery.eq("role_id", targetRoleId);
   }
-  if (countryFilterPattern) {
-    activeUsersQuery = activeUsersQuery.or(countryFilterPattern);
+  if (regionFilterPattern) {
+    activeUsersQuery = activeUsersQuery.or(regionFilterPattern);
   }
   const { count: activeUsers, error: err2 } = await activeUsersQuery;
   if (err2) throw err2;
@@ -231,8 +250,8 @@ export async function fetchDashboardData(roleId = null, countryCode = null) {
   if (targetRoleId) {
     pendingApprovalsQuery = pendingApprovalsQuery.eq("role_id", targetRoleId);
   }
-  if (countryFilterPattern) {
-    pendingApprovalsQuery = pendingApprovalsQuery.or(countryFilterPattern);
+  if (regionFilterPattern) {
+    pendingApprovalsQuery = pendingApprovalsQuery.or(regionFilterPattern);
   }
   const { count: pendingApprovals, error: err3 } = await pendingApprovalsQuery;
   if (err3) throw err3;
@@ -245,8 +264,8 @@ export async function fetchDashboardData(roleId = null, countryCode = null) {
   if (targetRoleId) {
     approvedUserIdsQuery = approvedUserIdsQuery.eq("role_id", targetRoleId);
   }
-  if (countryFilterPattern) {
-    approvedUserIdsQuery = approvedUserIdsQuery.or(countryFilterPattern);
+  if (regionFilterPattern) {
+    approvedUserIdsQuery = approvedUserIdsQuery.or(regionFilterPattern);
   }
   const { data: approvedUserIds, error: errApproved } = await approvedUserIdsQuery;
   if (errApproved) throw errApproved;
@@ -343,8 +362,8 @@ export async function fetchDashboardData(roleId = null, countryCode = null) {
   if (targetRoleId) {
     recentQuery = recentQuery.eq("role_id", targetRoleId);
   }
-  if (countryFilterPattern) {
-    recentQuery = recentQuery.or(countryFilterPattern);
+  if (regionFilterPattern) {
+    recentQuery = recentQuery.or(regionFilterPattern);
   }
   const { data: recentUsers, error: err7 } = await recentQuery
     .order("created_at", { ascending: false })
@@ -357,6 +376,9 @@ export async function fetchDashboardData(roleId = null, countryCode = null) {
     .select("created_at, approval_status, role_id, referred_by_id");
   if (targetRoleId) {
     allUsersQuery = allUsersQuery.eq("role_id", targetRoleId);
+  }
+  if (regionFilterPattern) {
+    allUsersQuery = allUsersQuery.or(regionFilterPattern);
   }
   const { data: allUsers, error: errTrend } = await allUsersQuery;
   if (errTrend) throw errTrend;

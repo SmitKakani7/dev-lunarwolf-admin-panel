@@ -76,6 +76,10 @@ function ReferralsPageInner() {
   const [referralsError, setReferralsError] = useState("");
   const [referralsPage, setReferralsPage] = useState(1);
   const [expandedUserIds, setExpandedUserIds] = useState([]);
+  const [expandedRefereeIds, setExpandedRefereeIds] = useState([]);
+  const [nestedReferrals, setNestedReferrals] = useState({});
+  const [nestedLoading, setNestedLoading] = useState({});
+  const [referrerInfoMap, setReferrerInfoMap] = useState({});
 
   const handleExportExcel = () => {
     if (referrals.length === 0) {
@@ -314,13 +318,80 @@ function ReferralsPageInner() {
     }
   }, []);
 
+  const extractReferees = (raw) => {
+    if (Array.isArray(raw)) {
+      if (raw.length > 0 && Array.isArray(raw[0]?.referred_users)) {
+        return raw[0].referred_users;
+      }
+      return raw;
+    }
+    if (raw && typeof raw === "object") {
+      if (Array.isArray(raw.referred_users)) return raw.referred_users;
+      if (Array.isArray(raw.referrals)) return raw.referrals;
+      if (Array.isArray(raw.data)) return raw.data;
+      if (Array.isArray(raw.items)) return raw.items;
+    }
+    return [];
+  };
+
+  const checkRefereeReferrers = useCallback(async (refereeList) => {
+    if (!Array.isArray(refereeList) || refereeList.length === 0) return;
+    const ids = refereeList.map((r) => r.id || r.user_id).filter(Boolean);
+    if (ids.length === 0) return;
+
+    try {
+      // 1. Fetch which referees have referred other users
+      const { data: refRows } = await supabase
+        .from("users")
+        .select("referred_by_id")
+        .in("referred_by_id", ids);
+
+      // 2. Fetch referral_code for referee users
+      const { data: codeRows } = await supabase
+        .from("users")
+        .select("id, referral_code")
+        .in("id", ids);
+
+      const codeMap = {};
+      (codeRows || []).forEach((u) => {
+        if (u.id && u.referral_code) {
+          codeMap[u.id] = u.referral_code;
+        }
+      });
+
+      const counts = {};
+      (refRows || []).forEach((row) => {
+        const refId = row.referred_by_id;
+        if (refId) {
+          counts[refId] = (counts[refId] || 0) + 1;
+        }
+      });
+
+      setReferrerInfoMap((prev) => {
+        const updated = { ...prev };
+        ids.forEach((id) => {
+          updated[id] = {
+            isReferrer: Boolean(counts[id]),
+            count: counts[id] || 0,
+            referral_code: codeMap[id] || prev[id]?.referral_code || "",
+          };
+        });
+        return updated;
+      });
+    } catch (err) {
+      console.warn("Failed to check referee referrer status in Supabase:", err);
+    }
+  }, []);
+
   const loadReferralsData = useCallback(async (userId = "") => {
     setReferralsLoading(true);
     setReferralsError("");
+    setExpandedUserIds([]);
+    setExpandedRefereeIds([]);
     try {
       let data = [];
       try {
-        const res = await getReferrals({ user_id: userId || undefined });
+        const res = await getReferrals({ user_id: userId || undefined, id: userId || undefined });
         const list = res?.data?.data || res?.data?.referrals || res?.data || res?.referrals || res;
         if (Array.isArray(list)) {
           data = list;
@@ -343,8 +414,20 @@ function ReferralsPageInner() {
         data = await getReferralsFromSupabase(userId || null);
       }
 
-      setReferrals(Array.isArray(data) ? data : []);
+      const cleanData = Array.isArray(data) ? data : [];
+      setReferrals(cleanData);
       setReferralsPage(1);
+
+      // Collect all referee IDs from the returned data to check if any of them are referrers
+      const allReferees = [];
+      cleanData.forEach((u) => {
+        if (Array.isArray(u.referred_users)) {
+          allReferees.push(...u.referred_users);
+        }
+      });
+      if (allReferees.length > 0) {
+        checkRefereeReferrers(allReferees);
+      }
     } catch (err) {
       console.error("Failed to fetch referrals:", err);
       setReferralsError(err.message || "Failed to load referrals.");
@@ -352,7 +435,7 @@ function ReferralsPageInner() {
     } finally {
       setReferralsLoading(false);
     }
-  }, []);
+  }, [checkRefereeReferrers]);
 
   useEffect(() => {
     loadUsersDropdown();
@@ -369,10 +452,93 @@ function ReferralsPageInner() {
     return referrals.slice(start, start + ITEMS_PER_PAGE);
   }, [referrals, referralsPage]);
 
-  const toggleExpandRow = (userId) => {
+  const isFiltered = Boolean(selectedUserFilter);
+  const tableColSpan = 5;
+
+  const toggleExpandRow = async (userId) => {
+    const isCurrentlyExpanded = expandedUserIds.includes(userId);
     setExpandedUserIds((prev) =>
-      prev.includes(userId) ? prev.filter((id) => id !== userId) : [...prev, userId]
+      isCurrentlyExpanded ? prev.filter((id) => id !== userId) : [...prev, userId]
     );
+
+    // If collapsing the main row, also collapse open sub-referral rows
+    if (isCurrentlyExpanded) {
+      setExpandedRefereeIds([]);
+    }
+
+    // When opening a main row, also send user_id in payload to ensure latest data is loaded
+    if (!isCurrentlyExpanded && userId) {
+      try {
+        await getReferrals({ user_id: userId, id: userId });
+      } catch (err) {
+        console.warn("API call on main row expand error:", err?.message);
+      }
+    }
+  };
+
+  const toggleExpandReferee = async (refereeId) => {
+    const isCurrentlyExpanded = expandedRefereeIds.includes(refereeId);
+
+    if (isCurrentlyExpanded) {
+      setExpandedRefereeIds((prev) => prev.filter((id) => id !== refereeId));
+      return;
+    }
+
+    setExpandedRefereeIds((prev) => [...prev, refereeId]);
+
+    // Send id in payload when opening referee row
+    setNestedLoading((prev) => ({ ...prev, [refereeId]: true }));
+    try {
+      let data = [];
+      try {
+        const res = await getReferrals({ user_id: refereeId, id: refereeId });
+        const list = res?.data?.data || res?.data?.referrals || res?.data || res?.referrals || res;
+        data = extractReferees(list);
+      } catch (apiErr) {
+        console.warn("Backend referrals API error for referee, fallback to Supabase:", apiErr?.message);
+        const sbData = await getReferralsFromSupabase(refereeId);
+        data = extractReferees(sbData);
+      }
+
+      const cleanNested = Array.isArray(data) ? data : [];
+      setNestedReferrals((prev) => ({ ...prev, [refereeId]: cleanNested }));
+      checkRefereeReferrers(cleanNested);
+    } catch (err) {
+      console.error("Failed to load referee referrals:", err);
+      toast.error("Failed to load referred users.");
+    } finally {
+      setNestedLoading((prev) => ({ ...prev, [refereeId]: false }));
+    }
+  };
+
+  const formatCurrency = (val) => {
+    const num = Number(val);
+    return isNaN(num)
+      ? "0.00"
+      : num.toLocaleString("en-US", {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        });
+  };
+
+  const getPlanBadgeClass = (planStatus, purchasedPlan) => {
+    const planStatusUpper = String(planStatus || "").toUpperCase().trim();
+    const isExpired = [
+      "EXPIRE",
+      "EXPIRED",
+      "INACTIVE",
+      "CANCELLED",
+      "CANCELED",
+      "TERMINATED",
+    ].some((st) => planStatusUpper.includes(st));
+    const isActive =
+      planStatusUpper === "ACTIVE" || (!isExpired && Boolean(purchasedPlan));
+
+    return isExpired
+      ? `${styles.planBadge} ${styles.planExpired}`
+      : isActive
+      ? `${styles.planBadge} ${styles.planActive}`
+      : `${styles.planBadge} ${styles.planNone}`;
   };
 
   // Render Access Denied if user lacks permission
@@ -451,6 +617,8 @@ function ReferralsPageInner() {
                   onChange={(val) => {
                     setSelectedUserFilter(val);
                     setReferralsPage(1);
+                    setExpandedUserIds([]);
+                    setExpandedRefereeIds([]);
                   }}
                   placeholder="All Users..."
                   isClearable
@@ -464,6 +632,8 @@ function ReferralsPageInner() {
                 onClick={() => {
                   setSelectedUserFilter(null);
                   setReferralsPage(1);
+                  setExpandedUserIds([]);
+                  setExpandedRefereeIds([]);
                 }}
               >
                 Clear Filter
@@ -498,8 +668,17 @@ function ReferralsPageInner() {
                   <table className={styles.table}>
                     <thead>
                       <tr>
-                        <th style={{ width: "80px" }}>Sr No.</th>
-                        <th>User (Referrer)</th>
+                        {isFiltered ? (
+                          <>
+                            <th>User (Referrer)</th>
+                            <th>Email Address</th>
+                          </>
+                        ) : (
+                          <>
+                            <th style={{ width: "80px" }}>Sr No.</th>
+                            <th>User (Referrer)</th>
+                          </>
+                        )}
                         <th>Referral Code</th>
                         <th style={{ width: "180px" }}>Referred Count</th>
                         <th style={{ width: "60px" }}></th>
@@ -508,13 +687,13 @@ function ReferralsPageInner() {
                     <tbody>
                       {referralsLoading ? (
                         <tr>
-                          <td colSpan={5} className={styles.skeletonTd}>
-                            <TableSkeleton rows={8} columns={5} />
+                          <td colSpan={tableColSpan} className={styles.skeletonTd}>
+                            <TableSkeleton rows={8} columns={tableColSpan} />
                           </td>
                         </tr>
                       ) : referrals.length === 0 ? (
                         <tr>
-                          <td colSpan={5} style={{ textAlign: "center", padding: "48px 16px" }}>
+                          <td colSpan={tableColSpan} style={{ textAlign: "center", padding: "48px 16px" }}>
                             <NoDataFound
                               message="No referral records found"
                               description="Try selecting a different user or check back later."
@@ -536,18 +715,38 @@ function ReferralsPageInner() {
                                 }`}
                                 onClick={() => hasReferees && toggleExpandRow(uId)}
                               >
-                                <td>{(referralsPage - 1) * ITEMS_PER_PAGE + idx + 1}</td>
-                                <td>
-                                  <div className={styles.nameCell}>
-                                    <div className={styles.avatar}>{userInitial}</div>
-                                    <div className={styles.userInfo}>
-                                      <span className={styles.userName}>
-                                        {`${user.first_name || ""} ${user.last_name || ""}`.trim() || "Unnamed User"}
-                                      </span>
-                                      {user.email && <span className={styles.userEmail}>{user.email}</span>}
-                                    </div>
-                                  </div>
-                                </td>
+                                {isFiltered ? (
+                                  <>
+                                    <td>
+                                      <div className={styles.nameCell}>
+                                        <div className={styles.avatar}>{userInitial}</div>
+                                        <div className={styles.userInfo}>
+                                          <span className={styles.userName}>
+                                            {`${user.first_name || ""} ${user.last_name || ""}`.trim() || "Unnamed User"}
+                                          </span>
+                                        </div>
+                                      </div>
+                                    </td>
+                                    <td>
+                                      <span className={styles.userEmailCol}>{user.email || "—"}</span>
+                                    </td>
+                                  </>
+                                ) : (
+                                  <>
+                                    <td>{(referralsPage - 1) * ITEMS_PER_PAGE + idx + 1}</td>
+                                    <td>
+                                      <div className={styles.nameCell}>
+                                        <div className={styles.avatar}>{userInitial}</div>
+                                        <div className={styles.userInfo}>
+                                          <span className={styles.userName}>
+                                            {`${user.first_name || ""} ${user.last_name || ""}`.trim() || "Unnamed User"}
+                                          </span>
+                                          {user.email && <span className={styles.userEmail}>{user.email}</span>}
+                                        </div>
+                                      </div>
+                                    </td>
+                                  </>
+                                )}
                                 <td>
                                   <span className={styles.codeBadge}>{user.referral_code || "—"}</span>
                                 </td>
@@ -579,119 +778,39 @@ function ReferralsPageInner() {
 
                               {hasReferees && isExpanded && (
                                 <tr className={styles.expandedSubRow}>
-                                  <td colSpan={5} className={styles.expandedCell}>
+                                  <td colSpan={tableColSpan} className={styles.expandedCell}>
                                     <div className={styles.refereeListContainer}>
-                                      <div className={styles.refereeListHeader}>
-                                        <h4>Referred Users</h4>
-                                        <span>
-                                          {user.referred_users.length}{" "}
-                                          {user.referred_users.length === 1 ? "referee" : "referees"} registered under this user
-                                        </span>
-                                      </div>
-
                                       <div className={styles.subTableWrapper}>
                                         <table className={styles.subTable}>
                                           <thead>
                                             <tr>
-                                              <th>Referee Name</th>
-                                              <th>Email Address</th>
-                                              <th>Subscription Plan</th>
-                                              <th>Broker Credit & Deposit</th>
+                                              <th>Referee</th>
+                                              <th>Plan</th>
+                                              <th>Broker Deposit</th>
                                               <th>Joined Date</th>
+                                              <th>Referral Code</th>
+                                              <th style={{ width: "130px" }}>Referred</th>
+                                              <th style={{ width: "36px" }}></th>
                                             </tr>
                                           </thead>
                                           <tbody>
-                                            {user.referred_users.map((referee, rIdx) => {
-                                              const refereeInitial = (
-                                                referee.first_name?.[0] ||
-                                                referee.email?.[0] ||
-                                                "R"
-                                              ).toUpperCase();
-                                              const rawDate = referee.joined_at || referee.created_at;
-                                              const refereeDate = rawDate
-                                                ? new Date(rawDate).toISOString().split("T")[0]
-                                                : "—";
-
-                                              // Determine subscription plan status badge (Green if ACTIVE, Red if EXPIRED)
-                                              const planStatusUpper = String(referee.plan_status || "").toUpperCase().trim();
-                                              const isExpired = [
-                                                "EXPIRE",
-                                                "EXPIRED",
-                                                "INACTIVE",
-                                                "CANCELLED",
-                                                "CANCELED",
-                                                "TERMINATED",
-                                              ].some((st) => planStatusUpper.includes(st));
-                                              const isActive =
-                                                planStatusUpper === "ACTIVE" || (!isExpired && Boolean(referee.purchased_plan));
-
-                                              const planBadgeClass = isExpired
-                                                ? `${styles.planBadge} ${styles.planExpired}`
-                                                : isActive
-                                                ? `${styles.planBadge} ${styles.planActive}`
-                                                : `${styles.planBadge} ${styles.planNone}`;
-
-                                              const formatCurrency = (val) => {
-                                                const num = Number(val);
-                                                return isNaN(num)
-                                                  ? "0.00"
-                                                  : num.toLocaleString("en-US", {
-                                                      minimumFractionDigits: 2,
-                                                      maximumFractionDigits: 2,
-                                                    });
-                                              };
-
-                                              return (
-                                                <tr key={referee.id || rIdx}>
-                                                  <td>
-                                                    <div className={styles.nameCell}>
-                                                      <div className={styles.avatarLg}>{refereeInitial}</div>
-                                                      <span className={styles.userName}>
-                                                        {`${referee.first_name || ""} ${referee.last_name || ""}`.trim() ||
-                                                          "Unnamed User"}
-                                                      </span>
-                                                    </div>
-                                                  </td>
-                                                  <td>{referee.email || "—"}</td>
-                                                  <td>
-                                                    {referee.purchased_plan ? (
-                                                      <div style={{ display: "inline-flex", flexDirection: "column", gap: "3px" }}>
-                                                        <span className={planBadgeClass}>
-                                                          {referee.plan_name || "Plan"}{" "}
-                                                          {referee.plan_status ? `• ${referee.plan_status}` : ""}
-                                                        </span>
-                                                        {referee.plan_purchased_at && (
-                                                          <span className={styles.timeSub} style={{ fontSize: "11px", margin: 0 }}>
-                                                            {new Date(referee.plan_purchased_at).toLocaleDateString()}
-                                                          </span>
-                                                        )}
-                                                      </div>
-                                                    ) : (
-                                                      <span className={`${styles.planBadge} ${styles.planNone}`}>
-                                                        Free Tier / No Plan
-                                                      </span>
-                                                    )}
-                                                  </td>
-                                                  <td>
-                                                    <div className={styles.creditCol}>
-                                                      {referee.added_broker_credit ? (
-                                                        <>
-                                                          <span className={styles.creditAmount}>
-                                                            +${formatCurrency(referee.broker_deposit_amount)}
-                                                          </span>
-                                                          <span className={styles.creditSub}>Credit Added</span>
-                                                        </>
-                                                      ) : (
-                                                        <span className={styles.creditAmountZero}>
-                                                          $0.00 <span className={styles.creditSub}>(No credit)</span>
-                                                        </span>
-                                                      )}
-                                                    </div>
-                                                  </td>
-                                                  <td>{refereeDate}</td>
-                                                </tr>
-                                              );
-                                            })}
+                                            {user.referred_users.map((referee, rIdx) => (
+                                              <RecursiveRefereeRow
+                                                key={referee.id || referee.user_id || rIdx}
+                                                referee={referee}
+                                                rIdx={rIdx}
+                                                depth={1}
+                                                isLast={rIdx === user.referred_users.length - 1}
+                                                expandedRefereeIds={expandedRefereeIds}
+                                                nestedReferrals={nestedReferrals}
+                                                nestedLoading={nestedLoading}
+                                                referrerInfoMap={referrerInfoMap}
+                                                toggleExpandReferee={toggleExpandReferee}
+                                                getPlanBadgeClass={getPlanBadgeClass}
+                                                formatCurrency={formatCurrency}
+                                                styles={styles}
+                                              />
+                                            ))}
                                           </tbody>
                                         </table>
                                       </div>
@@ -732,5 +851,223 @@ function ReferralsPageInner() {
       {/* Tab 4: Commission Slabs */}
       {activeTab === "slabs" && <AffiliateSlabsTab />}
     </div>
+  );
+}
+
+function RecursiveRefereeRow({
+  referee,
+  rIdx,
+  depth = 1,
+  isLast = false,
+  expandedRefereeIds,
+  nestedReferrals,
+  nestedLoading,
+  referrerInfoMap,
+  toggleExpandReferee,
+  getPlanBadgeClass,
+  formatCurrency,
+  styles,
+}) {
+  const refId = referee.id || referee.user_id;
+  const refereeInitial = (
+    referee.first_name?.[0] ||
+    referee.email?.[0] ||
+    "R"
+  ).toUpperCase();
+  const rawDate = referee.joined_at || referee.created_at;
+  const refereeDate = rawDate
+    ? new Date(rawDate).toISOString().split("T")[0]
+    : "—";
+
+  const planBadgeClass = getPlanBadgeClass(
+    referee.plan_status,
+    referee.purchased_plan
+  );
+
+  const refCount =
+    referee.referred_count ??
+    referee.total_referrals ??
+    referee.referred_users?.length ??
+    referrerInfoMap[refId]?.count ??
+    0;
+
+  const referralCode =
+    referee.referral_code ||
+    referrerInfoMap[refId]?.referral_code ||
+    "—";
+
+  const isRefereeReferrer = Boolean(
+    referee.is_referrer ||
+    referee.is_referral ||
+    (referee.referred_count && Number(referee.referred_count) > 0) ||
+    (referee.total_referrals && Number(referee.total_referrals) > 0) ||
+    (Array.isArray(referee.referred_users) && referee.referred_users.length > 0) ||
+    (Array.isArray(referee.referrals) && referee.referrals.length > 0) ||
+    referrerInfoMap[refId]?.isReferrer ||
+    refCount > 0
+  );
+
+  const isSubExpanded = expandedRefereeIds.includes(refId);
+  const nestedList = nestedReferrals[refId] || [];
+  const isSubLoading = Boolean(nestedLoading[refId]);
+
+  return (
+    <React.Fragment key={refId || rIdx}>
+      <tr
+        className={`${styles.tableRow} ${
+          isRefereeReferrer ? styles.subExpandableRow : ""
+        } ${isSubExpanded ? styles.subExpandedRowActive : ""}`}
+        onClick={() => isRefereeReferrer && toggleExpandReferee(refId)}
+      >
+        <td>
+          <div className={styles.treeCell}>
+            <span className={styles.treeBranchConnector} title={`Level ${depth} Referral`}>
+              <svg width="16" height="24" viewBox="0 0 16 24" fill="none">
+                <path
+                  d={isLast ? "M 3 0 L 3 12 Q 3 15 7 15 L 14 15" : "M 3 0 L 3 24 M 3 12 Q 3 15 7 15 L 14 15"}
+                  stroke="#18C98B"
+                  strokeWidth="1.5"
+                  strokeOpacity={depth === 1 ? "0.45" : "0.6"}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </span>
+            <div className={styles.avatarLg}>{refereeInitial}</div>
+            <div className={styles.userInfo}>
+              <span className={styles.userName}>
+                {`${referee.first_name || ""} ${referee.last_name || ""}`.trim() ||
+                  "Unnamed User"}
+              </span>
+              {referee.email && <span className={styles.userEmail}>{referee.email}</span>}
+            </div>
+          </div>
+        </td>
+        <td>
+          {referee.purchased_plan ? (
+            <div style={{ display: "inline-flex", flexDirection: "column", gap: "3px" }}>
+              <span className={planBadgeClass}>
+                {referee.plan_name || "Plan"}{" "}
+                {referee.plan_status ? `• ${referee.plan_status}` : ""}
+              </span>
+              {referee.plan_purchased_at && (
+                <span className={styles.timeSub} style={{ fontSize: "11px", margin: 0 }}>
+                  {new Date(referee.plan_purchased_at).toLocaleDateString()}
+                </span>
+              )}
+            </div>
+          ) : (
+            <span className={`${styles.planBadge} ${styles.planNone}`}>
+              Free Tier / No Plan
+            </span>
+          )}
+        </td>
+        <td>
+          <div className={styles.creditCol}>
+            {referee.added_broker_credit ? (
+              <>
+                <span className={styles.creditAmount}>
+                  +${formatCurrency(referee.broker_deposit_amount)}
+                </span>
+                <span className={styles.creditSub}>Credit Added</span>
+              </>
+            ) : (
+              <span className={styles.creditAmountZero}>
+                $0.00 <span className={styles.creditSub}>(No credit)</span>
+              </span>
+            )}
+          </div>
+        </td>
+        <td>{refereeDate}</td>
+        <td>
+          <span className={styles.subCodeBadge}>{referralCode}</span>
+        </td>
+        <td>
+          {refCount > 0 ? (
+            <span className={styles.referralCountPill}>{refCount}</span>
+          ) : (
+            <span className={styles.countZero}>0</span>
+          )}
+        </td>
+        <td style={{ textAlign: "right" }}>
+          {isRefereeReferrer && (
+            <span className={`${styles.chevron} ${isSubExpanded ? styles.rotate : ""}`}>
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
+            </span>
+          )}
+        </td>
+      </tr>
+
+      {isRefereeReferrer && isSubExpanded && (
+        <tr className={styles.nestedExpandedRow}>
+          <td colSpan={7} className={styles.nestedExpandedCell}>
+            <div
+              className={styles.nestedRefereeContainer}
+              style={{
+                marginLeft: `${Math.min(depth * 14, 56)}px`,
+                borderLeft: `2.5px solid ${depth % 2 === 0 ? "#18C98B" : "#20DF9A"}`
+              }}
+            >
+              {isSubLoading ? (
+                <div className={styles.nestedLoadingWrap}>
+                  <TableSkeleton rows={2} columns={6} />
+                </div>
+              ) : nestedList.length === 0 ? (
+                <div className={styles.nestedEmptyWrap}>
+                  No referred users found for this user.
+                </div>
+              ) : (
+                <div className={styles.nestedTableWrapper}>
+                  <table className={styles.nestedTable}>
+                    <thead>
+                      <tr>
+                        <th>Referee</th>
+                        <th>Plan</th>
+                        <th>Broker Deposit</th>
+                        <th>Joined Date</th>
+                        <th>Referral Code</th>
+                        <th style={{ width: "130px" }}>Referred</th>
+                        <th style={{ width: "36px" }}></th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {nestedList.map((childRef, cIdx) => (
+                        <RecursiveRefereeRow
+                          key={childRef.id || childRef.user_id || cIdx}
+                          referee={childRef}
+                          rIdx={cIdx}
+                          depth={depth + 1}
+                          isLast={cIdx === nestedList.length - 1}
+                          expandedRefereeIds={expandedRefereeIds}
+                          nestedReferrals={nestedReferrals}
+                          nestedLoading={nestedLoading}
+                          referrerInfoMap={referrerInfoMap}
+                          toggleExpandReferee={toggleExpandReferee}
+                          getPlanBadgeClass={getPlanBadgeClass}
+                          formatCurrency={formatCurrency}
+                          styles={styles}
+                        />
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </td>
+        </tr>
+      )}
+    </React.Fragment>
   );
 }

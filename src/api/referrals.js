@@ -45,7 +45,7 @@ async function fallbackReferralsQuery(userId = null) {
   // 1. Fetch all referees (users who have a referred_by_id)
   let refereeQuery = supabase
     .from("users")
-    .select("id, first_name, last_name, email, created_at, referred_by_id, approval_status")
+    .select("id, first_name, last_name, email, referral_code, created_at, referred_by_id, approval_status")
     .not("referred_by_id", "is", null);
 
   if (userId) {

@@ -1,4 +1,4 @@
-import axios from "axios";
+import axiosInstance from "@/lib/axiosInstance";
 import { supabase } from "@/lib/supabaseClient";
 
 const getApiBaseUrl = () => {
@@ -10,20 +10,22 @@ const getApiBaseUrl = () => {
   return base.endsWith("/api/v1") ? base : `${base.replace(/\/+$/, "")}/api/v1`;
 };
 
-const getAuthHeaders = () => {
-  let token = "";
-  if (typeof window !== "undefined") {
-    token =
-      localStorage.getItem("token") ||
-      localStorage.getItem("accessToken") ||
-      localStorage.getItem("access_token") ||
-      "";
+/**
+ * Build a full URL relative to the API base.
+ * axiosInstance already handles auth headers and token refresh via interceptors,
+ * but since it has its own baseURL (NEXT_PUBLIC_BACKEND_URL), we need to build
+ * the correct endpoint path.
+ */
+const getEndpoint = (path) => {
+  const base = getApiBaseUrl();
+  // If axiosInstance baseURL already ends with /api/v1, just use the relative path
+  const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || "";
+  if (backendUrl.endsWith("/api/v1")) {
+    // axiosInstance baseURL = NEXT_PUBLIC_BACKEND_URL which already has /api/v1
+    return path; // e.g. "/admin/affiliate/slabs"
   }
-  return {
-    Authorization: token ? `Bearer ${token}` : "",
-    "Content-Type": "application/json",
-    "ngrok-skip-browser-warning": "true",
-  };
+  // Otherwise build full path
+  return `/api/v1${path}`;
 };
 
 /**
@@ -42,10 +44,7 @@ export const fetchAdminCommissions = async ({
 
   try {
     const url = `${getApiBaseUrl()}/admin/affiliate/commissions`;
-    const response = await axios.get(url, {
-      headers: getAuthHeaders(),
-      params,
-    });
+    const response = await axiosInstance.get(url, { params });
 
     const rawData = response?.data?.data !== undefined ? response.data.data : response?.data;
     if (rawData) {
@@ -143,10 +142,7 @@ export const fetchAdminWithdrawals = async ({
 
   try {
     const url = `${getApiBaseUrl()}/admin/affiliate/withdrawals`;
-    const response = await axios.get(url, {
-      headers: getAuthHeaders(),
-      params,
-    });
+    const response = await axiosInstance.get(url, { params });
 
     const rawData = response?.data?.data !== undefined ? response.data.data : response?.data;
     if (rawData) {
@@ -240,9 +236,7 @@ export const approveAdminWithdrawal = async (withdrawalId, { tx_hash }) => {
 
   try {
     const url = `${getApiBaseUrl()}/admin/affiliate/withdrawals/${withdrawalId}/approve`;
-    const response = await axios.post(url, payload, {
-      headers: getAuthHeaders(),
-    });
+    const response = await axiosInstance.post(url, payload);
 
     return {
       success: true,
@@ -299,9 +293,7 @@ export const rejectAdminWithdrawal = async (withdrawalId, { reason }) => {
 
   try {
     const url = `${getApiBaseUrl()}/admin/affiliate/withdrawals/${withdrawalId}/reject`;
-    const response = await axios.post(url, payload, {
-      headers: getAuthHeaders(),
-    });
+    const response = await axiosInstance.post(url, payload);
 
     return {
       success: true,
@@ -351,23 +343,38 @@ export const rejectAdminWithdrawal = async (withdrawalId, { reason }) => {
 export const fetchAdminSlabs = async () => {
   try {
     const url = `${getApiBaseUrl()}/admin/affiliate/slabs`;
-    const response = await axios.get(url, {
-      headers: getAuthHeaders(),
-    });
+    const response = await axiosInstance.get(url);
     const resData = response?.data?.data !== undefined ? response.data.data : response?.data;
+
+    let slabsList = [];
+    if (Array.isArray(resData?.slabs)) {
+      slabsList = resData.slabs;
+    } else if (Array.isArray(resData)) {
+      slabsList = resData;
+    } else if (Array.isArray(response?.data?.slabs)) {
+      slabsList = response.data.slabs;
+    }
+
+    const minReferrals =
+      resData?.min_referrals_for_commission !== undefined && resData?.min_referrals_for_commission !== null
+        ? Number(resData.min_referrals_for_commission)
+        : response?.data?.min_referrals_for_commission !== undefined && response?.data?.min_referrals_for_commission !== null
+        ? Number(response.data.min_referrals_for_commission)
+        : 11;
+
     return {
-      min_referrals_for_commission: Number(resData?.min_referrals_for_commission ?? 11),
-      slabs: Array.isArray(resData?.slabs) ? resData.slabs : [],
+      min_referrals_for_commission: minReferrals,
+      slabs: slabsList,
     };
   } catch (err) {
-    console.warn("[adminAffiliateService] fetchAdminSlabs error:", err?.message);
-    return {
-      min_referrals_for_commission: 11,
-      slabs: [
-        { min_referrals: 0, max_referrals: 29, rate: 10 },
-        { min_referrals: 30, max_referrals: null, rate: 20 },
-      ],
-    };
+    console.error("[adminAffiliateService] fetchAdminSlabs error:", err?.message);
+    const errorMsg =
+      err.response?.data?.detail ||
+      err.response?.data?.message ||
+      err.response?.data?.error ||
+      err.message ||
+      "Failed to load affiliate slabs from server.";
+    throw new Error(errorMsg);
   }
 };
 
@@ -392,9 +399,7 @@ export const updateAdminSlabs = async (slabs) => {
 
   try {
     const url = `${getApiBaseUrl()}/admin/affiliate/slabs`;
-    const response = await axios.put(url, payload, {
-      headers: getAuthHeaders(),
-    });
+    const response = await axiosInstance.put(url, payload);
     return response?.data;
   } catch (err) {
     const errorMsg =
@@ -420,11 +425,7 @@ export const updateAdminMinReferrals = async (minReferrals) => {
 
   try {
     const url = `${getApiBaseUrl()}/admin/settings`;
-    const response = await axios.put(
-      url,
-      { affiliate_min_referrals_for_commission: num },
-      { headers: getAuthHeaders() }
-    );
+    const response = await axiosInstance.put(url, { affiliate_min_referrals_for_commission: num });
     return response?.data;
   } catch (err) {
     const errorMsg =

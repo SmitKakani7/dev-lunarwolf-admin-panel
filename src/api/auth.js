@@ -21,12 +21,20 @@ export const SignUp = async (data) => {
 };
 
 export const refreshAccessToken = async () => {
-  const refresh_token = localStorage.getItem("refresh_token");
-  if (!refresh_token) throw new Error("No refresh token");
+  const refresh_token =
+    (typeof window !== "undefined" &&
+      (localStorage.getItem("refresh_token") || localStorage.getItem("refreshToken"))) ||
+    "";
+  if (!refresh_token) throw new Error("No refresh token available");
   const res = await axios.post(
     `${BASE_URL}/auth/refresh-token`,
-    { refresh_token },
-    { headers: { "Content-Type": "application/json" } }
+    { refresh_token, refreshToken: refresh_token },
+    {
+      headers: {
+        "Content-Type": "application/json",
+        "ngrok-skip-browser-warning": "true",
+      },
+    }
   );
   return res.data?.data || res.data; // unwrap nested { success, data: { access_token } }
 };

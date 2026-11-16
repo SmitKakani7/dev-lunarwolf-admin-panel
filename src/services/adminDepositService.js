@@ -1,4 +1,4 @@
-import axios from "axios";
+import axiosInstance from "@/lib/axiosInstance";
 import { supabase } from "@/lib/supabaseClient";
 
 const API_BASE_URL =
@@ -188,11 +188,8 @@ async function fetchDepositsFromSupabase(queryParams = {}) {
  */
 export const fetchDepositStats = async () => {
   try {
-    const response = await axios.get(
-      `${API_BASE_URL}/api/v1/admin/deposits/stats`,
-      {
-        headers: getAuthHeaders(),
-      }
+    const response = await axiosInstance.get(
+      `${API_BASE_URL}/api/v1/admin/deposits/stats`
     );
     if (response?.data?.success && response?.data?.data) {
       return response.data.data;
@@ -225,8 +222,7 @@ export const fetchDepositsList = async ({
   if (search && search.trim()) params.search = search.trim();
 
   try {
-    const response = await axios.get(`${API_BASE_URL}/api/v1/admin/deposits`, {
-      headers: getAuthHeaders(),
+    const response = await axiosInstance.get(`${API_BASE_URL}/api/v1/admin/deposits`, {
       params,
     });
     if (response?.data?.success && response?.data?.data) {
@@ -251,11 +247,8 @@ export const fetchDepositDetail = async (depositId) => {
   if (!depositId) throw new Error("depositId is required");
 
   try {
-    const response = await axios.get(
-      `${API_BASE_URL}/api/v1/admin/deposits/${depositId}`,
-      {
-        headers: getAuthHeaders(),
-      }
+    const response = await axiosInstance.get(
+      `${API_BASE_URL}/api/v1/admin/deposits/${depositId}`
     );
     if (response?.data?.success && response?.data?.data) {
       return response.data.data;

@@ -65,6 +65,7 @@ const NAV_ITEMS = [
   { path: "/referrals", label: "Affiliate & Referrals", icon: CoursesIcon },
   { path: "/admin/referral-plan-addons", label: "Referral Plan Addons", icon: Gift },
   { path: "/brokers", label: "Brokers", icon: Building2 },
+  { path: "/broker-credits", label: "Broker Credits Request", icon: ShieldCheck },
   { path: "/history", label: "History", icon: CourseCategoriesIcon },
   // { path: "/crm", label: "CRM", icon: UtilityIcon },
   // { path: "/hrms", label: "HRMS", icon: Briefcase },
@@ -76,7 +77,9 @@ const NAV_ITEMS = [
   { path: "/settings", label: "Settings", icon: Settings },
 ];
 
-const ROUTE_PERMISSIONS = {};
+const ROUTE_PERMISSIONS = {
+  "/broker-credits": "brokers",
+};
 SYSTEM_PERMISSIONS.forEach((parent) => {
   if (parent.path) {
     ROUTE_PERMISSIONS[parent.path.toLowerCase().trim()] = parent.name.toLowerCase().trim();
@@ -132,7 +135,11 @@ function SidebarInner() {
       if (hasNoRestrictions) return true;
       const requiredPerm = ROUTE_PERMISSIONS[path.toLowerCase().trim()];
       if (!requiredPerm) return true; // public path
-      return permissions.includes(requiredPerm) || (path.includes("referral-plan-addons") && (permissions.includes("setting") || permissions.includes("settings")));
+      return (
+        permissions.includes(requiredPerm) ||
+        (path === "/broker-credits" && permissions.includes("broker_credits")) ||
+        (path.includes("referral-plan-addons") && (permissions.includes("setting") || permissions.includes("settings")))
+      );
     })
     : []; // render nothing until permissions are known
 

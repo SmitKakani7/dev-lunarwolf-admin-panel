@@ -96,7 +96,7 @@
 .settingsForm {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 18px;
 }
 
 .addItemForm {
@@ -144,6 +144,51 @@
     margin-bottom: 12px;
     padding-top: 14px;
     border-top: 1px dashed #262626;
+}
+
+.sectionBox {
+    background: #101010;
+    border: 1px solid #262626;
+    border-radius: 12px;
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+
+    .sectionHeader {
+        margin-bottom: 2px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid #1f1f1f;
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+
+        h4 {
+            font-size: 15px;
+            font-weight: 700;
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+
+            &::before {
+                content: '';
+                width: 3px;
+                height: 15px;
+                border-radius: 2px;
+                background: #18C98B;
+                display: inline-block;
+                flex-shrink: 0;
+            }
+        }
+
+        p {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 0;
+            padding-left: 11px;
+        }
+    }
 }
 
 .sectionHeader {

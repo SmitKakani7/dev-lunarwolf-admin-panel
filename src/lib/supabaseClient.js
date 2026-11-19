@@ -10,3 +10,22 @@ if (!supabaseUrl || !supabaseAnonKey) {
 }
 
 export const supabase = createClient(supabaseUrl, supabaseAnonKey);
+
+/**
+ * Create a Supabase client with the user's access token for authenticated RPC/query calls.
+ * Use this when Supabase RLS policies require the user's JWT (from the backend).
+ *
+ * @returns {import('@supabase/supabase-js').SupabaseClient}
+ */
+export function getAuthenticatedSupabaseClient() {
+  const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
+  if (!token) return supabase;
+
+  return createClient(supabaseUrl, supabaseAnonKey, {
+    global: {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    },
+  });
+}

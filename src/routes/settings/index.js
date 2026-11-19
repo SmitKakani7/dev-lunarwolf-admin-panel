@@ -590,10 +590,10 @@ function SettingsPageInner() {
   const [backtestCredits, setBacktestCredits] = useState("");
   const [blogCredits, setBlogCredits] = useState("");
   const [referralCredits, setReferralCredits] = useState("");
-  const [neweraTradeCreditsPerLot, setNeweraTradeCreditsPerLot] = useState("");
-  const [neweraWelcomeCredits, setNeweraWelcomeCredits] = useState("");
-  const [neweraDepositCredits, setNeweraDepositCredits] = useState("");
-  const [neweraDepositThreshold, setNeweraDepositThreshold] = useState("");
+  const [creditsPerLot, setCreditsPerLot] = useState("");
+  const [creditsForLinkingAccount, setCreditsForLinkingAccount] = useState("");
+  const [creditsByDeposits, setCreditsByDeposits] = useState("");
+  const [creditsDepositThreshold, setCreditsDepositThreshold] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
@@ -702,10 +702,10 @@ function SettingsPageInner() {
         setBacktestCredits(data.backtest_credits !== undefined && data.backtest_credits !== null ? String(data.backtest_credits) : "");
         setBlogCredits(data.blog_credits !== undefined && data.blog_credits !== null ? String(data.blog_credits) : "");
         setReferralCredits(data.referral_credits !== undefined ? String(data.referral_credits) : "");
-        setNeweraTradeCreditsPerLot(data.newera_trade_credits_per_lot !== undefined ? String(data.newera_trade_credits_per_lot) : "");
-        setNeweraWelcomeCredits(data.newera_welcome_credits !== undefined ? String(data.newera_welcome_credits) : "");
-        setNeweraDepositCredits(data.newera_deposit_credits !== undefined ? String(data.newera_deposit_credits) : "");
-        setNeweraDepositThreshold(data.newera_deposit_threshold !== undefined ? String(data.newera_deposit_threshold) : "100");
+        setCreditsPerLot(data.credits_per_lot !== undefined && data.credits_per_lot !== null ? String(data.credits_per_lot) : "");
+        setCreditsForLinkingAccount(data.credits_for_linking_account !== undefined && data.credits_for_linking_account !== null ? String(data.credits_for_linking_account) : "");
+        setCreditsByDeposits(data.credits_by_deposits !== undefined && data.credits_by_deposits !== null ? String(data.credits_by_deposits) : "");
+        setCreditsDepositThreshold(data.credits_deposit_threshold !== undefined && data.credits_deposit_threshold !== null ? String(data.credits_deposit_threshold) : "");
       } catch (err) {
         setError(err.message || "Failed to load admin settings.");
       } finally {
@@ -917,10 +917,10 @@ function SettingsPageInner() {
     if (!ok(backtestCredits)) errs.backtestCredits = "Must be a non-negative integer";
     if (blogCredits !== "" && !ok(blogCredits)) errs.blogCredits = "Must be a non-negative integer";
     if (!ok(referralCredits)) errs.referralCredits = "Must be a non-negative integer";
-    if (neweraTradeCreditsPerLot !== "" && !ok(neweraTradeCreditsPerLot)) errs.neweraTradeCreditsPerLot = "Must be a non-negative integer";
-    if (neweraWelcomeCredits !== "" && !ok(neweraWelcomeCredits)) errs.neweraWelcomeCredits = "Must be a non-negative integer";
-    if (neweraDepositCredits !== "" && !ok(neweraDepositCredits)) errs.neweraDepositCredits = "Must be a non-negative integer";
-    if (neweraDepositThreshold !== "" && !ok(neweraDepositThreshold)) errs.neweraDepositThreshold = "Must be a non-negative integer";
+    if (creditsPerLot !== "" && !ok(creditsPerLot)) errs.creditsPerLot = "Must be a non-negative integer";
+    if (creditsForLinkingAccount !== "" && !ok(creditsForLinkingAccount)) errs.creditsForLinkingAccount = "Must be a non-negative integer";
+    if (creditsByDeposits !== "" && !ok(creditsByDeposits)) errs.creditsByDeposits = "Must be a non-negative integer";
+    if (creditsDepositThreshold !== "" && !ok(creditsDepositThreshold)) errs.creditsDepositThreshold = "Must be a non-negative integer";
     setErrors(errs);
     return Object.keys(errs).length === 0;
   };
@@ -940,10 +940,10 @@ function SettingsPageInner() {
         backtest_credits: parseInt(backtestCredits, 10),
         blog_credits: parseInt(blogCredits, 10) || 0,
         referral_credits: parseInt(referralCredits, 10),
-        newera_trade_credits_per_lot: parseInt(neweraTradeCreditsPerLot, 10) || 0,
-        newera_welcome_credits: parseInt(neweraWelcomeCredits, 10) || 0,
-        newera_deposit_credits: parseInt(neweraDepositCredits, 10) || 0,
-        newera_deposit_threshold: parseInt(neweraDepositThreshold, 10) || 100,
+        credits_per_lot: creditsPerLot !== "" ? parseInt(creditsPerLot, 10) : 0,
+        credits_for_linking_account: creditsForLinkingAccount !== "" ? parseInt(creditsForLinkingAccount, 10) : 0,
+        credits_by_deposits: creditsByDeposits !== "" ? parseInt(creditsByDeposits, 10) : 0,
+        credits_deposit_threshold: creditsDepositThreshold !== "" ? parseInt(creditsDepositThreshold, 10) : 0,
       });
       toast.success("Settings updated successfully!");
     } catch (err) {
@@ -1101,42 +1101,69 @@ function SettingsPageInner() {
               <p>Configure default credit rewards and usage costs across different platform modules.</p>
             </div>
             <form onSubmit={handleSubmit} className={styles.settingsForm}>
-              <div className={styles.sectionHeader}>
-                <h4>General Platform Credits</h4>
-                <p>General credit rewards and usage fees across default platform features.</p>
+              <div className={styles.sectionBox}>
+                <div className={styles.sectionHeader}>
+                  <h4>General Platform Credits</h4>
+                  <p>General credit rewards and usage fees across default platform features.</p>
+                </div>
+                <div className={styles.formGrid}>
+                  <div className={styles.formField}>
+                    <Input label="Registration Approval Credits" type="number" placeholder="e.g. 100" value={approvalCredits} onChange={(e) => setApprovalCredits(e.target.value.trimStart())} error={errors.approvalCredits} min="0" step="1" />
+                    <span className={styles.fieldDescription}>Credits rewarded to new users automatically when their account registration is approved.</span>
+                  </div>
+                  <div className={styles.formField}>
+                    <Input label="AI Market Assistant" type="number" placeholder="e.g. 1" value={chatCredits} onChange={(e) => setChatCredits(e.target.value.trimStart())} error={errors.chatCredits} min="0" step="1" />
+                    <span className={styles.fieldDescription}>Credits required per session/message when users interact with the AI Chat assistant.</span>
+                  </div>
+                  <div className={styles.formField}>
+                    <Input label="AI Chart Scanner" type="number" placeholder="e.g. 1" value={analysisCredits} onChange={(e) => setAnalysisCredits(e.target.value.trimStart())} error={errors.analysisCredits} min="0" step="1" />
+                    <span className={styles.fieldDescription}>Credits required when users request a comprehensive automated market analysis report.</span>
+                  </div>
+                  <div className={styles.formField}>
+                    <Input label="Referral Reward Credits" type="number" placeholder="e.g. 50" value={referralCredits} onChange={(e) => setReferralCredits(e.target.value.trimStart())} error={errors.referralCredits} min="0" step="1" />
+                    <span className={styles.fieldDescription}>Credits rewarded to the referrer when a new user signs up using their referral code.</span>
+                  </div>
+                  <div className={styles.formField}>
+                    <Input label=" AI Past Trade Analyzer" type="number" placeholder="e.g. 1" value={tradeAnalysisCredits} onChange={(e) => setTradeAnalysisCredits(e.target.value.trimStart())} error={errors.tradeAnalysisCredits} min="0" step="1" />
+                    <span className={styles.fieldDescription}>Credits required when users request a comprehensive trade analysis report.</span>
+                  </div>
+                  <div className={styles.formField}>
+                    <Input label="Past Trade Hit Limit" type="number" placeholder="e.g. 10" value={pastTradeHitLimit} onChange={(e) => setPastTradeHitLimit(e.target.value.trimStart())} error={errors.pastTradeHitLimit} min="0" step="1" />
+                    <span className={styles.fieldDescription}>Maximum number of past trade hits allowed for user trade analysis.</span>
+                  </div>
+                  <div className={styles.formField}>
+                    <Input label="AI Bot Builder (Include Backtesting)" type="number" placeholder="e.g. 15" value={botBuilderStrategyCredits} onChange={(e) => setBotBuilderStrategyCredits(e.target.value.trimStart())} error={errors.botBuilderStrategyCredits} min="0" step="1" />
+                    <span className={styles.fieldDescription}>Credits required when users build and backtest strategies using the AI Bot Builder.</span>
+                  </div>
+                  <div className={styles.formField}>
+                    <Input label="Backtesting" type="number" placeholder="e.g. 10" value={backtestCredits} onChange={(e) => setBacktestCredits(e.target.value.trimStart())} error={errors.backtestCredits} min="0" step="1" />
+                    <span className={styles.fieldDescription}>Credits required when users run backtesting on trading strategies.</span>
+                  </div>
+                </div>
               </div>
-              <div className={styles.formGrid}>
-                <div className={styles.formField}>
-                  <Input label="Registration Approval Credits" type="number" placeholder="e.g. 100" value={approvalCredits} onChange={(e) => setApprovalCredits(e.target.value.trimStart())} error={errors.approvalCredits} min="0" step="1" />
-                  <span className={styles.fieldDescription}>Credits rewarded to new users automatically when their account registration is approved.</span>
+
+              <div className={styles.sectionBox}>
+                <div className={styles.sectionHeader}>
+                  <h4>Broker Platform Settings</h4>
+                  <p>Credit distribution rules, rewards, and deposit thresholds for the Broker platform integration.</p>
                 </div>
-                <div className={styles.formField}>
-                  <Input label="AI Market Assistant" type="number" placeholder="e.g. 1" value={chatCredits} onChange={(e) => setChatCredits(e.target.value.trimStart())} error={errors.chatCredits} min="0" step="1" />
-                  <span className={styles.fieldDescription}>Credits required per session/message when users interact with the AI Chat assistant.</span>
-                </div>
-                <div className={styles.formField}>
-                  <Input label="AI Chart Scanner" type="number" placeholder="e.g. 1" value={analysisCredits} onChange={(e) => setAnalysisCredits(e.target.value.trimStart())} error={errors.analysisCredits} min="0" step="1" />
-                  <span className={styles.fieldDescription}>Credits required when users request a comprehensive automated market analysis report.</span>
-                </div>
-                <div className={styles.formField}>
-                  <Input label="Referral Reward Credits" type="number" placeholder="e.g. 50" value={referralCredits} onChange={(e) => setReferralCredits(e.target.value.trimStart())} error={errors.referralCredits} min="0" step="1" />
-                  <span className={styles.fieldDescription}>Credits rewarded to the referrer when a new user signs up using their referral code.</span>
-                </div>
-                <div className={styles.formField}>
-                  <Input label=" AI Past Trade Analyzer" type="number" placeholder="e.g. 1" value={tradeAnalysisCredits} onChange={(e) => setTradeAnalysisCredits(e.target.value.trimStart())} error={errors.tradeAnalysisCredits} min="0" step="1" />
-                  <span className={styles.fieldDescription}>Credits required when users request a comprehensive trade analysis report.</span>
-                </div>
-                <div className={styles.formField}>
-                  <Input label="Past Trade Hit Limit" type="number" placeholder="e.g. 10" value={pastTradeHitLimit} onChange={(e) => setPastTradeHitLimit(e.target.value.trimStart())} error={errors.pastTradeHitLimit} min="0" step="1" />
-                  <span className={styles.fieldDescription}>Maximum number of past trade hits allowed for user trade analysis.</span>
-                </div>
-                <div className={styles.formField}>
-                  <Input label="AI Bot Builder (Include Backtesting)" type="number" placeholder="e.g. 15" value={botBuilderStrategyCredits} onChange={(e) => setBotBuilderStrategyCredits(e.target.value.trimStart())} error={errors.botBuilderStrategyCredits} min="0" step="1" />
-                  <span className={styles.fieldDescription}>Credits required when users build and backtest strategies using the AI Bot Builder.</span>
-                </div>
-                <div className={styles.formField}>
-                  <Input label="Backtesting" type="number" placeholder="e.g. 10" value={backtestCredits} onChange={(e) => setBacktestCredits(e.target.value.trimStart())} error={errors.backtestCredits} min="0" step="1" />
-                  <span className={styles.fieldDescription}>Credits required when users run backtesting on trading strategies.</span>
+                <div className={styles.formGrid}>
+                  <div className={styles.formField}>
+                    <Input label="Welcome Credits" type="number" placeholder="e.g. 100" value={creditsForLinkingAccount} onChange={(e) => setCreditsForLinkingAccount(e.target.value.trimStart())} error={errors.creditsForLinkingAccount} min="0" step="1" />
+                    <span className={styles.fieldDescription}>Welcome credits awarded to new users on the Broker platform.</span>
+                  </div>
+                  <div className={styles.formField}>
+                    <Input label="Trade Credits Per Lot" type="number" placeholder="e.g. 40" value={creditsPerLot} onChange={(e) => setCreditsPerLot(e.target.value.trimStart())} error={errors.creditsPerLot} min="0" step="1" />
+                    <span className={styles.fieldDescription}>Trade credits awarded per lot traded on the Broker platform.</span>
+                  </div>
+                  <div className={styles.formField}>
+                    <Input label="Deposit Threshold ($)" type="number" placeholder="e.g. 200" value={creditsDepositThreshold} onChange={(e) => setCreditsDepositThreshold(e.target.value.trimStart())} error={errors.creditsDepositThreshold} min="0" step="1" />
+                    <span className={styles.fieldDescription}>Minimum deposit threshold required to qualify for deposit credits on the Broker platform.</span>
+                  </div>
+                  <div className={styles.formField}>
+                    <Input label="Deposit Credits" type="number" placeholder="e.g. 500" value={creditsByDeposits} onChange={(e) => setCreditsByDeposits(e.target.value.trimStart())} error={errors.creditsByDeposits} min="0" step="1" />
+                    <span className={styles.fieldDescription}>Deposit credits awarded upon first deposit on the Broker platform.</span>
+                  </div>
                 </div>
               </div>
 

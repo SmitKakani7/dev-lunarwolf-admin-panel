@@ -15,9 +15,16 @@ const axiosInstance = axios.create({
 axiosInstance.interceptors.request.use(
   (config) => {
     if (typeof window !== "undefined") {
-      const token = localStorage.getItem("token");
+      const token =
+        localStorage.getItem("token") ||
+        localStorage.getItem("accessToken") ||
+        "";
       if (token) {
-        config.headers.Authorization = `Bearer ${token}`;
+        if (config.headers?.set) {
+          config.headers.set("Authorization", `Bearer ${token}`);
+        } else if (config.headers) {
+          config.headers.Authorization = `Bearer ${token}`;
+        }
       }
     }
 
@@ -57,14 +64,18 @@ axiosInstance.interceptors.response.use(
   async (error) => {
     const originalRequest = error.config;
 
-    if (error.response?.status === 401 && !originalRequest._retry) {
+    if (error.response?.status === 401 && originalRequest && !originalRequest._retry) {
       if (isRefreshing) {
         // Queue the request until refresh completes
         return new Promise((resolve, reject) => {
           failedQueue.push({ resolve, reject });
         })
           .then((token) => {
-            originalRequest.headers.Authorization = `Bearer ${token}`;
+            if (originalRequest.headers?.set) {
+              originalRequest.headers.set("Authorization", `Bearer ${token}`);
+            } else if (originalRequest.headers) {
+              originalRequest.headers.Authorization = `Bearer ${token}`;
+            }
             return axiosInstance(originalRequest);
           })
           .catch((err) => Promise.reject(err));
@@ -75,15 +86,37 @@ axiosInstance.interceptors.response.use(
 
       try {
         const data = await refreshAccessToken();
-        const newAccessToken = data.access_token;
+        const newAccessToken =
+          data?.access_token ||
+          data?.accessToken ||
+          data?.token ||
+          data?.data?.access_token ||
+          data?.data?.accessToken;
+        const newRefreshToken =
+          data?.refresh_token ||
+          data?.refreshToken ||
+          data?.data?.refresh_token ||
+          data?.data?.refreshToken;
 
-        localStorage.setItem("token", newAccessToken);
-        if (data.refresh_token) {
-          localStorage.setItem("refresh_token", data.refresh_token);
+        if (!newAccessToken) {
+          throw new Error("No access token received from refresh token response");
         }
 
-        axiosInstance.defaults.headers.common.Authorization = `Bearer ${newAccessToken}`;
-        originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
+        localStorage.setItem("token", newAccessToken);
+        localStorage.setItem("accessToken", newAccessToken);
+        if (newRefreshToken) {
+          localStorage.setItem("refresh_token", newRefreshToken);
+          localStorage.setItem("refreshToken", newRefreshToken);
+        }
+
+        if (axiosInstance.defaults.headers.common) {
+          axiosInstance.defaults.headers.common.Authorization = `Bearer ${newAccessToken}`;
+        }
+        if (originalRequest.headers?.set) {
+          originalRequest.headers.set("Authorization", `Bearer ${newAccessToken}`);
+        } else if (originalRequest.headers) {
+          originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
+        }
 
         processQueue(null, newAccessToken);
         return axiosInstance(originalRequest);
@@ -91,7 +124,11 @@ axiosInstance.interceptors.response.use(
         processQueue(refreshError, null);
         // Refresh failed — clear tokens and redirect to login
         localStorage.removeItem("token");
+        localStorage.removeItem("accessToken");
         localStorage.removeItem("refresh_token");
+        localStorage.removeItem("refreshToken");
+        localStorage.removeItem("user");
+        localStorage.removeItem("permissions");
         if (typeof window !== "undefined") {
           window.location.href = "/";
         }

@@ -57,6 +57,9 @@ const TABLE_COLS = [
   "UTM Source",
   "UTM Medium",
   "UTM Campaign",
+  "UTM ID",
+  "UTM Term",
+  "UTM Content",
   "Actions"
 ];
 
@@ -99,6 +102,9 @@ export default function UsersPage() {
   const [utmSource, setUtmSource] = useState("");
   const [utmMedium, setUtmMedium] = useState("");
   const [utmCampaign, setUtmCampaign] = useState("");
+  const [utmId, setUtmId] = useState("");
+  const [utmTerm, setUtmTerm] = useState("");
+  const [utmContent, setUtmContent] = useState("");
   const [isNumberMasking, setIsNumberMasking] = useState(true);
 
   useEffect(() => {
@@ -195,6 +201,9 @@ export default function UsersPage() {
         utm_source: utmSource || undefined,
         utm_medium: utmMedium || undefined,
         utm_campaign: utmCampaign || undefined,
+        utm_id: utmId || undefined,
+        utm_term: utmTerm || undefined,
+        utm_content: utmContent || undefined,
       });
 
       const allMatchedUsers = res.data || [];
@@ -237,6 +246,9 @@ export default function UsersPage() {
           "UTM Source": "",
           "UTM Medium": "",
           "UTM Campaign": "",
+          "UTM ID": "",
+          "UTM Term": "",
+          "UTM Content": "",
         });
 
         group.items.forEach((u) => {
@@ -259,6 +271,9 @@ export default function UsersPage() {
             "UTM Source": u.utm_source || "—",
             "UTM Medium": u.utm_medium || "—",
             "UTM Campaign": u.utm_campaign || "—",
+            "UTM ID": u.utm_id || "—",
+            "UTM Term": u.utm_term || "—",
+            "UTM Content": u.utm_content || "—",
           });
         });
       });
@@ -303,6 +318,9 @@ export default function UsersPage() {
         utm_source: utmSource || undefined,
         utm_medium: utmMedium || undefined,
         utm_campaign: utmCampaign || undefined,
+        utm_id: utmId || undefined,
+        utm_term: utmTerm || undefined,
+        utm_content: utmContent || undefined,
       });
 
       const matched = res.data || [];
@@ -338,7 +356,7 @@ export default function UsersPage() {
       doc.text(`Generated on ${new Date().toLocaleDateString("en-GB")}`, 14, 26);
 
       const tableHeaders = [
-        ["Sr No.", "Month", "Joined Date", "Name", "Email", "Phone", "Status", "Email Status", "Phone Status", "Remaining Credits", "Total Credits", "Used Credits", "Current Stage", "UTM Source", "UTM Medium", "UTM Campaign"]
+        ["Sr No.", "Month", "Joined Date", "Name", "Email", "Phone", "Status", "Email Status", "Phone Status", "Remaining Credits", "Total Credits", "Used Credits", "Current Stage", "UTM Source", "UTM Medium", "UTM Campaign", "UTM ID", "UTM Term", "UTM Content"]
       ];
 
       const tableRows = [];
@@ -350,7 +368,7 @@ export default function UsersPage() {
         tableRows.push([
           {
             content: `Month: ${group.name} (${group.items.length} ${group.items.length === 1 ? "User" : "Users"})`,
-            colSpan: 16,
+            colSpan: 18,
             styles: {
               fillColor: [30, 58, 138],
               textColor: 255,
@@ -380,7 +398,10 @@ export default function UsersPage() {
             u.current_stage || "—",
             u.utm_source || "—",
             u.utm_medium || "—",
-            u.utm_campaign || "—"
+            u.utm_campaign || "—",
+            u.utm_id || "—",
+            u.utm_term || "—",
+            u.utm_content || "—"
           ]);
         });
       });
@@ -448,10 +469,13 @@ export default function UsersPage() {
       utm_source: utmSource || undefined,
       utm_medium: utmMedium || undefined,
       utm_campaign: utmCampaign || undefined,
+      utm_id: utmId || undefined,
+      utm_term: utmTerm || undefined,
+      utm_content: utmContent || undefined,
       sort_by: "created_at",
       sort_order: "desc"
     });
-  }, [page, search, countryFilter, startDate, endDate, creditUtilization, emailVerifiedFilter, loginBonus, numField, numOperator, numValue, utmSource, utmMedium, utmCampaign, getUsers]);
+  }, [page, search, countryFilter, startDate, endDate, creditUtilization, emailVerifiedFilter, loginBonus, numField, numOperator, numValue, utmSource, utmMedium, utmCampaign, utmId, utmTerm, utmContent, getUsers]);
 
   // Reset to page 1 when any filter changes (except page itself)
   useEffect(() => {
@@ -460,7 +484,7 @@ export default function UsersPage() {
       return;
     }
     setPage(1);
-  }, [search, countryFilter, startDate, endDate, creditUtilization, emailVerifiedFilter, loginBonus, numField, numOperator, numValue, utmSource, utmMedium, utmCampaign]);
+  }, [search, countryFilter, startDate, endDate, creditUtilization, emailVerifiedFilter, loginBonus, numField, numOperator, numValue, utmSource, utmMedium, utmCampaign, utmId, utmTerm, utmContent]);
 
   // Debounced loadUsers whenever page or filter values change
   useEffect(() => {
@@ -710,6 +734,45 @@ export default function UsersPage() {
               onChange={(e) => setUtmCampaign(e.target.value)}
             />
           </label>
+
+          {/* UTM ID */}
+          <label className={styles.filterLabel}>
+            UTM ID
+            <input
+              type="text"
+              className={styles.filterInput}
+              style={{ minWidth: "120px", maxWidth: "150px" }}
+              placeholder="e.g. chronosx"
+              value={utmId}
+              onChange={(e) => setUtmId(e.target.value)}
+            />
+          </label>
+
+          {/* UTM Term */}
+          <label className={styles.filterLabel}>
+            UTM Term
+            <input
+              type="text"
+              className={styles.filterInput}
+              style={{ minWidth: "120px", maxWidth: "150px" }}
+              placeholder="e.g. demo"
+              value={utmTerm}
+              onChange={(e) => setUtmTerm(e.target.value)}
+            />
+          </label>
+
+          {/* UTM Content */}
+          <label className={styles.filterLabel}>
+            UTM Content
+            <input
+              type="text"
+              className={styles.filterInput}
+              style={{ minWidth: "120px", maxWidth: "150px" }}
+              placeholder="e.g. banner"
+              value={utmContent}
+              onChange={(e) => setUtmContent(e.target.value)}
+            />
+          </label>
         </div>
 
         <div className={styles.filtersRowSecondary}>
@@ -739,7 +802,7 @@ export default function UsersPage() {
             </label>
 
             {/* Clear Filters Button */}
-            {(countryFilter || creditUtilization || emailVerifiedFilter || loginBonus || numField || numValue !== "" || utmSource || utmMedium || utmCampaign || startDate || endDate) && (
+            {(countryFilter || creditUtilization || emailVerifiedFilter || loginBonus || numField || numValue !== "" || utmSource || utmMedium || utmCampaign || utmId || utmTerm || utmContent || startDate || endDate) && (
               <button
                 type="button"
                 className={styles.clearBtn}
@@ -754,6 +817,9 @@ export default function UsersPage() {
                   setUtmSource("");
                   setUtmMedium("");
                   setUtmCampaign("");
+                  setUtmId("");
+                  setUtmTerm("");
+                  setUtmContent("");
                   setStartDate("");
                   setEndDate("");
                 }}
@@ -847,6 +913,9 @@ export default function UsersPage() {
               user.utm_source || "—",
               user.utm_medium || "—",
               user.utm_campaign || "—",
+              user.utm_id || "—",
+              user.utm_term || "—",
+              user.utm_content || "—",
 
               <Dropdown
                 key={`d-${user.id}`}

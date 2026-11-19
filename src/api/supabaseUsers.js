@@ -21,11 +21,15 @@ export async function fetchUsersFromSupabase({
   utm_source = "",
   utm_medium = "",
   utm_campaign = "",
+  utm_id = "",
+  utm_term = "",
+  utm_content = "",
 } = {}) {
   const effectiveCountry = country_code || country || "";
   const hasNumeric = Boolean(numeric_field);
   const hasCreditUtilization = Boolean(credit_utilization && credit_utilization !== "all");
   const hasLoginBonus = Boolean(login_bonus && login_bonus !== "all");
+  const hasCustomUtm = Boolean(utm_id || utm_term || utm_content);
 
   // Route to fallbackTableFetchUsers for guaranteed filtering when any complex or client-filtered criteria is active
   if (
@@ -35,7 +39,8 @@ export async function fetchUsersFromSupabase({
     Boolean(end_date) ||
     hasNumeric ||
     hasCreditUtilization ||
-    hasLoginBonus
+    hasLoginBonus ||
+    hasCustomUtm
   ) {
     return await fallbackTableFetchUsers({
       page,
@@ -55,6 +60,9 @@ export async function fetchUsersFromSupabase({
       utm_source,
       utm_medium,
       utm_campaign,
+      utm_id,
+      utm_term,
+      utm_content,
     });
   }
 
@@ -99,13 +107,21 @@ export async function fetchUsersFromSupabase({
         ...u,
         roles: u.roles || (u.role_name ? { name: u.role_name } : undefined),
       }));
-      // Enrich current_stage, is_phone_verified, phone_number & country from users table if RPC response does not return them
-      if (userList.length > 0 && (userList[0].current_stage === undefined || userList[0].is_phone_verified === undefined || userList[0].phone_number === undefined)) {
+      // Enrich current_stage, is_phone_verified, phone_number, country & UTM fields from users table if RPC response does not return them
+      if (
+        userList.length > 0 &&
+        (userList[0].current_stage === undefined ||
+          userList[0].is_phone_verified === undefined ||
+          userList[0].phone_number === undefined ||
+          userList[0].utm_id === undefined ||
+          userList[0].utm_term === undefined ||
+          userList[0].utm_content === undefined)
+      ) {
         const userIds = userList.map((u) => u.id).filter(Boolean);
         if (userIds.length > 0) {
           const { data: enrichedRows } = await supabase
             .from("users")
-            .select("id, current_stage, is_phone_verified, phone_number")
+            .select("id, current_stage, is_phone_verified, phone_number, utm_id, utm_term, utm_content")
             .in("id", userIds);
           if (enrichedRows && enrichedRows.length > 0) {
             const enrichMap = {};
@@ -124,6 +140,15 @@ export async function fetchUsersFromSupabase({
               }
               if (u.country === undefined) {
                 u.country = null;
+              }
+              if (u.utm_id === undefined) {
+                u.utm_id = enrichMap[u.id]?.utm_id ?? null;
+              }
+              if (u.utm_term === undefined) {
+                u.utm_term = enrichMap[u.id]?.utm_term ?? null;
+              }
+              if (u.utm_content === undefined) {
+                u.utm_content = enrichMap[u.id]?.utm_content ?? null;
               }
             });
           }
@@ -156,6 +181,9 @@ export async function fetchUsersFromSupabase({
       utm_source,
       utm_medium,
       utm_campaign,
+      utm_id,
+      utm_term,
+      utm_content,
     });
   }
 }
@@ -364,7 +392,7 @@ function applyCountryFilter(query, targetCountry) {
   return query;
 }
 
-function applyUtmFilters(query, utm_source, utm_medium, utm_campaign) {
+function applyUtmFilters(query, utm_source, utm_medium, utm_campaign, utm_id, utm_term, utm_content) {
   if (utm_source && utm_source.trim()) {
     query = query.ilike("utm_source", `%${utm_source.trim()}%`);
   }
@@ -373,6 +401,15 @@ function applyUtmFilters(query, utm_source, utm_medium, utm_campaign) {
   }
   if (utm_campaign && utm_campaign.trim()) {
     query = query.ilike("utm_campaign", `%${utm_campaign.trim()}%`);
+  }
+  if (utm_id && utm_id.trim()) {
+    query = query.ilike("utm_id", `%${utm_id.trim()}%`);
+  }
+  if (utm_term && utm_term.trim()) {
+    query = query.ilike("utm_term", `%${utm_term.trim()}%`);
+  }
+  if (utm_content && utm_content.trim()) {
+    query = query.ilike("utm_content", `%${utm_content.trim()}%`);
   }
   return query;
 }
@@ -440,6 +477,9 @@ async function fallbackTableFetchUsers({
   utm_source = "",
   utm_medium = "",
   utm_campaign = "",
+  utm_id = "",
+  utm_term = "",
+  utm_content = "",
 } = {}) {
   const userRoleId = await getUserRoleId();
 
@@ -458,7 +498,7 @@ async function fallbackTableFetchUsers({
   usersQuery = applyDateFilter(usersQuery, start_date, end_date);
   usersQuery = applyEmailVerifiedFilter(usersQuery, email_verified);
   usersQuery = applyCountryFilter(usersQuery, effectiveCountry);
-  usersQuery = applyUtmFilters(usersQuery, utm_source, utm_medium, utm_campaign);
+  usersQuery = applyUtmFilters(usersQuery, utm_source, utm_medium, utm_campaign, utm_id, utm_term, utm_content);
   usersQuery = applySearchFilter(usersQuery, search);
 
   const hasUtilizationFilter = credit_utilization && credit_utilization !== "all";
@@ -645,15 +685,24 @@ export async function fetchUserByIdFromSupabase(id) {
     }
 
     if (data && typeof data === "object") {
-      if (data.current_stage === undefined || data.is_phone_verified === undefined) {
+      if (
+        data.current_stage === undefined ||
+        data.is_phone_verified === undefined ||
+        data.utm_id === undefined ||
+        data.utm_term === undefined ||
+        data.utm_content === undefined
+      ) {
         const { data: userData } = await supabase
           .from("users")
-          .select("current_stage, is_phone_verified")
+          .select("current_stage, is_phone_verified, utm_id, utm_term, utm_content")
           .eq("id", id)
           .maybeSingle();
         if (userData) {
           if (data.current_stage === undefined) data.current_stage = userData.current_stage;
           if (data.is_phone_verified === undefined) data.is_phone_verified = userData.is_phone_verified;
+          if (data.utm_id === undefined) data.utm_id = userData.utm_id;
+          if (data.utm_term === undefined) data.utm_term = userData.utm_term;
+          if (data.utm_content === undefined) data.utm_content = userData.utm_content;
         }
       }
       return data;

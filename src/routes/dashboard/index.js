@@ -362,6 +362,9 @@ export default function DashboardPage() {
         "UTM Source": u.utm_source || "",
         "UTM Medium": u.utm_medium || "",
         "UTM Campaign": u.utm_campaign || "",
+        "UTM ID": u.utm_id || "",
+        "UTM Term": u.utm_term || "",
+        "UTM Content": u.utm_content || "",
         "Joined Date": u.created_at ? new Date(u.created_at).toLocaleDateString("en-GB") : "",
       }));
 
@@ -417,7 +420,7 @@ export default function DashboardPage() {
       doc.text(`Total Records: ${matchedUsers.length} | Generated on ${new Date().toLocaleDateString("en-GB")}`, 14, 26);
 
       const tableHeaders = [
-        ["Sr No.", "Name", "Email", "Phone", "Status", "Available Credits", "Total Credits", "Used Credits", "UTM Source", "Joined Date"]
+        ["Sr No.", "Name", "Email", "Phone", "Status", "Available Credits", "Total Credits", "Used Credits", "UTM Source", "UTM Medium", "UTM Campaign", "UTM ID", "UTM Term", "UTM Content", "Joined Date"]
       ];
 
       const canExportPhone = isAdminOrSuperAdminRole(userRole);
@@ -431,6 +434,11 @@ export default function DashboardPage() {
         u.total_credits ?? 0,
         u.used_credits ?? 0,
         u.utm_source || "—",
+        u.utm_medium || "—",
+        u.utm_campaign || "—",
+        u.utm_id || "—",
+        u.utm_term || "—",
+        u.utm_content || "—",
         u.created_at ? new Date(u.created_at).toLocaleDateString("en-GB") : "—",
       ]);
 

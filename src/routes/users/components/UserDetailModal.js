@@ -90,6 +90,9 @@ export default function UserDetailModal({
               <Field label="UTM Source" value={user.utm_source || "—"} />
               <Field label="UTM Medium" value={user.utm_medium || "—"} />
               <Field label="UTM Campaign" value={user.utm_campaign || "—"} />
+              <Field label="UTM ID" value={user.utm_id || "—"} />
+              <Field label="UTM Term" value={user.utm_term || "—"} />
+              <Field label="UTM Content" value={user.utm_content || "—"} />
             </div>
 
             {/* Credits */}

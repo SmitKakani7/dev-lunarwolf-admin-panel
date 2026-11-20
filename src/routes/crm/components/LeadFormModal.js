@@ -7,7 +7,6 @@ import OutlineButton from "@/components/outlineButton";
 import Input from "@/components/input";
 import PhoneInput from "@/components/phoneInput";
 import StyledSelect from "@/components/styledSelect";
-import Textarea from "@/components/textarea";
 import { isValidEmail, isValidPhone, cleanFormData } from "@/utils/validation";
 import { fetchUsersWithRoles } from "@/api/supabaseRoles";
 import { fetchLookupItems } from "@/api/supabaseLookups";
@@ -213,15 +212,16 @@ export default function LeadFormModal({
             </div>
 
             <div className={styles.formField}>
-              <Textarea
-                label="Description *"
+              <label className={styles.fieldLabel}>Description *</label>
+              <textarea
+                className={styles.textarea}
+                rows={3}
                 placeholder="Additional notes..."
                 value={form.description}
                 onChange={set("description")}
-                rows={3}
-                error={errors.description}
                 maxLength={500}
               />
+              {errors.description && <span className={styles.fieldError}>{errors.description}</span>}
             </div>
           </div>
 

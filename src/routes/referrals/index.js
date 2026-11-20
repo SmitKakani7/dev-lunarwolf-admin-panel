@@ -124,7 +124,7 @@ function ReferralsPageInner() {
           });
 
           if (ref.referred_users && ref.referred_users.length > 0) {
-            ref.referred_users.forEach((referee) => {
+            ref.referred_users.forEach((referee, rIdx) => {
               const rawDate = referee.joined_at || referee.created_at;
               const refereeDate = rawDate
                 ? new Date(rawDate).toLocaleDateString("en-GB")
@@ -138,7 +138,7 @@ function ReferralsPageInner() {
               rows.push({
                 "Sr No.": "",
                 "Month": group.name,
-                "User / Referee Name": `   - ${`${referee.first_name || ""} ${referee.last_name || ""}`.trim() || "—"}`,
+                "User / Referee Name": `   ${rIdx + 1}. ${`${referee.first_name || ""} ${referee.last_name || ""}`.trim() || "—"}`,
                 "Email Address": referee.email || "—",
                 "Contact Number": referee.phone_number || "—",
                 "Referral Code": "—",
@@ -212,7 +212,7 @@ function ReferralsPageInner() {
         });
 
         if (ref.referred_users && ref.referred_users.length > 0) {
-          ref.referred_users.forEach((referee) => {
+          ref.referred_users.forEach((referee, rIdx) => {
             const refereeName = `${referee.first_name || ""} ${referee.last_name || ""}`.trim() || "Unnamed User";
             const rawDate = referee.joined_at || referee.created_at;
             const joinedDate = rawDate
@@ -229,7 +229,7 @@ function ReferralsPageInner() {
               isReferee: true,
               cells: [
                 "",
-                `   - ${refereeName}`,
+                `   ${rIdx + 1}. ${refereeName}`,
                 referee.email || "—",
                 referee.phone_number || "—",
                 "—",

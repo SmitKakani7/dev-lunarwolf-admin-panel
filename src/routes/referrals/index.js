@@ -15,10 +15,12 @@ import PagePagination from "@/components/pagePagination";
 import AffiliateCommissionsTab from "./components/AffiliateCommissionsTab";
 import AffiliateWithdrawalsTab from "./components/AffiliateWithdrawalsTab";
 import AffiliateSlabsTab from "./components/AffiliateSlabsTab";
+import ManualCommissionModal from "./components/ManualCommissionModal";
+import { downloadReferralTree } from "@/services/adminAffiliateService";
 import { toast } from "sonner";
 import * as XLSX from "xlsx";
 import { groupDataByMonth } from "@/utils/exportHelpers";
-import { FileSpreadsheet, FileText } from "lucide-react";
+import { FileSpreadsheet, FileText, Download, PlusCircle } from "lucide-react";
 
 const ITEMS_PER_PAGE = 10;
 
@@ -72,6 +74,7 @@ function ReferralsPageInner() {
   const [usersOptions, setUsersOptions] = useState([]);
   const [selectedUserFilter, setSelectedUserFilter] = useState(null);
   const [referrals, setReferrals] = useState([]);
+  const [totalRecords, setTotalRecords] = useState(0);
   const [referralsLoading, setReferralsLoading] = useState(false);
   const [referralsError, setReferralsError] = useState("");
   const [referralsPage, setReferralsPage] = useState(1);
@@ -80,17 +83,169 @@ function ReferralsPageInner() {
   const [nestedReferrals, setNestedReferrals] = useState({});
   const [nestedLoading, setNestedLoading] = useState({});
   const [referrerInfoMap, setReferrerInfoMap] = useState({});
+  const [manualCommissionOpen, setManualCommissionOpen] = useState(false);
+  const [manualCommissionUser, setManualCommissionUser] = useState(null);
 
-  const handleExportExcel = () => {
-    if (referrals.length === 0) {
-      toast.error("No referrals to export.");
-      return;
+  const fetchAllReferralsForExport = async () => {
+    let allReferrers = [];
+    const filterUid = selectedUserFilter?.value || undefined;
+
+    if (filterUid) {
+      try {
+        const res = await getReferrals({ user_id: filterUid, id: filterUid });
+        const rawData = res?.data !== undefined ? res.data : res;
+        allReferrers = parseReferralsResponse(rawData);
+      } catch (err) {
+        console.warn("Backend single referral API error:", err?.message);
+      }
+    } else {
+      // Loop pages with valid backend limit (max 100) to retrieve all referrers without hitting 422
+      let page = 1;
+      const limit = 100;
+      while (page <= 30) {
+        try {
+          const res = await getReferrals({ page, limit });
+          const rawData = res?.data !== undefined ? res.data : res;
+          const chunk = parseReferralsResponse(rawData);
+          if (!Array.isArray(chunk) || chunk.length === 0) break;
+          allReferrers.push(...chunk);
+          if (chunk.length < limit) break; // last page reached
+          page++;
+        } catch (err) {
+          console.warn(`Export page ${page} fetch error:`, err?.message);
+          break;
+        }
+      }
     }
-    const toastId = toast.loading("Preparing Excel export...");
+
+    if (!Array.isArray(allReferrers) || allReferrers.length === 0) {
+      const sbFallback = await getReferralsFromSupabase(filterUid || null);
+      const parsedSb = parseReferralsResponse(sbFallback);
+      allReferrers = parsedSb.length > 0 ? parsedSb : referrals;
+    }
+
+    // 2. Fetch all users from Supabase in ONE query to build complete recursive tree & phone numbers
+    let userMap = {};
+    let refereeMap = {};
     try {
+      const { data: allSupUsers } = await supabase
+        .from("users")
+        .select("id, first_name, last_name, email, phone_number, referral_code, created_at, referred_by_id, approval_status");
+
+      (allSupUsers || []).forEach((u) => {
+        userMap[u.id] = u;
+        if (u.referred_by_id) {
+          if (!refereeMap[u.referred_by_id]) refereeMap[u.referred_by_id] = [];
+          refereeMap[u.referred_by_id].push(u);
+        }
+      });
+    } catch (sbErr) {
+      console.warn("Failed to query full hierarchy from Supabase:", sbErr?.message);
+    }
+
+    // Also build a map of direct referees from the backend API responses
+    const apiRefereesMap = {};
+    allReferrers.forEach((ref) => {
+      const uId = ref.user_id || ref.id;
+      if (uId && Array.isArray(ref.referred_users) && ref.referred_users.length > 0) {
+        apiRefereesMap[uId] = ref.referred_users;
+      }
+    });
+
+    // 3. Recursive tree builder for children and sub-children (downline)
+    const visited = new Set();
+    const buildSubTree = (nodeId) => {
+      if (!nodeId || visited.has(nodeId)) return [];
+      visited.add(nodeId);
+
+      // Check Supabase first
+      let direct = refereeMap[nodeId] || [];
+      // If not in Supabase, check API map
+      if (direct.length === 0 && apiRefereesMap[nodeId]) {
+        direct = apiRefereesMap[nodeId];
+      }
+
+      const children = direct.map((c) => {
+        const cId = c.id || c.user_id;
+        const subs = buildSubTree(cId);
+        return {
+          ...c,
+          id: cId,
+          user_id: cId,
+          phone_number: c.phone_number || userMap[cId]?.phone_number || "",
+          children: subs,
+          referred_count: subs.length,
+        };
+      });
+
+      visited.delete(nodeId);
+      return children;
+    };
+
+    // 4. Attach complete tree and contact number to each referrer
+    const fullTreeReferrers = allReferrers.map((ref) => {
+      const uId = ref.user_id || ref.id;
+      const children = buildSubTree(uId);
+
+      return {
+        ...ref,
+        phone_number: ref.phone_number || userMap[uId]?.phone_number || "",
+        treeChildren: children,
+      };
+    });
+
+    return fullTreeReferrers;
+  };
+
+  const flattenRefereesForExport = (children, prefix = "", level = 1) => {
+    let result = [];
+    if (!Array.isArray(children)) return result;
+
+    children.forEach((c, idx) => {
+      const num = prefix ? `${prefix}.${idx + 1}` : `${idx + 1}`;
+      const name = `${c.first_name || ""} ${c.last_name || ""}`.trim() || c.name || "Unnamed User";
+      const indent = "   ".repeat(level);
+      const rawDate = c.joined_at || c.created_at;
+      const joinedDate = rawDate ? new Date(rawDate).toLocaleDateString("en-GB") : "—";
+      const planText = c.purchased_plan
+        ? `${c.plan_name || "Plan"} (${c.plan_status || "ACTIVE"})`
+        : c.plan_name || "Free Tier / No Plan";
+      const subCount = c.children ? c.children.length : 0;
+
+      result.push({
+        isReferee: true,
+        level,
+        num,
+        displayName: `${indent}${num}. ${name}`,
+        email: c.email || "—",
+        phone_number: c.phone_number || "—",
+        referral_code: c.referral_code || "—",
+        joinedDate,
+        planText,
+        subCount: subCount > 0 ? String(subCount) : "0",
+      });
+
+      if (c.children && c.children.length > 0) {
+        result = result.concat(flattenRefereesForExport(c.children, num, level + 1));
+      }
+    });
+
+    return result;
+  };
+
+  const handleExportExcel = async () => {
+    const toastId = toast.loading("Fetching all data and preparing full tree Excel export...");
+    try {
+      const exportList = await fetchAllReferralsForExport();
+      if (!exportList || exportList.length === 0) {
+        toast.dismiss(toastId);
+        toast.error("No referrals to export.");
+        return;
+      }
+
       const groupedMonths = groupDataByMonth(
-        referrals,
-        (ref) => ref.created_at || ref.referred_users?.[0]?.created_at
+        exportList,
+        (ref) => ref.created_at || ref.treeChildren?.[0]?.created_at
       );
       const rows = [];
       let overallSrNo = 1;
@@ -105,7 +260,6 @@ function ReferralsPageInner() {
           "Referral Code": "",
           "Joined Date": "",
           "Subscription Plan": "",
-          "Broker Credit & Deposit": "",
           "Referred Count": "",
         });
 
@@ -119,33 +273,22 @@ function ReferralsPageInner() {
             "Referral Code": ref.referral_code || "—",
             "Joined Date": "—",
             "Subscription Plan": "—",
-            "Broker Credit & Deposit": "—",
-            "Referred Count": ref.referred_users ? ref.referred_users.length : 0,
+            "Referred Count": ref.treeChildren ? ref.treeChildren.length : 0,
           });
 
-          if (ref.referred_users && ref.referred_users.length > 0) {
-            ref.referred_users.forEach((referee, rIdx) => {
-              const rawDate = referee.joined_at || referee.created_at;
-              const refereeDate = rawDate
-                ? new Date(rawDate).toLocaleDateString("en-GB")
-                : "—";
-              const planInfo = referee.purchased_plan
-                ? `${referee.plan_name || "Plan"} (${referee.plan_status || "ACTIVE"})`
-                : "Free Tier / No Plan";
-              const creditInfo = referee.added_broker_credit
-                ? `+${Number(referee.broker_deposit_amount || 0).toFixed(2)} (Credit Added)`
-                : "$0.00 (No credit)";
+          if (ref.treeChildren && ref.treeChildren.length > 0) {
+            const flattened = flattenRefereesForExport(ref.treeChildren, "", 1);
+            flattened.forEach((f) => {
               rows.push({
                 "Sr No.": "",
                 "Month": group.name,
-                "User / Referee Name": `   ${rIdx + 1}. ${`${referee.first_name || ""} ${referee.last_name || ""}`.trim() || "—"}`,
-                "Email Address": referee.email || "—",
-                "Contact Number": referee.phone_number || "—",
-                "Referral Code": "—",
-                "Joined Date": refereeDate,
-                "Subscription Plan": planInfo,
-                "Broker Credit & Deposit": creditInfo,
-                "Referred Count": "",
+                "User / Referee Name": f.displayName,
+                "Email Address": f.email,
+                "Contact Number": f.phone_number,
+                "Referral Code": f.referral_code,
+                "Joined Date": f.joinedDate,
+                "Subscription Plan": f.planText,
+                "Referred Count": f.subCount,
               });
             });
           }
@@ -160,7 +303,7 @@ function ReferralsPageInner() {
       XLSX.writeFile(workbook, `Referrals_Report_${timestamp}.xlsx`);
 
       toast.dismiss(toastId);
-      toast.success("Excel export downloaded successfully.");
+      toast.success("Full tree Excel export downloaded successfully.");
     } catch (err) {
       console.error("Excel export error:", err);
       toast.dismiss(toastId);
@@ -169,12 +312,15 @@ function ReferralsPageInner() {
   };
 
   const handleExportPDF = async () => {
-    if (referrals.length === 0) {
-      toast.error("No referrals to export.");
-      return;
-    }
-    const toastId = toast.loading("Generating PDF export...");
+    const toastId = toast.loading("Fetching all data and generating full tree PDF export...");
     try {
+      const exportList = await fetchAllReferralsForExport();
+      if (!exportList || exportList.length === 0) {
+        toast.dismiss(toastId);
+        toast.error("No referrals to export.");
+        return;
+      }
+
       const { default: jsPDF } = await import("jspdf");
       const { default: autoTable } = await import("jspdf-autotable");
 
@@ -187,14 +333,14 @@ function ReferralsPageInner() {
 
       doc.setFontSize(9);
       doc.setTextColor(140, 140, 140);
-      doc.text(`Generated on: ${new Date().toLocaleString()}   |   Total Referrers: ${referrals.length}`, 14, 23);
+      doc.text(`Generated on: ${new Date().toLocaleString()}   |   Total Referrers: ${exportList.length}`, 14, 23);
 
       const tableRows = [];
       let srNo = 1;
 
-      referrals.forEach((ref) => {
+      exportList.forEach((ref) => {
         const refName = `${ref.first_name || ""} ${ref.last_name || ""}`.trim() || "—";
-        const count = ref.referred_users ? ref.referred_users.length : 0;
+        const count = ref.treeChildren ? ref.treeChildren.length : 0;
 
         tableRows.push({
           isReferee: false,
@@ -206,37 +352,25 @@ function ReferralsPageInner() {
             ref.referral_code || "—",
             "—",
             "—",
-            "—",
             String(count),
           ],
         });
 
-        if (ref.referred_users && ref.referred_users.length > 0) {
-          ref.referred_users.forEach((referee, rIdx) => {
-            const refereeName = `${referee.first_name || ""} ${referee.last_name || ""}`.trim() || "Unnamed User";
-            const rawDate = referee.joined_at || referee.created_at;
-            const joinedDate = rawDate
-              ? new Date(rawDate).toLocaleDateString("en-GB")
-              : "—";
-            const planText = referee.purchased_plan
-              ? `${referee.plan_name || "Plan"} (${referee.plan_status || "ACTIVE"})`
-              : "Free Tier / No Plan";
-            const creditText = referee.added_broker_credit
-              ? `+${Number(referee.broker_deposit_amount || 0).toFixed(2)}`
-              : "$0.00";
-
+        if (ref.treeChildren && ref.treeChildren.length > 0) {
+          const flattened = flattenRefereesForExport(ref.treeChildren, "", 1);
+          flattened.forEach((f) => {
             tableRows.push({
               isReferee: true,
+              level: f.level,
               cells: [
                 "",
-                `   ${rIdx + 1}. ${refereeName}`,
-                referee.email || "—",
-                referee.phone_number || "—",
-                "—",
-                joinedDate,
-                planText,
-                creditText,
-                "",
+                f.displayName,
+                f.email,
+                f.phone_number,
+                f.referral_code,
+                f.joinedDate,
+                f.planText,
+                f.subCount,
               ],
             });
           });
@@ -245,7 +379,8 @@ function ReferralsPageInner() {
 
       autoTable(doc, {
         startY: 28,
-        head: [["Sr No.", "Referrer / Referee Name", "Email Address", "Contact Number", "Referral Code", "Joined Date", "Subscription Plan", "Broker Credit", "Ref. Count"]],
+        margin: { left: 14, right: 14 },
+        head: [["Sr No.", "Referrer / Referee Name", "Email Address", "Contact Number", "Referral Code", "Joined Date", "Subscription Plan", "Ref. Count"]],
         body: tableRows.map((r) => r.cells),
         theme: "plain",
         headStyles: {
@@ -262,23 +397,28 @@ function ReferralsPageInner() {
           overflow: "linebreak",
         },
         columnStyles: {
-          0: { cellWidth: 12, halign: "center" },
-          1: { cellWidth: 44 },
-          2: { cellWidth: 50 },
-          3: { cellWidth: 32 },
+          0: { cellWidth: 14, halign: "center" },
+          1: { cellWidth: 46 },
+          2: { cellWidth: 52 },
+          3: { cellWidth: 34 },
           4: { cellWidth: 30 },
           5: { cellWidth: 24, halign: "center" },
           6: { cellWidth: 38 },
-          7: { cellWidth: 26, halign: "right" },
-          8: { cellWidth: 18, halign: "center" },
+          7: { cellWidth: 18, halign: "center" },
         },
         didParseCell: (data) => {
           if (data.section === "body") {
             const rowMeta = tableRows[data.row.index];
             if (rowMeta?.isReferee) {
-              data.cell.styles.fillColor = [248, 250, 252];
-              data.cell.styles.textColor = [71, 85, 105];
-              data.cell.styles.fontSize = 7.5;
+              if (rowMeta.level >= 2) {
+                data.cell.styles.fillColor = [241, 245, 249];
+                data.cell.styles.textColor = [51, 65, 85];
+                data.cell.styles.fontSize = 7;
+              } else {
+                data.cell.styles.fillColor = [248, 250, 252];
+                data.cell.styles.textColor = [71, 85, 105];
+                data.cell.styles.fontSize = 7.5;
+              }
             } else {
               data.cell.styles.fillColor = [255, 255, 255];
               data.cell.styles.fontStyle = "bold";
@@ -291,7 +431,7 @@ function ReferralsPageInner() {
       const fileName = `Referrals_Report_${timestamp}.pdf`;
       doc.save(fileName);
       toast.dismiss(toastId);
-      toast.success("PDF export downloaded successfully.");
+      toast.success("Full tree PDF export downloaded successfully.");
     } catch (err) {
       console.error("PDF export error:", err);
       toast.dismiss(toastId);
@@ -318,54 +458,112 @@ function ReferralsPageInner() {
     }
   }, []);
 
+  const parseReferralsResponse = (raw) => {
+    if (!raw) return [];
+
+    // 1. If string, parse JSON
+    if (typeof raw === "string") {
+      try {
+        const parsed = JSON.parse(raw);
+        return parseReferralsResponse(parsed);
+      } catch (_) {
+        return [];
+      }
+    }
+
+    // 2. If Axios response object with .data
+    if (raw && typeof raw === "object" && raw.data !== undefined && !Array.isArray(raw)) {
+      const fromData = parseReferralsResponse(raw.data);
+      if (fromData.length > 0) return fromData;
+    }
+
+    // 3. Direct array
+    if (Array.isArray(raw)) {
+      return raw.filter((item) => item && typeof item === "object");
+    }
+
+    // 4. Object containing an array or nested object
+    if (raw && typeof raw === "object") {
+      if (Array.isArray(raw.referrals)) return raw.referrals.filter((item) => item && typeof item === "object");
+      if (Array.isArray(raw.data)) return raw.data.filter((item) => item && typeof item === "object");
+      if (Array.isArray(raw.items)) return raw.items.filter((item) => item && typeof item === "object");
+      if (Array.isArray(raw.users)) return raw.users.filter((item) => item && typeof item === "object");
+      if (Array.isArray(raw.result)) return raw.result.filter((item) => item && typeof item === "object");
+      if (Array.isArray(raw.results)) return raw.results.filter((item) => item && typeof item === "object");
+
+      // Check nested data property
+      if (raw.data && typeof raw.data === "object") {
+        const nested = parseReferralsResponse(raw.data);
+        if (nested.length > 0) return nested;
+      }
+
+      // Single user object (e.g. when filtered by user_id)
+      if (raw.user_id || raw.id || raw.email || raw.referral_code || raw.referred_users) {
+        return [raw];
+      }
+    }
+
+    return [];
+  };
+
   const extractReferees = (raw) => {
+    if (!raw) return [];
+    if (typeof raw === "string") {
+      try {
+        raw = JSON.parse(raw);
+      } catch (_) {
+        return [];
+      }
+    }
+    if (raw && typeof raw === "object" && raw.data !== undefined && !Array.isArray(raw)) {
+      return extractReferees(raw.data);
+    }
     if (Array.isArray(raw)) {
       if (raw.length > 0 && Array.isArray(raw[0]?.referred_users)) {
         return raw[0].referred_users;
       }
-      return raw;
+      return raw.filter((item) => item && typeof item === "object");
     }
     if (raw && typeof raw === "object") {
       if (Array.isArray(raw.referred_users)) return raw.referred_users;
       if (Array.isArray(raw.referrals)) return raw.referrals;
       if (Array.isArray(raw.data)) return raw.data;
       if (Array.isArray(raw.items)) return raw.items;
+      if (Array.isArray(raw.users)) return raw.users;
     }
     return [];
   };
 
   const checkRefereeReferrers = useCallback(async (refereeList) => {
     if (!Array.isArray(refereeList) || refereeList.length === 0) return;
-    const ids = refereeList.map((r) => r.id || r.user_id).filter(Boolean);
+    const ids = refereeList
+      .filter((r) => r && typeof r === "object")
+      .map((r) => r.id || r.user_id)
+      .filter(Boolean);
     if (ids.length === 0) return;
 
     try {
-      // 1. Fetch which referees have referred other users
-      const { data: refRows } = await supabase
-        .from("users")
-        .select("referred_by_id")
-        .in("referred_by_id", ids);
-
-      // 2. Fetch referral_code for referee users
-      const { data: codeRows } = await supabase
-        .from("users")
-        .select("id, referral_code")
-        .in("id", ids);
-
-      const codeMap = {};
-      (codeRows || []).forEach((u) => {
-        if (u.id && u.referral_code) {
-          codeMap[u.id] = u.referral_code;
-        }
-      });
-
+      const chunkSize = 50;
       const counts = {};
-      (refRows || []).forEach((row) => {
-        const refId = row.referred_by_id;
-        if (refId) {
-          counts[refId] = (counts[refId] || 0) + 1;
-        }
-      });
+      const codeMap = {};
+
+      for (let i = 0; i < ids.length; i += chunkSize) {
+        const chunk = ids.slice(i, i + chunkSize);
+
+        const [{ data: refRows }, { data: codeRows }] = await Promise.all([
+          supabase.from("users").select("referred_by_id").in("referred_by_id", chunk),
+          supabase.from("users").select("id, referral_code").in("id", chunk),
+        ]);
+
+        (refRows || []).forEach((row) => {
+          const refId = row.referred_by_id;
+          if (refId) counts[refId] = (counts[refId] || 0) + 1;
+        });
+
+        (codeRows || []).forEach((u) => {
+          if (u.id && u.referral_code) codeMap[u.id] = u.referral_code;
+        });
+      }
 
       setReferrerInfoMap((prev) => {
         const updated = { ...prev };
@@ -383,46 +581,139 @@ function ReferralsPageInner() {
     }
   }, []);
 
-  const loadReferralsData = useCallback(async (userId = "") => {
+  const loadReferralsData = useCallback(async (userId = "", page = referralsPage) => {
     setReferralsLoading(true);
     setReferralsError("");
     setExpandedUserIds([]);
     setExpandedRefereeIds([]);
     try {
-      let data = [];
+      let rawData = null;
+      let total = 0;
       try {
-        const res = await getReferrals({ user_id: userId || undefined, id: userId || undefined });
-        const list = res?.data?.data || res?.data?.referrals || res?.data || res?.referrals || res;
-        if (Array.isArray(list)) {
-          data = list;
-        } else if (list && typeof list === "object") {
-          if (Array.isArray(list.referrals)) {
-            data = list.referrals;
-          } else if (Array.isArray(list.data)) {
-            data = list.data;
-          } else if (Array.isArray(list.items)) {
-            data = list.items;
-          } else if (list.user_id || list.id || list.referred_users) {
-            // When filtered by user_id, backend returns a single referrer object
-            data = [list];
-          } else {
-            data = [];
-          }
-        }
+        const res = await getReferrals({
+          user_id: userId || undefined,
+          id: userId || undefined,
+          page: page,
+          limit: ITEMS_PER_PAGE,
+        });
+        const rawRes = res?.data;
+        rawData = rawRes?.data !== undefined ? rawRes.data : rawRes;
+
+        const responseTotal =
+          typeof rawData?.total === "number"
+            ? rawData.total
+            : typeof rawData?.total_records === "number"
+            ? rawData.total_records
+            : typeof rawData?.total_count === "number"
+            ? rawData.total_count
+            : typeof rawData?.count === "number"
+            ? rawData.count
+            : typeof rawRes?.total === "number"
+            ? rawRes.total
+            : typeof rawRes?.total_records === "number"
+            ? rawRes.total_records
+            : typeof rawRes?.count === "number"
+            ? rawRes.count
+            : null;
+        total = responseTotal;
       } catch (apiErr) {
         console.warn("Backend referrals API error, falling back to direct Supabase:", apiErr?.message);
-        data = await getReferralsFromSupabase(userId || null);
+        rawData = await getReferralsFromSupabase(userId || null, { page, limit: ITEMS_PER_PAGE });
+        if (rawData && typeof rawData === "object" && typeof rawData.total === "number") {
+          total = rawData.total;
+        }
       }
 
-      const cleanData = Array.isArray(data) ? data : [];
-      setReferrals(cleanData);
-      setReferralsPage(1);
+      let cleanData = parseReferralsResponse(rawData);
 
-      // Collect all referee IDs from the returned data to check if any of them are referrers
+      // If backend returned empty array and user didn't specify a filter, try Supabase fallback as a safety net
+      if (cleanData.length === 0 && !userId) {
+        try {
+          const sbData = await getReferralsFromSupabase(null, { page, limit: ITEMS_PER_PAGE });
+          const sbParsed = parseReferralsResponse(sbData);
+          if (sbParsed.length > 0) {
+            cleanData = sbParsed;
+            if (sbData && typeof sbData === "object" && typeof sbData.total === "number") {
+              total = sbData.total;
+            }
+          }
+        } catch (_) {}
+      }
+
+      // 1. Immediately render data in table with zero delay
+      setReferrals(cleanData);
+      setTotalRecords(total ?? cleanData.length);
+
+      // 2. Safe background phone number enrichment in chunks of 50
+      (async () => {
+        try {
+          const missingPhoneIds = new Set();
+          cleanData.forEach((u) => {
+            if (!u || typeof u !== "object") return;
+            const uid = u.user_id || u.id;
+            if (uid && !u.phone_number) missingPhoneIds.add(uid);
+            if (Array.isArray(u.referred_users)) {
+              u.referred_users.forEach((r) => {
+                if (!r || typeof r !== "object") return;
+                const rid = r.user_id || r.id;
+                if (rid && !r.phone_number) missingPhoneIds.add(rid);
+              });
+            }
+          });
+
+          if (missingPhoneIds.size > 0) {
+            const idList = Array.from(missingPhoneIds);
+            const chunkSize = 50;
+            const phoneMap = {};
+
+            for (let i = 0; i < idList.length; i += chunkSize) {
+              const chunk = idList.slice(i, i + chunkSize);
+              const { data: phoneRows } = await supabase
+                .from("users")
+                .select("id, phone_number")
+                .in("id", chunk);
+
+              (phoneRows || []).forEach((p) => {
+                if (p.id && p.phone_number) phoneMap[p.id] = p.phone_number;
+              });
+            }
+
+            if (Object.keys(phoneMap).length > 0) {
+              setReferrals((prev) =>
+                prev.map((u) => {
+                  if (!u || typeof u !== "object") return u;
+                  const uid = u.user_id || u.id;
+                  const updatedPhone = u.phone_number || phoneMap[uid] || "";
+                  let updatedReferred = u.referred_users;
+                  if (Array.isArray(u.referred_users)) {
+                    updatedReferred = u.referred_users.map((r) => {
+                      if (!r || typeof r !== "object") return r;
+                      const rid = r.user_id || r.id;
+                      return {
+                        ...r,
+                        phone_number: r.phone_number || phoneMap[rid] || "",
+                      };
+                    });
+                  }
+                  return {
+                    ...u,
+                    phone_number: updatedPhone,
+                    referred_users: updatedReferred,
+                  };
+                })
+              );
+            }
+          }
+        } catch (phoneErr) {
+          console.warn("Background phone enrichment error:", phoneErr?.message);
+        }
+      })();
+
+      // 3. Collect referee IDs to check if any of them are referrers
       const allReferees = [];
       cleanData.forEach((u) => {
-        if (Array.isArray(u.referred_users)) {
-          allReferees.push(...u.referred_users);
+        if (u && Array.isArray(u.referred_users)) {
+          allReferees.push(...u.referred_users.filter((r) => r && typeof r === "object"));
         }
       });
       if (allReferees.length > 0) {
@@ -443,17 +734,20 @@ function ReferralsPageInner() {
 
   useEffect(() => {
     if (activeTab === "referrals") {
-      loadReferralsData(selectedUserFilter?.value || "");
+      loadReferralsData(selectedUserFilter?.value || "", referralsPage);
     }
-  }, [selectedUserFilter, activeTab, loadReferralsData]);
+  }, [selectedUserFilter, referralsPage, activeTab, loadReferralsData]);
 
   const paginatedReferrals = useMemo(() => {
+    if (referrals.length <= ITEMS_PER_PAGE) {
+      return referrals;
+    }
     const start = (referralsPage - 1) * ITEMS_PER_PAGE;
     return referrals.slice(start, start + ITEMS_PER_PAGE);
   }, [referrals, referralsPage]);
 
   const isFiltered = Boolean(selectedUserFilter);
-  const tableColSpan = 5;
+  const tableColSpan = 6;
 
   const toggleExpandRow = async (userId) => {
     const isCurrentlyExpanded = expandedUserIds.includes(userId);
@@ -501,6 +795,31 @@ function ReferralsPageInner() {
       }
 
       const cleanNested = Array.isArray(data) ? data : [];
+
+      // Enrich nested referee phone numbers if missing
+      const missingNestedPhoneIds = cleanNested
+        .map((u) => u.user_id || u.id)
+        .filter((id) => Boolean(id) && !cleanNested.find((item) => (item.user_id || item.id) === id)?.phone_number);
+
+      if (missingNestedPhoneIds.length > 0) {
+        try {
+          const { data: pRows } = await supabase
+            .from("users")
+            .select("id, phone_number")
+            .in("id", missingNestedPhoneIds);
+          if (pRows && pRows.length > 0) {
+            const pMap = {};
+            pRows.forEach((p) => {
+              if (p.phone_number) pMap[p.id] = p.phone_number;
+            });
+            cleanNested.forEach((u) => {
+              const uid = u.user_id || u.id;
+              if (!u.phone_number && pMap[uid]) u.phone_number = pMap[uid];
+            });
+          }
+        } catch (_) {}
+      }
+
       setNestedReferrals((prev) => ({ ...prev, [refereeId]: cleanNested }));
       checkRefereeReferrers(cleanNested);
     } catch (err) {
@@ -608,55 +927,86 @@ function ReferralsPageInner() {
       {activeTab === "referrals" && (
         <div className={styles.tabContentWrap}>
           <div className={styles.filtersBar}>
-            <label className={styles.filterLabel}>
-              Filter by Referrer
-              <div className={styles.selectWrap}>
-                <StyledSelect
-                  options={usersOptions}
-                  value={selectedUserFilter}
-                  onChange={(val) => {
-                    setSelectedUserFilter(val);
+            <div className={styles.filterLeftGroup}>
+              <label className={styles.filterLabel}>
+                Filter by Referrer
+                <div className={styles.selectWrap}>
+                  <StyledSelect
+                    options={usersOptions}
+                    value={selectedUserFilter}
+                    onChange={(val) => {
+                      setSelectedUserFilter(val);
+                      setReferralsPage(1);
+                      setExpandedUserIds([]);
+                      setExpandedRefereeIds([]);
+                    }}
+                    placeholder="All Users..."
+                    isClearable
+                    size="small"
+                  />
+                </div>
+              </label>
+              {selectedUserFilter && (
+                <button
+                  className={styles.clearBtn}
+                  onClick={() => {
+                    setSelectedUserFilter(null);
                     setReferralsPage(1);
                     setExpandedUserIds([]);
                     setExpandedRefereeIds([]);
                   }}
-                  placeholder="All Users..."
-                  isClearable
-                  size="small"
-                />
-              </div>
-            </label>
-            {selectedUserFilter && (
-              <button
-                className={styles.clearBtn}
-                onClick={() => {
-                  setSelectedUserFilter(null);
-                  setReferralsPage(1);
-                  setExpandedUserIds([]);
-                  setExpandedRefereeIds([]);
-                }}
-              >
-                Clear Filter
-              </button>
-            )}
+                >
+                  Clear Filter
+                </button>
+              )}
+            </div>
 
-            {/* Export Action Buttons */}
-            <button
-              type="button"
-              className={styles.exportExcelBtn}
-              onClick={handleExportExcel}
-            >
-              <FileSpreadsheet size={15} />
-              <span>Export Excel</span>
-            </button>
-            <button
-              type="button"
-              className={styles.exportPdfBtn}
-              onClick={handleExportPDF}
-            >
-              <FileText size={15} />
-              <span>Export PDF</span>
-            </button>
+            {/* Export & Action Buttons Group aligned to the right */}
+            <div className={styles.exportActionsGroup}>
+              <button
+                type="button"
+                className={styles.giveCommissionBtn}
+                onClick={() => {
+                  setManualCommissionUser(selectedUserFilter || null);
+                  setManualCommissionOpen(true);
+                }}
+                title="Give extra manual commission to an affiliate user"
+              >
+                <PlusCircle size={15} />
+                <span>Give Commission</span>
+              </button>
+              {selectedUserFilter && (
+                <button
+                  type="button"
+                  className={styles.downloadTreeHeaderBtn}
+                  onClick={() => {
+                    const uid = selectedUserFilter.value || selectedUserFilter.id;
+                    const name = selectedUserFilter.label || selectedUserFilter.first_name || "User";
+                    downloadReferralTree(uid, name);
+                  }}
+                  title="Download selected user's referral tree as PDF"
+                >
+                  <Download size={15} />
+                  <span>Download Tree</span>
+                </button>
+              )}
+              <button
+                type="button"
+                className={styles.exportExcelBtn}
+                onClick={handleExportExcel}
+              >
+                <FileSpreadsheet size={15} />
+                <span>Export Excel</span>
+              </button>
+              <button
+                type="button"
+                className={styles.exportPdfBtn}
+                onClick={handleExportPDF}
+              >
+                <FileText size={15} />
+                <span>Export PDF</span>
+              </button>
+            </div>
           </div>
 
           {referralsError ? (
@@ -679,6 +1029,7 @@ function ReferralsPageInner() {
                             <th>User (Referrer)</th>
                           </>
                         )}
+                        <th>Contact Number</th>
                         <th>Referral Code</th>
                         <th style={{ width: "180px" }}>Referred Count</th>
                         <th style={{ width: "60px" }}></th>
@@ -702,6 +1053,7 @@ function ReferralsPageInner() {
                         </tr>
                       ) : (
                         paginatedReferrals.map((user, idx) => {
+                          if (!user || typeof user !== "object") return null;
                           const uId = user.user_id || user.id;
                           const hasReferees = Array.isArray(user.referred_users) && user.referred_users.length > 0;
                           const isExpanded = expandedUserIds.includes(uId);
@@ -748,6 +1100,11 @@ function ReferralsPageInner() {
                                   </>
                                 )}
                                 <td>
+                                  <span style={{ fontSize: "13px", color: user.phone_number ? "var(--text-main, #ffffff)" : "var(--text-muted, #71717a)" }}>
+                                    {user.phone_number || "—"}
+                                  </span>
+                                </td>
+                                <td>
                                   <span className={styles.codeBadge}>{user.referral_code || "—"}</span>
                                 </td>
                                 <td>
@@ -755,24 +1112,50 @@ function ReferralsPageInner() {
                                     {user.referred_users ? user.referred_users.length : 0}
                                   </span>
                                 </td>
-                                <td style={{ textAlign: "right" }}>
-                                  {hasReferees && (
-                                    <span className={`${styles.chevron} ${isExpanded ? styles.rotate : ""}`}>
-                                      <svg
-                                        xmlns="http://www.w3.org/2000/svg"
-                                        width="16"
-                                        height="16"
-                                        viewBox="0 0 24 24"
-                                        fill="none"
-                                        stroke="currentColor"
-                                        strokeWidth="2"
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                      >
-                                        <polyline points="6 9 12 15 18 9"></polyline>
-                                      </svg>
-                                    </span>
-                                  )}
+                                <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+                                  <div style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        downloadReferralTree(uId, `${user.first_name || ""} ${user.last_name || ""}`.trim());
+                                      }}
+                                      title="Download Referral Tree PDF"
+                                      style={{
+                                        background: "rgba(24, 201, 139, 0.12)",
+                                        border: "1px solid rgba(24, 201, 139, 0.3)",
+                                        color: "#18C98B",
+                                        borderRadius: "6px",
+                                        padding: "6px 8px",
+                                        cursor: "pointer",
+                                        display: "inline-flex",
+                                        alignItems: "center",
+                                        justifyContent: "center",
+                                        fontSize: "12px",
+                                        fontWeight: 600,
+                                        transition: "all 0.2s ease",
+                                      }}
+                                    >
+                                      <Download size={13} />
+                                    </button>
+                                    {hasReferees && (
+                                      <span className={`${styles.chevron} ${isExpanded ? styles.rotate : ""}`}>
+                                        <svg
+                                          xmlns="http://www.w3.org/2000/svg"
+                                          width="16"
+                                          height="16"
+                                          viewBox="0 0 24 24"
+                                          fill="none"
+                                          stroke="currentColor"
+                                          strokeWidth="2"
+                                          strokeLinecap="round"
+                                          strokeLinejoin="round"
+                                        >
+                                          <polyline points="6 9 12 15 18 9"></polyline>
+                                        </svg>
+                                      </span>
+                                    )}
+                                  </div>
                                 </td>
                               </tr>
 
@@ -785,8 +1168,8 @@ function ReferralsPageInner() {
                                           <thead>
                                             <tr>
                                               <th>Referee</th>
+                                              <th>Contact Number</th>
                                               <th>Plan</th>
-                                              <th>Broker Deposit</th>
                                               <th>Joined Date</th>
                                               <th>Referral Code</th>
                                               <th style={{ width: "130px" }}>Referred</th>
@@ -827,12 +1210,12 @@ function ReferralsPageInner() {
                 </div>
               </div>
               <div className={styles.paginationWrapper}>
-                {!referralsLoading && referrals.length > 0 && (
+                {!referralsLoading && (totalRecords > 0 || referrals.length > 0) && (
                   <PagePagination
                     currentPage={referralsPage}
-                    totalPages={Math.ceil(referrals.length / ITEMS_PER_PAGE) || 1}
+                    totalPages={Math.ceil((totalRecords || referrals.length) / ITEMS_PER_PAGE) || 1}
                     itemsPerPage={ITEMS_PER_PAGE}
-                    totalItems={referrals.length}
+                    totalItems={totalRecords || referrals.length}
                     onPageChange={setReferralsPage}
                   />
                 )}
@@ -850,6 +1233,14 @@ function ReferralsPageInner() {
 
       {/* Tab 4: Commission Slabs */}
       {activeTab === "slabs" && <AffiliateSlabsTab />}
+
+      {/* Manual Commission Modal */}
+      <ManualCommissionModal
+        isOpen={manualCommissionOpen}
+        onClose={() => setManualCommissionOpen(false)}
+        initialUser={manualCommissionUser}
+        onSuccess={() => loadReferralsData(selectedUserFilter?.value || "")}
+      />
     </div>
   );
 }
@@ -944,6 +1335,11 @@ function RecursiveRefereeRow({
           </div>
         </td>
         <td>
+          <span style={{ fontSize: "13px", color: referee.phone_number ? "var(--text-main, #ffffff)" : "var(--text-muted, #71717a)" }}>
+            {referee.phone_number || "—"}
+          </span>
+        </td>
+        <td>
           {referee.purchased_plan ? (
             <div style={{ display: "inline-flex", flexDirection: "column", gap: "3px" }}>
               <span className={planBadgeClass}>
@@ -962,22 +1358,6 @@ function RecursiveRefereeRow({
             </span>
           )}
         </td>
-        <td>
-          <div className={styles.creditCol}>
-            {referee.added_broker_credit ? (
-              <>
-                <span className={styles.creditAmount}>
-                  +${formatCurrency(referee.broker_deposit_amount)}
-                </span>
-                <span className={styles.creditSub}>Credit Added</span>
-              </>
-            ) : (
-              <span className={styles.creditAmountZero}>
-                $0.00 <span className={styles.creditSub}>(No credit)</span>
-              </span>
-            )}
-          </div>
-        </td>
         <td>{refereeDate}</td>
         <td>
           <span className={styles.subCodeBadge}>{referralCode}</span>
@@ -989,24 +1369,50 @@ function RecursiveRefereeRow({
             <span className={styles.countZero}>0</span>
           )}
         </td>
-        <td style={{ textAlign: "right" }}>
-          {isRefereeReferrer && (
-            <span className={`${styles.chevron} ${isSubExpanded ? styles.rotate : ""}`}>
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="15"
-                height="15"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <polyline points="6 9 12 15 18 9"></polyline>
-              </svg>
-            </span>
-          )}
+        <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+          <div style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                downloadReferralTree(refId, `${referee.first_name || ""} ${referee.last_name || ""}`.trim());
+              }}
+              title="Download Referral Tree PDF"
+              style={{
+                background: "rgba(24, 201, 139, 0.12)",
+                border: "1px solid rgba(24, 201, 139, 0.3)",
+                color: "#18C98B",
+                borderRadius: "5px",
+                padding: "4px 6px",
+                cursor: "pointer",
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                fontSize: "11px",
+                fontWeight: 600,
+                transition: "all 0.2s ease",
+              }}
+            >
+              <Download size={12} />
+            </button>
+            {isRefereeReferrer && (
+              <span className={`${styles.chevron} ${isSubExpanded ? styles.rotate : ""}`}>
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <polyline points="6 9 12 15 18 9"></polyline>
+                </svg>
+              </span>
+            )}
+          </div>
         </td>
       </tr>
 
@@ -1034,8 +1440,8 @@ function RecursiveRefereeRow({
                     <thead>
                       <tr>
                         <th>Referee</th>
+                        <th>Contact Number</th>
                         <th>Plan</th>
-                        <th>Broker Deposit</th>
                         <th>Joined Date</th>
                         <th>Referral Code</th>
                         <th style={{ width: "130px" }}>Referred</th>

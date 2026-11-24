@@ -5,7 +5,8 @@ import { fetchAdminCommissions } from "@/services/adminAffiliateService";
 import TableSkeleton from "@/components/tableSkeleton";
 import NoDataFound from "@/components/noDataFound";
 import PagePagination from "@/components/pagePagination";
-import { Search, RefreshCw, DollarSign, TrendingUp, CheckCircle, Clock, FileSpreadsheet, Percent, Layers } from "lucide-react";
+import { Search, RefreshCw, DollarSign, TrendingUp, CheckCircle, Clock, FileSpreadsheet, Percent, Layers, PlusCircle, Phone } from "lucide-react";
+import ManualCommissionModal from "./ManualCommissionModal";
 import { toast } from "sonner";
 import * as XLSX from "xlsx";
 
@@ -15,6 +16,7 @@ export default function AffiliateCommissionsTab() {
   const [searchQuery, setSearchQuery] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
+  const [manualCommissionOpen, setManualCommissionOpen] = useState(false);
 
   const [commissions, setCommissions] = useState([]);
   const [totalRecords, setTotalRecords] = useState(0);
@@ -112,11 +114,13 @@ export default function AffiliateCommissionsTab() {
         const affiliate = c.affiliate_user || c.affiliate || {};
         const referee = c.referee_user || c.referee || c.referred_user || {};
         const affEmail = c.affiliate_email || affiliate.email || "—";
+        const affPhone = affiliate.phone_number || c.affiliate_phone || c.phone_number || "—";
         const affName =
           `${affiliate.first_name || ""} ${affiliate.last_name || ""}`.trim() ||
           c.affiliate_name ||
           affEmail;
         const refEmail = c.referred_user_email || referee.email || "—";
+        const refPhone = referee.phone_number || c.referee_phone || c.referred_user_phone || "—";
         const refName =
           `${referee.first_name || ""} ${referee.last_name || ""}`.trim() ||
           c.referred_user_name ||
@@ -128,8 +132,10 @@ export default function AffiliateCommissionsTab() {
           "Commission ID": c.id || `COMM-${index + 1}`,
           "Affiliate Name": affName,
           "Affiliate Email": affEmail,
+          "Affiliate Phone": affPhone,
           "Referee Name": refName,
           "Referee Email": refEmail,
+          "Referee Phone": refPhone,
           "Plan / Source": c.plan_name || c.tier_name || c.source || "Subscription Plan",
           "Order Amount ($)": Number(c.order_amount || c.base_amount || 0).toFixed(2),
           "Commission Rate (%)": c.rate_percent || c.commission_rate || c.rate || 20,
@@ -224,6 +230,16 @@ export default function AffiliateCommissionsTab() {
 
           <button
             type="button"
+            className={styles.giveCommissionBtn}
+            onClick={() => setManualCommissionOpen(true)}
+            title="Give extra manual commission to an affiliate"
+          >
+            <PlusCircle size={15} />
+            <span>Give Extra Commission</span>
+          </button>
+
+          <button
+            type="button"
             className={styles.exportExcelBtn}
             onClick={handleExportExcel}
             disabled={loading || commissions.length === 0}
@@ -308,6 +324,12 @@ export default function AffiliateCommissionsTab() {
                         <div className={styles.userCell}>
                           <span className={styles.userName}>{affName}</span>
                           {affEmail && <span className={styles.userEmail}>{affEmail}</span>}
+                          {(affiliate.phone_number || item.affiliate_phone || item.phone_number) && (
+                            <span className={styles.userPhone}>
+                              <Phone size={11} />
+                              {affiliate.phone_number || item.affiliate_phone || item.phone_number}
+                            </span>
+                          )}
                         </div>
                       </td>
 
@@ -316,6 +338,12 @@ export default function AffiliateCommissionsTab() {
                         <div className={styles.userCell}>
                           <span className={styles.userName}>{refName}</span>
                           {refEmail && <span className={styles.userEmail}>{refEmail}</span>}
+                          {(referee.phone_number || item.referee_phone || item.referred_user_phone) && (
+                            <span className={styles.userPhone}>
+                              <Phone size={11} />
+                              {referee.phone_number || item.referee_phone || item.referred_user_phone}
+                            </span>
+                          )}
                         </div>
                       </td>
 
@@ -382,6 +410,13 @@ export default function AffiliateCommissionsTab() {
           </div>
         )}
       </div>
+
+      {/* Manual Extra Commission Modal */}
+      <ManualCommissionModal
+        isOpen={manualCommissionOpen}
+        onClose={() => setManualCommissionOpen(false)}
+        onSuccess={loadCommissions}
+      />
     </div>
   );
 }

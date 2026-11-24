@@ -6,7 +6,8 @@ import TableSkeleton from "@/components/tableSkeleton";
 import NoDataFound from "@/components/noDataFound";
 import PhoneCallLink from "@/components/PhoneCallLink";
 import { useRouter } from "next/navigation";
-import { Clock } from "lucide-react";
+import { Clock, Network } from "lucide-react";
+import { downloadReferralTree } from "@/services/adminAffiliateService";
 
 export default function UserDetailModal({
   user,
@@ -56,17 +57,30 @@ export default function UserDetailModal({
                   )}
                 </div>
               </div>
-              {user.roles?.name?.toLowerCase().trim() === "user" && (
+              <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "center" }}>
+                {user.roles?.name?.toLowerCase().trim() === "user" && (
+                  <button
+                    className={styles.viewHistoryBtn}
+                    onClick={() => {
+                      onClose();
+                      router.push(`/history?userId=${user.id}`);
+                    }}
+                  >
+                    View History
+                  </button>
+                )}
                 <button
                   className={styles.viewHistoryBtn}
                   onClick={() => {
-                    onClose();
-                    router.push(`/history?userId=${user.id}`);
+                    downloadReferralTree(user.id, `${user.first_name || ""} ${user.last_name || ""}`.trim());
                   }}
+                  title="Download User Referral Tree JSON"
+                  style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
                 >
-                  View History
+                  <Network size={14} />
+                  <span>Referral Tree</span>
                 </button>
-              )}
+              </div>
             </div>
 
             {/* All fields */}

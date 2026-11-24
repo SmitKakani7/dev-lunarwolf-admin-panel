@@ -25,8 +25,11 @@ import {
   ExternalLink,
   DollarSign,
   ArrowUpRight,
+  Phone,
+  FileSpreadsheet,
 } from "lucide-react";
 import { toast } from "sonner";
+import * as XLSX from "xlsx";
 
 export default function AffiliateWithdrawalsTab() {
   const [page, setPage] = useState(1);
@@ -135,6 +138,52 @@ export default function AffiliateWithdrawalsTab() {
       setCopiedId(id);
       toast.success("Copied to clipboard!");
       setTimeout(() => setCopiedId(null), 2000);
+    }
+  };
+
+  // Export to Excel
+  const handleExportExcel = () => {
+    if (!withdrawals || withdrawals.length === 0) {
+      toast.error("No withdrawals to export.");
+      return;
+    }
+
+    try {
+      const rows = withdrawals.map((w, index) => {
+        const user = w.users || w.user || w.affiliate || {};
+        const userEmail = w.affiliate_email || w.email || user.email || "—";
+        const userPhone = user.phone_number || w.affiliate_phone || w.phone_number || "—";
+        const userName =
+          `${user.first_name || ""} ${user.last_name || ""}`.trim() ||
+          w.affiliate_name ||
+          w.name ||
+          userEmail;
+
+        return {
+          "Sr No.": (page - 1) * limit + index + 1,
+          "Withdrawal ID": w.id || `WD-${index + 1}`,
+          "Affiliate Name": userName,
+          "Affiliate Email": userEmail,
+          "Contact Number": userPhone,
+          "Amount ($)": Number(w.amount || w.usd_amount || 0).toFixed(2),
+          "Currency": w.currency || "USDT",
+          "Crypto Network": w.network || w.chain || "TRC20",
+          "Destination Address": w.wallet_address || w.destination_address || "—",
+          "Status": (w.status || "PENDING").toUpperCase(),
+          "Transaction Hash": w.tx_hash || w.transaction_hash || "—",
+          "Rejection Reason": w.rejection_reason || w.reason || "—",
+          "Requested Date": w.created_at ? new Date(w.created_at).toLocaleString() : "—",
+        };
+      });
+
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Withdrawals");
+      XLSX.writeFile(wb, `Affiliate_Withdrawals_${new Date().toISOString().slice(0, 10)}.xlsx`);
+      toast.success("Withdrawals exported to Excel!");
+    } catch (err) {
+      console.error("Export error:", err);
+      toast.error("Failed to export withdrawals.");
     }
   };
 
@@ -248,6 +297,17 @@ export default function AffiliateWithdrawalsTab() {
 
           <button
             type="button"
+            className={styles.exportExcelBtn}
+            onClick={handleExportExcel}
+            disabled={loading || withdrawals.length === 0}
+            title="Export to Excel"
+          >
+            <FileSpreadsheet size={15} />
+            <span>Export Excel</span>
+          </button>
+
+          <button
+            type="button"
             className={styles.refreshBtn}
             onClick={loadWithdrawals}
             disabled={loading}
@@ -323,6 +383,12 @@ export default function AffiliateWithdrawalsTab() {
                         <div className={styles.userCell}>
                           <span className={styles.userName}>{userName}</span>
                           {userEmail && <span className={styles.userEmail}>{userEmail}</span>}
+                          {(user.phone_number || item.affiliate_phone || item.phone_number) && (
+                            <span className={styles.userPhone}>
+                              <Phone size={11} />
+                              {user.phone_number || item.affiliate_phone || item.phone_number}
+                            </span>
+                          )}
                         </div>
                       </td>
 

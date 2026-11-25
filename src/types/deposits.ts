@@ -65,4 +65,6 @@ export interface DepositsQueryParams {
   status?: 'ALL' | 'COMPLETED' | 'CREATED' | 'WAITING_PAYMENT' | 'FAILED' | 'CANCELLED' | string;
   chain?: 'ALL' | 'TRON' | 'SOLANA' | 'ETHEREUM' | 'POLYGON' | string;
   search?: string;
+  start_date?: string;
+  end_date?: string;
 }

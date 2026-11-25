@@ -5,7 +5,12 @@ import {
   fetchDepositStats,
   fetchDepositsList,
   fetchDepositDetail,
+  fetchAllDepositsForExport,
 } from "@/services/adminDepositService";
+import {
+  exportDepositsToExcel,
+  exportDepositsToPDF,
+} from "./utils/exportDeposits";
 import DepositKpiCards from "./components/DepositKpiCards";
 import DepositFilters from "./components/DepositFilters";
 import DepositsTable from "./components/DepositsTable";
@@ -22,6 +27,9 @@ export default function DepositsPage() {
   const [chainFilter, setChainFilter] = useState("ALL");
   const [searchQuery, setSearchQuery] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
+  const [exportingType, setExportingType] = useState(null);
 
   // 2. Data State
   const [stats, setStats] = useState(null);
@@ -47,6 +55,13 @@ export default function DepositsPage() {
 
   // 5. Fetch Deposits Table Data on Filter/Page Change
   const loadDeposits = useCallback(async () => {
+    // Wait until both From Date and To Date are selected before calling API
+    if ((startDate && !endDate) || (!startDate && endDate)) {
+      return;
+    }
+
+    const hasBothDates = Boolean(startDate && endDate);
+
     setLoading(true);
     setError(null);
     try {
@@ -56,6 +71,8 @@ export default function DepositsPage() {
         status: statusFilter,
         chain: chainFilter,
         search: debouncedSearch,
+        startDate: hasBothDates ? startDate : "",
+        endDate: hasBothDates ? endDate : "",
       });
       if (res?.success) {
         setDeposits(res.data?.items || []);
@@ -71,7 +88,7 @@ export default function DepositsPage() {
     } finally {
       setLoading(false);
     }
-  }, [page, limit, statusFilter, chainFilter, debouncedSearch]);
+  }, [page, limit, statusFilter, chainFilter, debouncedSearch, startDate, endDate]);
 
   // 6. Fetch KPI Stats
   const loadStats = useCallback(async () => {
@@ -129,7 +146,69 @@ export default function DepositsPage() {
     if (key === "status") setStatusFilter(val);
     if (key === "chain") setChainFilter(val);
     if (key === "search") setSearchQuery(val);
+    if (key === "startDate") {
+      setStartDate(val);
+      if (endDate && val && val > endDate) {
+        setEndDate(val);
+      }
+    }
+    if (key === "endDate") setEndDate(val);
+    if (key === "clearFilters") {
+      setStatusFilter("ALL");
+      setChainFilter("ALL");
+      setSearchQuery("");
+      setDebouncedSearch("");
+      setStartDate("");
+      setEndDate("");
+    }
     setPage(1);
+  };
+
+  const handleExport = async (type) => {
+    const isExcel = type === "excel";
+    const toastId = toast.loading(
+      isExcel ? "Preparing Excel export..." : "Preparing PDF export..."
+    );
+    setExportingType(type);
+    const hasBothDates = Boolean(startDate && endDate);
+    try {
+      const items = await fetchAllDepositsForExport({
+        status: statusFilter,
+        chain: chainFilter,
+        search: debouncedSearch,
+        startDate: hasBothDates ? startDate : "",
+        endDate: hasBothDates ? endDate : "",
+      });
+
+      if (!items || items.length === 0) {
+        toast.error("No deposits found to export.", { id: toastId });
+        return;
+      }
+
+      const activeFilters = {
+        status: statusFilter,
+        chain: chainFilter,
+        search: debouncedSearch,
+        startDate: hasBothDates ? startDate : "",
+        endDate: hasBothDates ? endDate : "",
+      };
+
+      if (isExcel) {
+        exportDepositsToExcel(items, activeFilters);
+        toast.success(`Exported ${items.length} deposits to Excel.`, { id: toastId });
+      } else {
+        await exportDepositsToPDF(items, activeFilters);
+        toast.success(`Exported ${items.length} deposits to PDF.`, { id: toastId });
+      }
+    } catch (err) {
+      console.error(`Failed to export deposits (${type}):`, err);
+      toast.error(
+        isExcel ? "Failed to export Excel." : "Failed to export PDF.",
+        { id: toastId }
+      );
+    } finally {
+      setExportingType(null);
+    }
   };
 
   const handleLimitChange = (newLimit) => {
@@ -225,12 +304,17 @@ export default function DepositsPage() {
           status: statusFilter,
           chain: chainFilter,
           search: searchQuery,
+          startDate,
+          endDate,
           page,
           limit,
         }}
         onFilterChange={handleFilterChange}
         onLimitChange={handleLimitChange}
         onRefresh={handleManualRefresh}
+        onExportExcel={() => handleExport("excel")}
+        onExportPdf={() => handleExport("pdf")}
+        exportingType={exportingType}
         autoRefresh={autoRefresh}
         onToggleAutoRefresh={handleToggleAutoRefresh}
         loading={loading}

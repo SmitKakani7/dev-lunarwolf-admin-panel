@@ -67,6 +67,38 @@ async function fetchStatsFromSupabase() {
   };
 }
 
+function getStartDateISO(dateInput) {
+  if (!dateInput) return null;
+  const parts = String(dateInput).trim().split("-");
+  if (parts.length !== 3) return null;
+  const [y, m, d] = parts.map(Number);
+  if (!y || !m || !d) return null;
+  return new Date(y, m - 1, d, 0, 0, 0, 0).toISOString();
+}
+
+function getEndDateISO(dateInput) {
+  if (!dateInput) return null;
+  const parts = String(dateInput).trim().split("-");
+  if (parts.length !== 3) return null;
+  const [y, m, d] = parts.map(Number);
+  if (!y || !m || !d) return null;
+  return new Date(y, m - 1, d, 23, 59, 59, 999).toISOString();
+}
+
+function filterItemsByDateRange(items = [], startDate = "", endDate = "") {
+  const startMs = startDate ? Date.parse(getStartDateISO(startDate) || "") : NaN;
+  const endMs = endDate ? Date.parse(getEndDateISO(endDate) || "") : NaN;
+  if (isNaN(startMs) && isNaN(endMs)) return items;
+
+  return items.filter((item) => {
+    const createdMs = item?.created_at ? Date.parse(item.created_at) : NaN;
+    if (isNaN(createdMs)) return false;
+    if (!isNaN(startMs) && createdMs < startMs) return false;
+    if (!isNaN(endMs) && createdMs > endMs) return false;
+    return true;
+  });
+}
+
 /**
  * Direct Supabase fallback to fetch paginated deposits from cregis_deposits
  */
@@ -109,6 +141,16 @@ async function fetchDepositsFromSupabase(queryParams = {}) {
     query = query.or(
       `cregis_order_id.ilike.%${q}%,tx_hash.ilike.%${q}%,deposit_address.ilike.%${q}%,id.ilike.%${q}%`
     );
+  }
+
+  if (queryParams.startDate) {
+    const startISO = getStartDateISO(queryParams.startDate);
+    if (startISO) query = query.gte("created_at", startISO);
+  }
+
+  if (queryParams.endDate) {
+    const endISO = getEndDateISO(queryParams.endDate);
+    if (endISO) query = query.lte("created_at", endISO);
   }
 
   const from = (page - 1) * limit;
@@ -215,28 +257,128 @@ export const fetchDepositsList = async ({
   status = "ALL",
   chain = "ALL",
   search = "",
+  startDate = "",
+  endDate = "",
 } = {}) => {
+  const hasDateFilter = Boolean(startDate || endDate);
   const params = { page, limit };
   if (status !== "ALL") params.status = status;
   if (chain !== "ALL") params.chain = chain;
   if (search && search.trim()) params.search = search.trim();
+  if (startDate) params.start_date = startDate;
+  if (endDate) params.end_date = endDate;
+
+  // When a date filter is active, query Supabase directly first so date range
+  // filtering is guaranteed even if an external backend does not yet support
+  // start_date/end_date query parameters.
+  if (hasDateFilter) {
+    try {
+      return await fetchDepositsFromSupabase({
+        page,
+        limit,
+        status,
+        chain,
+        search,
+        startDate,
+        endDate,
+      });
+    } catch (err) {
+      console.warn("[adminDepositService] Supabase date-filtered deposits error, falling back to backend:", err?.message);
+    }
+  }
 
   try {
     const response = await axiosInstance.get(`${API_BASE_URL}/api/v1/admin/deposits`, {
       params,
     });
+    let payload = null;
     if (response?.data?.success && response?.data?.data) {
-      return response.data.data;
+      payload = response.data.data;
+    } else if (response?.data?.items) {
+      payload = response.data;
     }
-    if (response?.data?.items) {
-      return response.data;
+    if (payload) {
+      if (hasDateFilter) {
+        const filtered = filterItemsByDateRange(payload.items || [], startDate, endDate);
+        return {
+          ...payload,
+          items: filtered,
+          total: filtered.length,
+        };
+      }
+      return payload;
     }
   } catch (err) {
     console.warn("[adminDepositService] Backend deposits API error, falling back to Supabase:", err?.message);
   }
 
   // Supabase fallback
-  return await fetchDepositsFromSupabase({ page, limit, status, chain, search });
+  return await fetchDepositsFromSupabase({ page, limit, status, chain, search, startDate, endDate });
+};
+
+/**
+ * Fetch all deposits matching current filters (paginating in chunks) for Excel/PDF export
+ */
+export const fetchAllDepositsForExport = async ({
+  status = "ALL",
+  chain = "ALL",
+  search = "",
+  startDate = "",
+  endDate = "",
+} = {}) => {
+  const allItems = [];
+  const batchSize = 1000;
+  let currentPage = 1;
+  const maxPages = 50;
+
+  try {
+    while (currentPage <= maxPages) {
+      const res = await fetchDepositsFromSupabase({
+        page: currentPage,
+        limit: batchSize,
+        status,
+        chain,
+        search,
+        startDate,
+        endDate,
+      });
+      const batch = res?.items || [];
+      allItems.push(...batch);
+      if (batch.length < batchSize || allItems.length >= (res?.total || 0)) {
+        break;
+      }
+      currentPage += 1;
+    }
+    return allItems;
+  } catch (err) {
+    console.warn("[adminDepositService] Supabase export query failed, falling back to API pagination:", err?.message);
+  }
+
+  // Fallback via backend API (100 per page)
+  allItems.length = 0;
+  currentPage = 1;
+  const apiBatchSize = 100;
+  while (currentPage <= 100) {
+    const res = await fetchDepositsList({
+      page: currentPage,
+      limit: apiBatchSize,
+      status,
+      chain,
+      search,
+      startDate,
+      endDate,
+    });
+    const batch = res?.items || [];
+    allItems.push(...batch);
+    if (batch.length < apiBatchSize || allItems.length >= (res?.total || 0)) {
+      break;
+    }
+    currentPage += 1;
+  }
+
+  return startDate || endDate
+    ? filterItemsByDateRange(allItems, startDate, endDate)
+    : allItems;
 };
 
 /**

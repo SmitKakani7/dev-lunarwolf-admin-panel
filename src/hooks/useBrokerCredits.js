@@ -3,6 +3,7 @@ import { useState, useCallback, useRef } from "react";
 import {
   fetchPendingRequests,
   fetchAllRequests,
+  fetchAllBrokerRequestsForExport,
   approveRequest,
   rejectRequest,
   extractErrorDetail,
@@ -33,6 +34,8 @@ export function useBrokerCredits() {
     status: "pending",
     broker_name: "",
     request_type: "",
+    start_date: "",
+    end_date: "",
     page: 1,
     page_size: 20,
   });
@@ -46,6 +49,26 @@ export function useBrokerCredits() {
     setLoading(true);
     setError(null);
     try {
+      const page = Number(merged.page) || 1;
+      const pageSize = Number(merged.page_size) || 20;
+      const hasDateFilter = Boolean(merged.start_date || merged.end_date);
+
+      if (hasDateFilter) {
+        const filtered = await fetchAllBrokerRequestsForExport({
+          status: merged.status,
+          broker_name: merged.broker_name || undefined,
+          request_type: merged.request_type || undefined,
+          start_date: merged.start_date,
+          end_date: merged.end_date,
+        });
+        const totalItems = filtered.length;
+        const startIdx = (page - 1) * pageSize;
+        setRequests(filtered.slice(startIdx, startIdx + pageSize));
+        setTotal(totalItems);
+        setTotalPages(Math.max(1, Math.ceil(totalItems / pageSize)));
+        return true;
+      }
+
       const fetcher =
         merged.status === "pending" ? fetchPendingRequests : fetchAllRequests;
 
@@ -53,14 +76,14 @@ export function useBrokerCredits() {
         status: merged.status,
         broker_name: merged.broker_name || undefined,
         request_type: merged.request_type || undefined,
-        page: merged.page,
-        page_size: merged.page_size,
+        page,
+        page_size: pageSize,
       });
 
       setRequests(res.requests);
       setTotal(res.total);
       setTotalPages(
-        Math.max(1, Math.ceil((res.total || 0) / (merged.page_size || 20)))
+        Math.max(1, Math.ceil((res.total || 0) / pageSize))
       );
       return true;
     } catch (e) {

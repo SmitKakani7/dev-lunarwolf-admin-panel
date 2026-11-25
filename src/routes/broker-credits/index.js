@@ -3,8 +3,14 @@ import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { useSelector } from "react-redux";
 import styles from "./brokerCredits.module.scss";
 import { useBrokerCredits } from "@/hooks/useBrokerCredits";
+import { fetchAllBrokerRequestsForExport } from "@/services/brokerCreditService";
 import { fetchBrokers } from "@/api/supabaseBrokers";
 import { getSettings } from "@/api/settings";
+import {
+  exportBrokerCreditsToExcel,
+  exportBrokerCreditsToPDF,
+} from "./utils/exportBrokerCredits";
+import { toast } from "sonner";
 import PagePagination from "@/components/pagePagination";
 import CreditRequestFilters from "./components/CreditRequestFilters";
 import CreditRequestsTable from "./components/CreditRequestsTable";
@@ -61,6 +67,9 @@ export default function BrokerCreditsPage() {
   const [status, setStatus] = useState("pending");
   const [brokerName, setBrokerName] = useState("");
   const [requestType, setRequestType] = useState("all");
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
+  const [exportingType, setExportingType] = useState(null);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
 
@@ -123,10 +132,18 @@ export default function BrokerCreditsPage() {
   // ── Fetch Requests ──────────────────────────────────────────────────────
   const fetchCurrent = useCallback(() => {
     if (!canViewBrokerCredits) return;
+    // Wait until both From Date and To Date are selected before calling API
+    if ((startDate && !endDate) || (!startDate && endDate)) {
+      return;
+    }
+
+    const hasBothDates = Boolean(startDate && endDate);
     loadRequests({
       status,
       broker_name: brokerName,
       request_type: requestType === "all" ? "" : requestType,
+      start_date: hasBothDates ? startDate : "",
+      end_date: hasBothDates ? endDate : "",
       page,
       page_size: pageSize,
     });
@@ -136,6 +153,8 @@ export default function BrokerCreditsPage() {
     status,
     brokerName,
     requestType,
+    startDate,
+    endDate,
     page,
     pageSize,
   ]);
@@ -160,11 +179,73 @@ export default function BrokerCreditsPage() {
     setPage(1);
   };
 
+  const handleStartDateChange = (nextStart) => {
+    setStartDate(nextStart);
+    if (endDate && nextStart && nextStart > endDate) {
+      setEndDate(nextStart);
+    }
+    setPage(1);
+  };
+
+  const handleEndDateChange = (nextEnd) => {
+    setEndDate(nextEnd);
+    setPage(1);
+  };
+
   const handleResetFilters = () => {
     setStatus("pending");
     setBrokerName("");
     setRequestType("all");
+    setStartDate("");
+    setEndDate("");
     setPage(1);
+  };
+
+  const handleExport = async (type) => {
+    const isExcel = type === "excel";
+    const toastId = toast.loading(
+      isExcel ? "Preparing Excel export..." : "Preparing PDF export..."
+    );
+    setExportingType(type);
+    const hasBothDates = Boolean(startDate && endDate);
+    try {
+      const items = await fetchAllBrokerRequestsForExport({
+        status,
+        broker_name: brokerName || undefined,
+        request_type: requestType === "all" ? undefined : requestType,
+        start_date: hasBothDates ? startDate : "",
+        end_date: hasBothDates ? endDate : "",
+      });
+
+      if (!items || items.length === 0) {
+        toast.error("No broker credit requests found to export.", { id: toastId });
+        return;
+      }
+
+      const activeFilters = {
+        status,
+        brokerName,
+        requestType,
+        startDate: hasBothDates ? startDate : "",
+        endDate: hasBothDates ? endDate : "",
+      };
+
+      if (isExcel) {
+        exportBrokerCreditsToExcel(items, activeFilters);
+        toast.success(`Exported ${items.length} requests to Excel.`, { id: toastId });
+      } else {
+        await exportBrokerCreditsToPDF(items, activeFilters);
+        toast.success(`Exported ${items.length} requests to PDF.`, { id: toastId });
+      }
+    } catch (err) {
+      console.error(`Failed to export broker credits (${type}):`, err);
+      toast.error(
+        isExcel ? "Failed to export Excel." : "Failed to export PDF.",
+        { id: toastId }
+      );
+    } finally {
+      setExportingType(null);
+    }
   };
 
   const handlePageSizeChange = (nextSize) => {
@@ -264,14 +345,21 @@ export default function BrokerCreditsPage() {
         status={status}
         brokerName={brokerName}
         requestType={requestType}
+        startDate={startDate}
+        endDate={endDate}
         brokerOptions={brokerOptions}
         total={total}
         loading={loading}
+        exportingType={exportingType}
         onStatusChange={handleStatusChange}
         onBrokerChange={handleBrokerChange}
         onTypeChange={handleTypeChange}
+        onStartDateChange={handleStartDateChange}
+        onEndDateChange={handleEndDateChange}
         onReset={handleResetFilters}
         onRefresh={refreshList}
+        onExportExcel={() => handleExport("excel")}
+        onExportPdf={() => handleExport("pdf")}
       />
 
       {/* Requests Table */}

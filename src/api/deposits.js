@@ -175,6 +175,15 @@ async function fetchDepositsFromSupabase(queryParams = {}) {
     );
   }
 
+  if (queryParams.start_date) {
+    const startISO = new Date(`${queryParams.start_date}T00:00:00`).toISOString();
+    query = query.gte("created_at", startISO);
+  }
+  if (queryParams.end_date) {
+    const endISO = new Date(`${queryParams.end_date}T23:59:59.999`).toISOString();
+    query = query.lte("created_at", endISO);
+  }
+
   const from = (page - 1) * limit;
   const to = from + limit - 1;
   query = query.range(from, to);
@@ -290,6 +299,8 @@ export async function fetchDeposits(params = {}) {
     ...(params.status && params.status !== "ALL" ? { status: params.status } : {}),
     ...(params.chain && params.chain !== "ALL" ? { chain: params.chain } : {}),
     ...(params.search && params.search.trim() ? { search: params.search.trim() } : {}),
+    ...(params.start_date ? { start_date: params.start_date } : {}),
+    ...(params.end_date ? { end_date: params.end_date } : {}),
   };
 
   const queryString = new URLSearchParams(queryParams).toString();

@@ -11,6 +11,8 @@ export const dynamic = "force-dynamic";
  *   status (string, optional: ALL, COMPLETED, CREATED, WAITING_PAYMENT, FAILED, CANCELLED)
  *   chain (string, optional: ALL, TRON, SOLANA, ETHEREUM, POLYGON)
  *   search (string, optional: searches Order ID, Tx Hash, or Deposit Address)
+ *   start_date (string, optional: YYYY-MM-DD)
+ *   end_date (string, optional: YYYY-MM-DD)
  */
 export async function GET(request) {
   try {
@@ -20,6 +22,8 @@ export async function GET(request) {
     const status = searchParams.get("status");
     const chain = searchParams.get("chain");
     const search = searchParams.get("search");
+    const startDate = searchParams.get("start_date");
+    const endDate = searchParams.get("end_date");
 
     let query = supabase
       .from("cregis_deposits")
@@ -59,6 +63,14 @@ export async function GET(request) {
       query = query.or(
         `cregis_order_id.ilike.%${q}%,tx_hash.ilike.%${q}%,deposit_address.ilike.%${q}%,id.ilike.%${q}%`
       );
+    }
+
+    // Date range filter (YYYY-MM-DD)
+    if (startDate && /^\d{4}-\d{2}-\d{2}$/.test(startDate.trim())) {
+      query = query.gte("created_at", `${startDate.trim()}T00:00:00.000Z`);
+    }
+    if (endDate && /^\d{4}-\d{2}-\d{2}$/.test(endDate.trim())) {
+      query = query.lte("created_at", `${endDate.trim()}T23:59:59.999Z`);
     }
 
     // Pagination

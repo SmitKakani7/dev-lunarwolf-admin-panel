@@ -62,32 +62,52 @@ export function isAlreadyProcessedConflict(detail = "") {
 
 // ─── Admin Endpoints ────────────────────────────────────────────────────────
 
-/**
- * Fetch pending broker credit requests (defaults to status=pending).
- *
- * GET /api/v1/broker/admin/pending
- *
- * @param {Object} params
- * @param {string} [params.status="pending"] - pending | approved | rejected | all
- * @param {string} [params.broker_name]      - filter by broker name
- * @param {string} [params.request_type]     - welcome | link | deposit | lot
- * @param {number} [params.page=1]
- * @param {number} [params.page_size=20]
- * @returns {{ requests: Array, total: number, page: number, page_size: number, status: string }}
- */
-export async function fetchPendingRequests({
-  status = "pending",
-  broker_name,
-  request_type,
-  page = 1,
-  page_size = 20,
-} = {}) {
+function parseLocalBoundaryMs(dateInput, endOfDay = false) {
+  if (!dateInput) return NaN;
+  const parts = String(dateInput).trim().split("-");
+  if (parts.length !== 3) return NaN;
+  const [y, m, d] = parts.map(Number);
+  if (!y || !m || !d) return NaN;
+  const dt = endOfDay
+    ? new Date(y, m - 1, d, 23, 59, 59, 999)
+    : new Date(y, m - 1, d, 0, 0, 0, 0);
+  return dt.getTime();
+}
+
+export function filterRequestsByDateRange(requests = [], startDate = "", endDate = "") {
+  const startMs = parseLocalBoundaryMs(startDate, false);
+  const endMs = parseLocalBoundaryMs(endDate, true);
+  if (Number.isNaN(startMs) && Number.isNaN(endMs)) return requests;
+
+  return requests.filter((req) => {
+    const createdMs = req?.created_at ? Date.parse(req.created_at) : NaN;
+    if (Number.isNaN(createdMs)) return false;
+    if (!Number.isNaN(startMs) && createdMs < startMs) return false;
+    if (!Number.isNaN(endMs) && createdMs > endMs) return false;
+    return true;
+  });
+}
+
+async function fetchBrokerRequestsPage(
+  endpoint,
+  {
+    status,
+    broker_name,
+    request_type,
+    start_date,
+    end_date,
+    page = 1,
+    page_size = 20,
+  }
+) {
   const params = { status, page, page_size };
   if (broker_name && broker_name !== "all") params.broker_name = broker_name;
   if (request_type && request_type !== "all") params.request_type = request_type;
+  if (start_date) params.start_date = start_date;
+  if (end_date) params.end_date = end_date;
 
   const response = await axiosInstance.get(
-    `${getApiBaseUrl()}/broker/admin/pending`,
+    `${getApiBaseUrl()}${endpoint}`,
     { params }
   );
 
@@ -102,6 +122,41 @@ export async function fetchPendingRequests({
 }
 
 /**
+ * Fetch pending broker credit requests (defaults to status=pending).
+ *
+ * GET /api/v1/broker/admin/pending
+ *
+ * @param {Object} params
+ * @param {string} [params.status="pending"] - pending | approved | rejected | all
+ * @param {string} [params.broker_name]      - filter by broker name
+ * @param {string} [params.request_type]     - welcome | link | deposit | lot
+ * @param {string} [params.start_date]       - YYYY-MM-DD
+ * @param {string} [params.end_date]         - YYYY-MM-DD
+ * @param {number} [params.page=1]
+ * @param {number} [params.page_size=20]
+ * @returns {{ requests: Array, total: number, page: number, page_size: number, status: string }}
+ */
+export async function fetchPendingRequests({
+  status = "pending",
+  broker_name,
+  request_type,
+  start_date,
+  end_date,
+  page = 1,
+  page_size = 20,
+} = {}) {
+  return fetchBrokerRequestsPage("/broker/admin/pending", {
+    status,
+    broker_name,
+    request_type,
+    start_date,
+    end_date,
+    page,
+    page_size,
+  });
+}
+
+/**
  * Fetch all broker credit requests (defaults to status=all).
  *
  * GET /api/v1/broker/admin/requests
@@ -110,26 +165,62 @@ export async function fetchAllRequests({
   status = "all",
   broker_name,
   request_type,
+  start_date,
+  end_date,
   page = 1,
   page_size = 20,
 } = {}) {
-  const params = { status, page, page_size };
-  if (broker_name && broker_name !== "all") params.broker_name = broker_name;
-  if (request_type && request_type !== "all") params.request_type = request_type;
+  return fetchBrokerRequestsPage("/broker/admin/requests", {
+    status,
+    broker_name,
+    request_type,
+    start_date,
+    end_date,
+    page,
+    page_size,
+  });
+}
 
-  const response = await axiosInstance.get(
-    `${getApiBaseUrl()}/broker/admin/requests`,
-    { params }
-  );
+/**
+ * Fetch all broker credit requests matching active filters (for date-range filtering
+ * and Excel/PDF exports). Paginates across pages and applies client-side date range
+ * filtering so date filters work even if the backend ignores start_date/end_date.
+ */
+export async function fetchAllBrokerRequestsForExport({
+  status = "pending",
+  broker_name,
+  request_type,
+  start_date = "",
+  end_date = "",
+} = {}) {
+  const fetcher = status === "pending" ? fetchPendingRequests : fetchAllRequests;
+  const allRequests = [];
+  const batchSize = 100;
+  let currentPage = 1;
+  const maxPages = 50;
 
-  const payload = response?.data?.data ?? response?.data ?? {};
-  return {
-    requests: Array.isArray(payload?.requests) ? payload.requests : [],
-    total: Number(payload?.total ?? 0),
-    page: Number(payload?.page ?? page),
-    page_size: Number(payload?.page_size ?? page_size),
-    status: payload?.status ?? status,
-  };
+  while (currentPage <= maxPages) {
+    const res = await fetcher({
+      status,
+      broker_name,
+      request_type,
+      start_date: start_date || undefined,
+      end_date: end_date || undefined,
+      page: currentPage,
+      page_size: batchSize,
+    });
+    const batch = res?.requests || [];
+    allRequests.push(...batch);
+    const effectiveSize = res?.page_size || batchSize;
+    if (batch.length === 0 || batch.length < effectiveSize || allRequests.length >= (res?.total || 0)) {
+      break;
+    }
+    currentPage += 1;
+  }
+
+  return start_date || end_date
+    ? filterRequestsByDateRange(allRequests, start_date, end_date)
+    : allRequests;
 }
 
 /**

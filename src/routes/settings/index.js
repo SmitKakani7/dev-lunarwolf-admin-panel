@@ -591,6 +591,7 @@ function SettingsPageInner() {
   const [blogCredits, setBlogCredits] = useState("");
   const [referralCredits, setReferralCredits] = useState("");
   const [creditsPerLot, setCreditsPerLot] = useState("");
+  const [fifoLotCredits, setFifoLotCredits] = useState("");
   const [creditsForLinkingAccount, setCreditsForLinkingAccount] = useState("");
   const [creditsByDeposits, setCreditsByDeposits] = useState("");
   const [creditsDepositThreshold, setCreditsDepositThreshold] = useState("");
@@ -703,6 +704,7 @@ function SettingsPageInner() {
         setBlogCredits(data.blog_credits !== undefined && data.blog_credits !== null ? String(data.blog_credits) : "");
         setReferralCredits(data.referral_credits !== undefined ? String(data.referral_credits) : "");
         setCreditsPerLot(data.credits_per_lot !== undefined && data.credits_per_lot !== null ? String(data.credits_per_lot) : "");
+        setFifoLotCredits(data.fifo_lot_credits !== undefined && data.fifo_lot_credits !== null ? String(data.fifo_lot_credits) : "");
         setCreditsForLinkingAccount(data.credits_for_linking_account !== undefined && data.credits_for_linking_account !== null ? String(data.credits_for_linking_account) : "");
         setCreditsByDeposits(data.credits_by_deposits !== undefined && data.credits_by_deposits !== null ? String(data.credits_by_deposits) : "");
         setCreditsDepositThreshold(data.credits_deposit_threshold !== undefined && data.credits_deposit_threshold !== null ? String(data.credits_deposit_threshold) : "");
@@ -918,6 +920,7 @@ function SettingsPageInner() {
     if (blogCredits !== "" && !ok(blogCredits)) errs.blogCredits = "Must be a non-negative integer";
     if (!ok(referralCredits)) errs.referralCredits = "Must be a non-negative integer";
     if (creditsPerLot !== "" && !ok(creditsPerLot)) errs.creditsPerLot = "Must be a non-negative integer";
+    if (fifoLotCredits !== "" && !ok(fifoLotCredits)) errs.fifoLotCredits = "Must be a non-negative integer";
     if (creditsForLinkingAccount !== "" && !ok(creditsForLinkingAccount)) errs.creditsForLinkingAccount = "Must be a non-negative integer";
     if (creditsByDeposits !== "" && !ok(creditsByDeposits)) errs.creditsByDeposits = "Must be a non-negative integer";
     if (creditsDepositThreshold !== "" && !ok(creditsDepositThreshold)) errs.creditsDepositThreshold = "Must be a non-negative integer";
@@ -941,6 +944,7 @@ function SettingsPageInner() {
         blog_credits: parseInt(blogCredits, 10) || 0,
         referral_credits: parseInt(referralCredits, 10),
         credits_per_lot: creditsPerLot !== "" ? parseInt(creditsPerLot, 10) : 0,
+        fifo_lot_credits: fifoLotCredits !== "" ? parseInt(fifoLotCredits, 10) : 0,
         credits_for_linking_account: creditsForLinkingAccount !== "" ? parseInt(creditsForLinkingAccount, 10) : 0,
         credits_by_deposits: creditsByDeposits !== "" ? parseInt(creditsByDeposits, 10) : 0,
         credits_deposit_threshold: creditsDepositThreshold !== "" ? parseInt(creditsDepositThreshold, 10) : 0,
@@ -1153,8 +1157,8 @@ function SettingsPageInner() {
                     <span className={styles.fieldDescription}>Welcome credits awarded to new users on the Broker platform.</span>
                   </div>
                   <div className={styles.formField}>
-                    <Input label="Trade Credits Per Lot" type="number" placeholder="e.g. 40" value={creditsPerLot} onChange={(e) => setCreditsPerLot(e.target.value.trimStart())} error={errors.creditsPerLot} min="0" step="1" />
-                    <span className={styles.fieldDescription}>Trade credits awarded per lot traded on the Broker platform.</span>
+                    <Input label="Avatrade Credits Per Lot" type="number" placeholder="e.g. 40" value={creditsPerLot} onChange={(e) => setCreditsPerLot(e.target.value.trimStart())} error={errors.creditsPerLot} min="0" step="1" />
+                    <span className={styles.fieldDescription}>Avatrade credits awarded per lot traded on the Broker platform.</span>
                   </div>
                   <div className={styles.formField}>
                     <Input label="Deposit Threshold ($)" type="number" placeholder="e.g. 200" value={creditsDepositThreshold} onChange={(e) => setCreditsDepositThreshold(e.target.value.trimStart())} error={errors.creditsDepositThreshold} min="0" step="1" />
@@ -1163,6 +1167,10 @@ function SettingsPageInner() {
                   <div className={styles.formField}>
                     <Input label="Deposit Credits" type="number" placeholder="e.g. 500" value={creditsByDeposits} onChange={(e) => setCreditsByDeposits(e.target.value.trimStart())} error={errors.creditsByDeposits} min="0" step="1" />
                     <span className={styles.fieldDescription}>Deposit credits awarded upon first deposit on the Broker platform.</span>
+                  </div>
+                   <div className={styles.formField}>
+                    <Input label="FIFO Trade Credit Per Lot" type="number" placeholder="e.g. 40" value={fifoLotCredits} onChange={(e) => setFifoLotCredits(e.target.value.trimStart())} error={errors.fifoLotCredits} min="0" step="1" />
+                    <span className={styles.fieldDescription}>FIFO trade credits awarded per lot traded on the Broker platform.</span>
                   </div>
                 </div>
               </div>

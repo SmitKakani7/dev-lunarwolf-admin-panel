@@ -23,7 +23,7 @@ import StatusBadge from "./components/StatusBadge";
 import EmailStatusBadge from "./components/EmailStatusBadge";
 import PhoneStatusBadge from "./components/PhoneStatusBadge";
 import { useRouter, useSearchParams } from "next/navigation";
-import { fetchUsersFromSupabase, fetchCreditsByUserIds, fetchUserUtmFilterOptions, parseAnyDate } from "@/api/supabaseUsers";
+import { fetchUsersFromSupabase, fetchCreditsByUserIds, fetchUserUtmFilterOptions, fetchUserRegionOptions, parseAnyDate } from "@/api/supabaseUsers";
 import { groupDataByMonth, maskPhoneNumber } from "@/utils/exportHelpers";
 import { getNumberMaskingSetting, isAdminOrSuperAdminRole } from "@/utils/numberMaskingHelper";
 import * as XLSX from "xlsx";
@@ -92,6 +92,8 @@ export default function UsersPage() {
   const [page, setPage] = useState(1);
   const [creditUtilization, setCreditUtilization] = useState(urlFilter);
   const [countryFilter, setCountryFilter] = useState("");
+  const [regionFilter, setRegionFilter] = useState("");
+  const [regionOptions, setRegionOptions] = useState([]);
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [emailVerifiedFilter, setEmailVerifiedFilter] = useState("");
@@ -195,6 +197,7 @@ export default function UsersPage() {
         limit: 50000,
         search: search || undefined,
         country_code: countryFilter || undefined,
+        region: regionFilter || undefined,
         start_date: (startDate && endDate) ? startDate : undefined,
         end_date: (startDate && endDate) ? endDate : undefined,
         credit_utilization: creditUtilization || undefined,
@@ -312,6 +315,7 @@ export default function UsersPage() {
         limit: 50000,
         search: search || undefined,
         country_code: countryFilter || undefined,
+        region: regionFilter || undefined,
         start_date: (startDate && endDate) ? startDate : undefined,
         end_date: (startDate && endDate) ? endDate : undefined,
         credit_utilization: creditUtilization || undefined,
@@ -444,10 +448,11 @@ export default function UsersPage() {
     [search]
   );
 
-  // load roles and UTM dropdown options once
+  // load roles, UTM, and Region dropdown options once
   useEffect(() => {
     fetchAllRoles().then(setAllRoles).catch(() => { });
     fetchUserUtmFilterOptions().then(setUtmOptions).catch(() => { });
+    fetchUserRegionOptions().then(setRegionOptions).catch(() => { });
   }, []);
 
   const loadUsers = useCallback(() => {
@@ -464,6 +469,7 @@ export default function UsersPage() {
       search: search || undefined,
       country: countryFilter || undefined,
       country_code: countryFilter || undefined,
+      region: regionFilter || undefined,
       start_date: hasBothDates ? startDate : undefined,
       end_date: hasBothDates ? endDate : undefined,
       credit_utilization: creditUtilization || undefined,
@@ -481,7 +487,7 @@ export default function UsersPage() {
       sort_by: "created_at",
       sort_order: "desc"
     });
-  }, [page, search, countryFilter, startDate, endDate, creditUtilization, emailVerifiedFilter, loginBonus, numField, numOperator, numValue, utmSource, utmMedium, utmCampaign, utmId, utmTerm, utmContent, getUsers]);
+  }, [page, search, countryFilter, regionFilter, startDate, endDate, creditUtilization, emailVerifiedFilter, loginBonus, numField, numOperator, numValue, utmSource, utmMedium, utmCampaign, utmId, utmTerm, utmContent, getUsers]);
 
   // Reset to page 1 when any filter changes (except page itself)
   useEffect(() => {
@@ -490,7 +496,7 @@ export default function UsersPage() {
       return;
     }
     setPage(1);
-  }, [search, countryFilter, startDate, endDate, creditUtilization, emailVerifiedFilter, loginBonus, numField, numOperator, numValue, utmSource, utmMedium, utmCampaign, utmId, utmTerm, utmContent]);
+  }, [search, countryFilter, regionFilter, startDate, endDate, creditUtilization, emailVerifiedFilter, loginBonus, numField, numOperator, numValue, utmSource, utmMedium, utmCampaign, utmId, utmTerm, utmContent]);
 
   // Debounced loadUsers whenever page or filter values change
   useEffect(() => {
@@ -586,6 +592,23 @@ export default function UsersPage() {
               {POPULAR_COUNTRIES.map((c) => (
                 <option key={c.label} value={c.dialCode}>
                   {c.label}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          {/* Dynamic Region Filter */}
+          <label className={styles.filterLabel}>
+            Region
+            <select
+              className={styles.filterSelect}
+              value={regionFilter}
+              onChange={(e) => setRegionFilter(e.target.value)}
+            >
+              <option value="">All Regions</option>
+              {regionOptions.map((reg) => (
+                <option key={reg} value={reg}>
+                  {reg}
                 </option>
               ))}
             </select>
@@ -823,12 +846,13 @@ export default function UsersPage() {
             </label>
 
             {/* Clear Filters Button */}
-            {(countryFilter || creditUtilization || emailVerifiedFilter || loginBonus || numField || numValue !== "" || utmSource || utmMedium || utmCampaign || utmId || utmTerm || utmContent || startDate || endDate) && (
+            {(countryFilter || regionFilter || creditUtilization || emailVerifiedFilter || loginBonus || numField || numValue !== "" || utmSource || utmMedium || utmCampaign || utmId || utmTerm || utmContent || startDate || endDate) && (
               <button
                 type="button"
                 className={styles.clearBtn}
                 onClick={() => {
                   setCountryFilter("");
+                  setRegionFilter("");
                   setCreditUtilization("");
                   setEmailVerifiedFilter("");
                   setLoginBonus("");

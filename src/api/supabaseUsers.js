@@ -24,6 +24,7 @@ export async function fetchUsersFromSupabase({
   utm_id = "",
   utm_term = "",
   utm_content = "",
+  region = "",
 } = {}) {
   const effectiveCountry = country_code || country || "";
   const hasNumeric = Boolean(numeric_field);
@@ -32,6 +33,7 @@ export async function fetchUsersFromSupabase({
   const hasUtmFilter = Boolean(
     utm_source || utm_medium || utm_campaign || utm_id || utm_term || utm_content
   );
+  const hasRegionFilter = Boolean(region && region !== "all");
 
   // Route to fallbackTableFetchUsers for guaranteed filtering when any complex or client-filtered criteria is active
   if (
@@ -42,7 +44,8 @@ export async function fetchUsersFromSupabase({
     hasNumeric ||
     hasCreditUtilization ||
     hasLoginBonus ||
-    hasUtmFilter
+    hasUtmFilter ||
+    hasRegionFilter
   ) {
     return await fallbackTableFetchUsers({
       page,
@@ -65,6 +68,7 @@ export async function fetchUsersFromSupabase({
       utm_id,
       utm_term,
       utm_content,
+      region,
     });
   }
 
@@ -186,6 +190,7 @@ export async function fetchUsersFromSupabase({
       utm_id,
       utm_term,
       utm_content,
+      region,
     });
   }
 }
@@ -394,6 +399,13 @@ function applyCountryFilter(query, targetCountry) {
   return query;
 }
 
+function applyRegionFilter(query, region) {
+  if (region && region.trim() && region !== "all") {
+    return query.ilike("region", region.trim());
+  }
+  return query;
+}
+
 function applyUtmFilters(query, utm_source, utm_medium, utm_campaign, utm_id, utm_term, utm_content) {
   if (utm_source && utm_source.trim()) {
     query = query.ilike("utm_source", `%${utm_source.trim()}%`);
@@ -482,6 +494,7 @@ async function fallbackTableFetchUsers({
   utm_id = "",
   utm_term = "",
   utm_content = "",
+  region = "",
 } = {}) {
   const userRoleId = await getUserRoleId();
 
@@ -500,6 +513,7 @@ async function fallbackTableFetchUsers({
   usersQuery = applyDateFilter(usersQuery, start_date, end_date);
   usersQuery = applyEmailVerifiedFilter(usersQuery, email_verified);
   usersQuery = applyCountryFilter(usersQuery, effectiveCountry);
+  usersQuery = applyRegionFilter(usersQuery, region);
   usersQuery = applyUtmFilters(usersQuery, utm_source, utm_medium, utm_campaign, utm_id, utm_term, utm_content);
   usersQuery = applySearchFilter(usersQuery, search);
 
@@ -817,6 +831,35 @@ export async function fetchUserUtmFilterOptions() {
     mediums: collectDistinct("utm_medium"),
     campaigns: collectDistinct("utm_campaign"),
   };
+}
+
+export async function fetchUserRegionOptions() {
+  const userRoleId = await getUserRoleId();
+
+  let query = supabase
+    .from("users")
+    .select("region")
+    .not("region", "is", null);
+
+  if (userRoleId) {
+    query = query.eq("role_id", userRoleId);
+  }
+
+  const { data } = await fetchAllRowsInRange(query, 0, 49999);
+
+  const seen = new Map();
+  (data || []).forEach((row) => {
+    const raw = typeof row?.region === "string" ? row.region.trim() : "";
+    if (!raw) return;
+    const key = raw.toLowerCase();
+    if (!seen.has(key)) {
+      seen.set(key, raw);
+    }
+  });
+
+  return Array.from(seen.values()).sort((a, b) =>
+    a.localeCompare(b, undefined, { sensitivity: "base" })
+  );
 }
 
 // ─── Credits ─────────────────────────────────────────────────────────────────

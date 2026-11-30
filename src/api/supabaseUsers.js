@@ -29,7 +29,9 @@ export async function fetchUsersFromSupabase({
   const hasNumeric = Boolean(numeric_field);
   const hasCreditUtilization = Boolean(credit_utilization && credit_utilization !== "all");
   const hasLoginBonus = Boolean(login_bonus && login_bonus !== "all");
-  const hasCustomUtm = Boolean(utm_id || utm_term || utm_content);
+  const hasUtmFilter = Boolean(
+    utm_source || utm_medium || utm_campaign || utm_id || utm_term || utm_content
+  );
 
   // Route to fallbackTableFetchUsers for guaranteed filtering when any complex or client-filtered criteria is active
   if (
@@ -40,7 +42,7 @@ export async function fetchUsersFromSupabase({
     hasNumeric ||
     hasCreditUtilization ||
     hasLoginBonus ||
-    hasCustomUtm
+    hasUtmFilter
   ) {
     return await fallbackTableFetchUsers({
       page,
@@ -779,6 +781,42 @@ export async function deleteUserFromSupabase(id) {
     const errorData = await res.json().catch(() => ({}));
     throw new Error(errorData.error || "Failed to delete user.");
   }
+}
+
+export async function fetchUserUtmFilterOptions() {
+  const userRoleId = await getUserRoleId();
+
+  let query = supabase
+    .from("users")
+    .select("utm_source, utm_medium, utm_campaign")
+    .or("utm_source.not.is.null,utm_medium.not.is.null,utm_campaign.not.is.null");
+
+  if (userRoleId) {
+    query = query.eq("role_id", userRoleId);
+  }
+
+  const { data } = await fetchAllRowsInRange(query, 0, 49999);
+
+  const collectDistinct = (field) => {
+    const seen = new Map();
+    (data || []).forEach((row) => {
+      const raw = typeof row?.[field] === "string" ? row[field].trim() : "";
+      if (!raw) return;
+      const key = raw.toLowerCase();
+      if (!seen.has(key)) {
+        seen.set(key, raw);
+      }
+    });
+    return Array.from(seen.values()).sort((a, b) =>
+      a.localeCompare(b, undefined, { sensitivity: "base" })
+    );
+  };
+
+  return {
+    sources: collectDistinct("utm_source"),
+    mediums: collectDistinct("utm_medium"),
+    campaigns: collectDistinct("utm_campaign"),
+  };
 }
 
 // ─── Credits ─────────────────────────────────────────────────────────────────

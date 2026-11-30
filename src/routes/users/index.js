@@ -23,7 +23,7 @@ import StatusBadge from "./components/StatusBadge";
 import EmailStatusBadge from "./components/EmailStatusBadge";
 import PhoneStatusBadge from "./components/PhoneStatusBadge";
 import { useRouter, useSearchParams } from "next/navigation";
-import { fetchUsersFromSupabase, fetchCreditsByUserIds, parseAnyDate } from "@/api/supabaseUsers";
+import { fetchUsersFromSupabase, fetchCreditsByUserIds, fetchUserUtmFilterOptions, parseAnyDate } from "@/api/supabaseUsers";
 import { groupDataByMonth, maskPhoneNumber } from "@/utils/exportHelpers";
 import { getNumberMaskingSetting, isAdminOrSuperAdminRole } from "@/utils/numberMaskingHelper";
 import * as XLSX from "xlsx";
@@ -105,6 +105,11 @@ export default function UsersPage() {
   const [utmId, setUtmId] = useState("");
   const [utmTerm, setUtmTerm] = useState("");
   const [utmContent, setUtmContent] = useState("");
+  const [utmOptions, setUtmOptions] = useState({
+    sources: [],
+    mediums: [],
+    campaigns: [],
+  });
   const [isNumberMasking, setIsNumberMasking] = useState(true);
 
   useEffect(() => {
@@ -439,9 +444,10 @@ export default function UsersPage() {
     [search]
   );
 
-  // load roles for filter dropdown once
+  // load roles and UTM dropdown options once
   useEffect(() => {
     fetchAllRoles().then(setAllRoles).catch(() => { });
+    fetchUserUtmFilterOptions().then(setUtmOptions).catch(() => { });
   }, []);
 
   const loadUsers = useCallback(() => {
@@ -699,40 +705,55 @@ export default function UsersPage() {
           {/* UTM Source */}
           <label className={styles.filterLabel}>
             UTM Source
-            <input
-              type="text"
-              className={styles.filterInput}
-              style={{ minWidth: "120px", maxWidth: "150px" }}
-              placeholder="e.g. google"
+            <select
+              className={styles.filterSelect}
+              style={{ minWidth: "140px", maxWidth: "180px" }}
               value={utmSource}
               onChange={(e) => setUtmSource(e.target.value)}
-            />
+            >
+              <option value="">All Sources</option>
+              {utmOptions.sources.map((src) => (
+                <option key={src} value={src}>
+                  {src}
+                </option>
+              ))}
+            </select>
           </label>
 
           {/* UTM Medium */}
           <label className={styles.filterLabel}>
             UTM Medium
-            <input
-              type="text"
-              className={styles.filterInput}
-              style={{ minWidth: "120px", maxWidth: "150px" }}
-              placeholder="e.g. cpc"
+            <select
+              className={styles.filterSelect}
+              style={{ minWidth: "140px", maxWidth: "180px" }}
               value={utmMedium}
               onChange={(e) => setUtmMedium(e.target.value)}
-            />
+            >
+              <option value="">All Mediums</option>
+              {utmOptions.mediums.map((med) => (
+                <option key={med} value={med}>
+                  {med}
+                </option>
+              ))}
+            </select>
           </label>
 
           {/* UTM Campaign */}
           <label className={styles.filterLabel}>
             UTM Campaign
-            <input
-              type="text"
-              className={styles.filterInput}
-              style={{ minWidth: "120px", maxWidth: "150px" }}
-              placeholder="e.g. promo"
+            <select
+              className={styles.filterSelect}
+              style={{ minWidth: "150px", maxWidth: "200px" }}
               value={utmCampaign}
               onChange={(e) => setUtmCampaign(e.target.value)}
-            />
+            >
+              <option value="">All Campaigns</option>
+              {utmOptions.campaigns.map((camp) => (
+                <option key={camp} value={camp}>
+                  {camp}
+                </option>
+              ))}
+            </select>
           </label>
 
           {/* UTM ID */}

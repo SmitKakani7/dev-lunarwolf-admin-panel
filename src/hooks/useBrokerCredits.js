@@ -1,7 +1,6 @@
 "use client";
 import { useState, useCallback, useRef } from "react";
 import {
-  fetchPendingRequests,
   fetchAllRequests,
   fetchAllBrokerRequestsForExport,
   approveRequest,
@@ -69,10 +68,7 @@ export function useBrokerCredits() {
         return true;
       }
 
-      const fetcher =
-        merged.status === "pending" ? fetchPendingRequests : fetchAllRequests;
-
-      const res = await fetcher({
+      const res = await fetchAllRequests({
         status: merged.status,
         broker_name: merged.broker_name || undefined,
         request_type: merged.request_type || undefined,

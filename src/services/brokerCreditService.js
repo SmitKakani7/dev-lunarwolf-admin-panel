@@ -122,44 +122,19 @@ async function fetchBrokerRequestsPage(
 }
 
 /**
- * Fetch pending broker credit requests (defaults to status=pending).
+ * Fetch broker credit requests (supports status=pending | approved | rejected | all).
  *
- * GET /api/v1/broker/admin/pending
+ * GET /api/v1/broker/admin/requests
  *
  * @param {Object} params
- * @param {string} [params.status="pending"] - pending | approved | rejected | all
- * @param {string} [params.broker_name]      - filter by broker name
- * @param {string} [params.request_type]     - welcome | link | deposit | lot
- * @param {string} [params.start_date]       - YYYY-MM-DD
- * @param {string} [params.end_date]         - YYYY-MM-DD
+ * @param {string} [params.status="all"]    - pending | approved | rejected | all
+ * @param {string} [params.broker_name]     - filter by broker name
+ * @param {string} [params.request_type]    - welcome | link | deposit | lot
+ * @param {string} [params.start_date]      - YYYY-MM-DD
+ * @param {string} [params.end_date]        - YYYY-MM-DD
  * @param {number} [params.page=1]
  * @param {number} [params.page_size=20]
  * @returns {{ requests: Array, total: number, page: number, page_size: number, status: string }}
- */
-export async function fetchPendingRequests({
-  status = "pending",
-  broker_name,
-  request_type,
-  start_date,
-  end_date,
-  page = 1,
-  page_size = 20,
-} = {}) {
-  return fetchBrokerRequestsPage("/broker/admin/pending", {
-    status,
-    broker_name,
-    request_type,
-    start_date,
-    end_date,
-    page,
-    page_size,
-  });
-}
-
-/**
- * Fetch all broker credit requests (defaults to status=all).
- *
- * GET /api/v1/broker/admin/requests
  */
 export async function fetchAllRequests({
   status = "all",
@@ -193,14 +168,13 @@ export async function fetchAllBrokerRequestsForExport({
   start_date = "",
   end_date = "",
 } = {}) {
-  const fetcher = status === "pending" ? fetchPendingRequests : fetchAllRequests;
   const allRequests = [];
   const batchSize = 100;
   let currentPage = 1;
   const maxPages = 50;
 
   while (currentPage <= maxPages) {
-    const res = await fetcher({
+    const res = await fetchAllRequests({
       status,
       broker_name,
       request_type,

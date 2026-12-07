@@ -589,6 +589,7 @@ function SettingsPageInner() {
   const [botBuilderStrategyCredits, setBotBuilderStrategyCredits] = useState("");
   const [backtestCredits, setBacktestCredits] = useState("");
   const [riskManagementCredit, setRiskManagementCredit] = useState("");
+  const [mqlDownloadCredits, setMqlDownloadCredits] = useState("");
   const [blogCredits, setBlogCredits] = useState("");
   const [referralCredits, setReferralCredits] = useState("");
   const [creditsPerLot, setCreditsPerLot] = useState("");
@@ -703,6 +704,7 @@ function SettingsPageInner() {
         setBotBuilderStrategyCredits(data.bot_builder_strategy_credits !== undefined && data.bot_builder_strategy_credits !== null ? String(data.bot_builder_strategy_credits) : "");
         setBacktestCredits(data.backtest_credits !== undefined && data.backtest_credits !== null ? String(data.backtest_credits) : "");
         setRiskManagementCredit(data.risk_managment_credit !== undefined && data.risk_managment_credit !== null ? String(data.risk_managment_credit) : "");
+        setMqlDownloadCredits(data.mql_download_credits !== undefined && data.mql_download_credits !== null ? String(data.mql_download_credits) : "");
         setBlogCredits(data.blog_credits !== undefined && data.blog_credits !== null ? String(data.blog_credits) : "");
         setReferralCredits(data.referral_credits !== undefined ? String(data.referral_credits) : "");
         setCreditsPerLot(data.credits_per_lot !== undefined && data.credits_per_lot !== null ? String(data.credits_per_lot) : "");
@@ -920,6 +922,7 @@ function SettingsPageInner() {
     if (!ok(botBuilderStrategyCredits)) errs.botBuilderStrategyCredits = "Must be a non-negative integer";
     if (!ok(backtestCredits)) errs.backtestCredits = "Must be a non-negative integer";
     if (riskManagementCredit !== "" && !ok(riskManagementCredit)) errs.riskManagementCredit = "Must be a non-negative integer";
+    if (mqlDownloadCredits !== "" && !ok(mqlDownloadCredits)) errs.mqlDownloadCredits = "Must be a non-negative integer";
     if (blogCredits !== "" && !ok(blogCredits)) errs.blogCredits = "Must be a non-negative integer";
     if (!ok(referralCredits)) errs.referralCredits = "Must be a non-negative integer";
     if (creditsPerLot !== "" && !ok(creditsPerLot)) errs.creditsPerLot = "Must be a non-negative integer";
@@ -945,6 +948,7 @@ function SettingsPageInner() {
         bot_builder_strategy_credits: parseInt(botBuilderStrategyCredits, 10),
         backtest_credits: parseInt(backtestCredits, 10),
         risk_managment_credit: riskManagementCredit !== "" ? parseInt(riskManagementCredit, 10) : 0,
+        mql_download_credits: mqlDownloadCredits !== "" ? parseInt(mqlDownloadCredits, 10) : 0,
         blog_credits: parseInt(blogCredits, 10) || 0,
         referral_credits: parseInt(referralCredits, 10),
         credits_per_lot: creditsPerLot !== "" ? parseInt(creditsPerLot, 10) : 0,
@@ -1150,6 +1154,10 @@ function SettingsPageInner() {
                   <div className={styles.formField}>
                     <Input label="AI Risk Manager" type="number" placeholder="e.g. 10" value={riskManagementCredit} onChange={(e) => setRiskManagementCredit(e.target.value.trimStart())} error={errors.riskManagementCredit} min="0" step="1" />
                     <span className={styles.fieldDescription}>Credits required when users use the AI Risk Manager feature.</span>
+                  </div>
+                  <div className={styles.formField}>
+                    <Input label="MQL Download Credits" type="number" placeholder="e.g. 10" value={mqlDownloadCredits} onChange={(e) => setMqlDownloadCredits(e.target.value.trimStart())} error={errors.mqlDownloadCredits} min="0" step="1" />
+                    <span className={styles.fieldDescription}>Credits required when users download generated MQL strategy code.</span>
                   </div>
                 </div>
               </div>

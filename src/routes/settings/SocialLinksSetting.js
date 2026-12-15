@@ -647,10 +647,10 @@ export default function SocialLinksSetting() {
             display: "inline-flex",
             alignItems: "center",
             gap: "8px",
-            background: "#101012",
+            background: "var(--bg-surface)",
             padding: "5px",
             borderRadius: "12px",
-            border: "1px solid #222226",
+            border: "1px solid var(--border-light)",
             marginTop: "16px",
             marginBottom: "4px",
           }}
@@ -672,10 +672,10 @@ export default function SocialLinksSetting() {
               cursor: "pointer",
               transition: "all 0.2s ease",
               userSelect: "none",
-              border: activeCategory === "social" ? "1px solid rgba(32, 223, 154, 0.4)" : "1px solid transparent",
-              background: activeCategory === "social" ? "#18181b" : "transparent",
-              color: activeCategory === "social" ? "#20df9a" : "#94a3b8",
-              boxShadow: activeCategory === "social" ? "0 2px 10px rgba(0, 0, 0, 0.5), 0 0 14px rgba(32, 223, 154, 0.12)" : "none",
+              border: activeCategory === "social" ? "1px solid rgba(var(--primary-rgb), 0.4)" : "1px solid transparent",
+              background: activeCategory === "social" ? "var(--bg-hover)" : "transparent",
+              color: activeCategory === "social" ? "var(--primary-hover)" : "var(--text-muted)",
+              boxShadow: activeCategory === "social" ? "0 2px 10px rgba(0, 0, 0, 0.5), 0 0 14px rgba(var(--primary-rgb), 0.12)" : "none",
             }}
           >
             <Share2 size={14} />
@@ -693,9 +693,9 @@ export default function SocialLinksSetting() {
                 fontWeight: 700,
                 borderRadius: "999px",
                 marginLeft: "2px",
-                background: activeCategory === "social" ? "rgba(32, 223, 154, 0.18)" : "rgba(255, 255, 255, 0.08)",
-                color: activeCategory === "social" ? "#20df9a" : "#a1a1aa",
-                border: activeCategory === "social" ? "1px solid rgba(32, 223, 154, 0.35)" : "1px solid rgba(255, 255, 255, 0.1)",
+                background: activeCategory === "social" ? "rgba(var(--primary-rgb), 0.18)" : "rgba(255, 255, 255, 0.08)",
+                color: activeCategory === "social" ? "var(--primary-hover)" : "var(--text-muted)",
+                border: activeCategory === "social" ? "1px solid rgba(var(--primary-rgb), 0.35)" : "1px solid rgba(255, 255, 255, 0.1)",
               }}
             >
               {socialCount}
@@ -719,10 +719,10 @@ export default function SocialLinksSetting() {
               cursor: "pointer",
               transition: "all 0.2s ease",
               userSelect: "none",
-              border: activeCategory === "contact" ? "1px solid rgba(32, 223, 154, 0.4)" : "1px solid transparent",
-              background: activeCategory === "contact" ? "#18181b" : "transparent",
-              color: activeCategory === "contact" ? "#20df9a" : "#94a3b8",
-              boxShadow: activeCategory === "contact" ? "0 2px 10px rgba(0, 0, 0, 0.5), 0 0 14px rgba(32, 223, 154, 0.12)" : "none",
+              border: activeCategory === "contact" ? "1px solid rgba(var(--primary-rgb), 0.4)" : "1px solid transparent",
+              background: activeCategory === "contact" ? "var(--bg-hover)" : "transparent",
+              color: activeCategory === "contact" ? "var(--primary-hover)" : "var(--text-muted)",
+              boxShadow: activeCategory === "contact" ? "0 2px 10px rgba(0, 0, 0, 0.5), 0 0 14px rgba(var(--primary-rgb), 0.12)" : "none",
             }}
           >
             <Phone size={14} />
@@ -740,9 +740,9 @@ export default function SocialLinksSetting() {
                 fontWeight: 700,
                 borderRadius: "999px",
                 marginLeft: "2px",
-                background: activeCategory === "contact" ? "rgba(32, 223, 154, 0.18)" : "rgba(255, 255, 255, 0.08)",
-                color: activeCategory === "contact" ? "#20df9a" : "#a1a1aa",
-                border: activeCategory === "contact" ? "1px solid rgba(32, 223, 154, 0.35)" : "1px solid rgba(255, 255, 255, 0.1)",
+                background: activeCategory === "contact" ? "rgba(var(--primary-rgb), 0.18)" : "rgba(255, 255, 255, 0.08)",
+                color: activeCategory === "contact" ? "var(--primary-hover)" : "var(--text-muted)",
+                border: activeCategory === "contact" ? "1px solid rgba(var(--primary-rgb), 0.35)" : "1px solid rgba(255, 255, 255, 0.1)",
               }}
             >
               {contactCount}

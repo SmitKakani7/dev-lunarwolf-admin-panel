@@ -1,12 +1,8 @@
-@use '../../scss/main.scss' as *;
-@use '../../scss/breakpoints/breakpoints.scss' as *;
-@use '../../scss/font/font.scss' as *;
+@use "../../scss/actions";
 
 .outlineButton {
     &.disabled {
         button {
-            opacity: 0.6;
-            cursor: not-allowed;
             pointer-events: none;
         }
     }
@@ -21,72 +17,24 @@
     }
 
     button {
+        @include actions.secondary;
         position: relative;
         display: flex;
         align-items: center;
         gap: 12px;
         padding: 10px 20px;
-        color: #FFF;
-        background: #393939;
-        box-shadow: 0 1px 0 0 rgba(255, 255, 255, 0.25);
-        font-size: 16px;
+        font-size: 14px;
         justify-content: center;
-        font-family: var(--inter-tight);
+        font-family: inherit;
         font-style: normal;
-        font-weight: 500;
         cursor: pointer;
         line-height: normal;
-        text-shadow: 0 1px 1px rgba(0, 0, 0, 0.45);
-        border: none;
-
-        span {
-            color: #fff;
-        }
-
-        &:hover {
-            &::after {
-                height: 16px;
-            }
-        }
 
         span,
         img {
             display: block;
             z-index: 9;
             position: relative;
-
-        }
-
-        img {
-            filter: sepia(1);
-        }
-
-        &::after {
-            background-color: #FFF;
-            position: absolute;
-            top: 0;
-            left: 50%;
-            transform: translateX(-50%);
-            width: 55px;
-            height: 10px;
-            content: '';
-            filter: blur(12px);
-            transition: .3s ease-in-out;
-        }
-
-
-        &::before {
-            position: absolute;
-            width: calc(100% + 0px);
-            height: calc(100% + 4px);
-            content: '';
-            position: absolute;
-            top: -1px;
-            left: -1px;
-            z-index: -1;
-            border-radius: 8px;
-            border: 1px solid #252525;
-            background: #252525;
         }
     }
 }

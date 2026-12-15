@@ -102,7 +102,7 @@ export default function BroadcastUpdateModal({ onClose, onSuccess }) {
         <div className={styles.modalHeader}>
           <div>
             <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-              <Radio size={18} color="#20DF9A" />
+              <Radio size={18} color="var(--primary-hover)" />
               <h3>Broadcast Website Update</h3>
             </div>
             <p>

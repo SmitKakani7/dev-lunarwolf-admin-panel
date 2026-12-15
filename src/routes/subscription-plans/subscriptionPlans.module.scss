@@ -1,18 +1,20 @@
+@use "../../scss/actions";
+
 .container {
   display: flex;
   flex-direction: column;
   gap: 24px;
   padding: 24px;
-  background: #000000;
+  background: transparent;
   min-height: 100%;
-  color: #FFFFFF;
+  color: var(--text-main);
 }
 
 .pageHeader {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  border-bottom: 1px solid #1f1f1f;
+  border-bottom: 1px solid var(--border-light);
   padding-bottom: 16px;
   flex-wrap: wrap;
   gap: 16px;
@@ -26,16 +28,21 @@
 .pageTitle {
   font-size: 22px;
   font-weight: 700;
-  color: #FFFFFF;
+  color: var(--text-main);
   margin: 0;
   display: flex;
   align-items: center;
   gap: 10px;
+
+  svg {
+    flex-shrink: 0;
+    color: var(--chart-accent);
+  }
 }
 
 .pageSubtitle {
   font-size: 13px;
-  color: #A1A1AA;
+  color: var(--text-muted);
   margin: 4px 0 0;
 }
 
@@ -43,61 +50,49 @@
   display: flex;
   align-items: center;
   gap: 12px;
+  max-width: 100%;
+  flex-wrap: wrap;
 }
 
 .searchBox {
   position: relative;
   display: flex;
+  flex: 1 1 200px;
   align-items: center;
 
   svg {
     position: absolute;
     left: 12px;
-    color: #A1A1AA;
+    color: var(--text-muted);
   }
 
   input {
     padding: 9px 12px 9px 36px;
     font-size: 14px;
-    border: 1px solid #262626;
-    border-radius: 8px;
+    border: 1px solid var(--border-light);
+    border-radius: var(--control-radius);
     outline: none;
-    width: 240px;
-    transition: all 0.2s ease;
-    background: #141414;
-    color: #FFFFFF;
+    width: min(240px, 100%);
+    transition: border-color 150ms ease, box-shadow 150ms ease;
+    background: var(--control-background);
+    color: var(--text-main);
 
     &:focus {
-      border-color: #18C98B;
-      box-shadow: 0 0 0 3px rgba(24, 201, 139, 0.25);
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-light);
     }
   }
 }
 
 .primaryBtn {
+  @include actions.primary;
   display: inline-flex;
   align-items: center;
   gap: 8px;
   padding: 9px 18px;
-  background: linear-gradient(135deg, #20DF9A 0%, #18C98B 50%, #129A6A 100%);
-  color: #000000;
-  font-weight: 800;
   font-size: 14px;
-  border: 1px solid #20DF9A;
-  border-radius: 8px;
   cursor: pointer;
-  box-shadow: 0 4px 18px rgba(24, 201, 139, 0.4), inset 0 1px 1px rgba(255, 255, 255, 0.8);
-  transition: all 0.2s ease;
-
-  &:hover {
-    box-shadow: 0 6px 26px rgba(24, 201, 139, 0.65), inset 0 1px 2px rgba(255, 255, 255, 1);
-    transform: translateY(-1px);
-    filter: brightness(1.06);
-  }
-
-  &:active {
-    transform: translateY(0);
-  }
+  white-space: nowrap;
 }
 
 /* Summary Metrics Bar */
@@ -108,14 +103,14 @@
 }
 
 .metricCard {
-  background: #0a0a0a;
-  border: 1px solid #1f1f1f;
-  border-radius: 12px;
+  background: var(--panel-background);
+  border: 1px solid var(--border-light);
+  border-radius: var(--panel-radius);
   padding: 16px 20px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+  box-shadow: var(--panel-shadow);
 }
 
 .metricInfo {
@@ -129,13 +124,13 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.5px;
-  color: #A1A1AA;
+  color: var(--text-muted);
 }
 
 .metricValue {
   font-size: 24px;
   font-weight: 800;
-  color: #FFFFFF;
+  color: var(--text-main);
 }
 
 .metricIcon {
@@ -145,9 +140,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(24, 201, 139, 0.14);
-  color: #18C98B;
-  border: 1px solid rgba(24, 201, 139, 0.3);
+  background: rgba(var(--primary-rgb), 0.14);
+  color: var(--primary);
+  border: 1px solid rgba(var(--primary-rgb), 0.3);
 
   &.activeIcon {
     background: rgba(34, 197, 94, 0.15);
@@ -170,8 +165,8 @@
 
 /* Table Area */
 .tableContainer {
-  background: #0a0a0a;
-  border: 1px solid #1f1f1f;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
   border-radius: 12px;
   overflow: hidden;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
@@ -184,21 +179,21 @@
   font-size: 14px;
 
   th {
-    background: #0d0d0d;
-    color: #9CA3AF;
+    background: var(--bg-surface);
+    color: var(--text-muted);
     font-weight: 700;
     font-size: 12px;
     text-transform: uppercase;
     letter-spacing: 0.5px;
     padding: 14px 16px;
-    border-bottom: 1.5px solid #222222;
+    border-bottom: 1.5px solid var(--border-light);
     white-space: nowrap;
   }
 
   td {
     padding: 16px;
-    border-bottom: 1px solid #1f1f1f;
-    color: #D4D4D8;
+    border-bottom: 1px solid var(--border-light);
+    color: var(--text-secondary);
     vertical-align: middle;
   }
 
@@ -207,7 +202,7 @@
   }
 
   tbody tr:hover {
-    background: rgba(24, 201, 139, 0.06);
+    background: rgba(var(--primary-rgb), 0.06);
   }
 }
 
@@ -220,19 +215,19 @@
 
 .planEnName {
   font-weight: 700;
-  color: #FFFFFF;
+  color: var(--text-main);
 }
 
 .planArName {
   font-size: 13px;
-  color: #A1A1AA;
+  color: var(--text-muted);
   direction: rtl;
   display: inline-block;
 }
 
 .planDescSnippet {
   font-size: 12px;
-  color: #A1A1AA;
+  color: var(--text-muted);
   max-width: 260px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -243,9 +238,9 @@
 .planSlug {
   font-size: 11px;
   font-family: monospace;
-  background: #1c1c1c;
-  color: #18C98B;
-  border: 1px solid #2a2a2a;
+  background: var(--bg-hover);
+  color: var(--primary);
+  border: 1px solid var(--border-strong);
   padding: 2px 6px;
   border-radius: 4px;
   width: fit-content;
@@ -264,9 +259,9 @@
   align-items: center;
   gap: 4px;
   padding: 4px 10px;
-  background: rgba(24, 201, 139, 0.14);
-  color: #18C98B;
-  border: 1px solid rgba(24, 201, 139, 0.3);
+  background: rgba(var(--primary-rgb), 0.14);
+  color: var(--primary);
+  border: 1px solid rgba(var(--primary-rgb), 0.3);
   border-radius: 20px;
   font-weight: 700;
   font-size: 13px;
@@ -312,24 +307,24 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: #141414;
-  border: 1px solid #262626;
-  color: #9CA3AF;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-light);
+  color: var(--text-muted);
   cursor: pointer;
   padding: 0;
   transition: all 0.2s ease;
 
   &:hover {
-    background: #1c1c1c;
-    color: #FFFFFF;
-    border-color: #404040;
+    background: var(--bg-hover);
+    color: var(--text-main);
+    border-color: var(--border-strong);
     transform: translateY(-1px);
   }
 
   &.editBtn:hover {
-    color: #18C98B;
-    border-color: rgba(24, 201, 139, 0.4);
-    box-shadow: 0 2px 8px rgba(24, 201, 139, 0.2);
+    color: var(--primary);
+    border-color: rgba(var(--primary-rgb), 0.4);
+    box-shadow: 0 2px 8px rgba(var(--primary-rgb), 0.2);
   }
 
   &.deleteBtn:hover {
@@ -341,8 +336,8 @@
 
 .actionBtn {
   background: transparent;
-  border: 1px solid #262626;
-  color: #A1A1AA;
+  border: 1px solid var(--border-light);
+  color: var(--text-muted);
   cursor: pointer;
   padding: 6px 8px;
   border-radius: 6px;
@@ -352,9 +347,9 @@
   transition: all 0.2s;
 
   &:hover {
-    background: #141414;
-    color: #18C98B;
-    border-color: #18C98B;
+    background: var(--bg-elevated);
+    color: var(--primary);
+    border-color: var(--primary);
   }
 
   &.deleteAction:hover {
@@ -369,7 +364,7 @@
 .modalBackdrop {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.55);
+  background: var(--overlay);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
   z-index: 9999;
@@ -398,48 +393,37 @@
   gap: 8px;
   font-size: 14px;
   font-weight: 700;
-  color: #FFFFFF;
+  color: var(--text-main);
   margin: 6px 0 10px;
   letter-spacing: 0.2px;
 
   svg {
-    color: #18C98B;
+    color: var(--primary);
     flex-shrink: 0;
   }
 }
 
 .previewHeaderBtn {
+  @include actions.secondary;
   display: inline-flex;
   align-items: center;
   gap: 6px;
   padding: 6px 14px;
   font-size: 12px;
-  font-weight: 700;
-  border-radius: 8px;
-  background: rgba(24, 201, 139, 0.12);
-  border: 1px solid rgba(24, 201, 139, 0.35);
-  color: #18C98B;
   cursor: pointer;
-  transition: all 0.2s ease;
 
-  &:hover {
-    background: rgba(24, 201, 139, 0.25);
-    border-color: #18C98B;
-    transform: translateY(-1px);
-    box-shadow: 0 0 12px rgba(24, 201, 139, 0.3);
-  }
 }
 
 .modalCard {
-  background: #0a0a0a;
-  border: 1px solid #222222;
-  border-radius: 16px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
+  border-radius: var(--dialog-radius);
   width: 100%;
   max-width: 680px;
   max-height: 90vh;
   display: flex;
   flex-direction: column;
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.95), 0 0 30px rgba(24, 201, 139, 0.15);
+  box-shadow: var(--popup-shadow);
   overflow: hidden;
 }
 
@@ -448,28 +432,28 @@
   align-items: center;
   justify-content: space-between;
   padding: 20px 24px;
-  border-bottom: 1px solid #1f1f1f;
-  background: #0f0f0f;
+  border-bottom: 1px solid var(--border-light);
+  background: var(--bg-surface);
 
   h3 {
     margin: 0;
     font-size: 18px;
     font-weight: 700;
-    color: #FFFFFF;
+    color: var(--text-main);
   }
 }
 
 .closeBtn {
   background: transparent;
   border: none;
-  color: #A1A1AA;
+  color: var(--text-muted);
   cursor: pointer;
   padding: 6px;
   border-radius: 6px;
 
   &:hover {
-    background: #1f1f1f;
-    color: #18C98B;
+    background: var(--bg-hover);
+    color: var(--primary);
   }
 }
 
@@ -480,7 +464,7 @@
   display: flex;
   flex-direction: column;
   gap: 20px;
-  background: #0a0a0a;
+  background: var(--bg-surface);
 }
 
 /* Modal Tabs Navigation */
@@ -488,7 +472,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  border-bottom: 1px solid #1f1f1f;
+  border-bottom: 1px solid var(--border-light);
   padding-bottom: 12px;
 }
 
@@ -499,20 +483,18 @@
   border-radius: 8px;
   border: 1px solid transparent;
   background: transparent;
-  color: #A1A1AA;
+  color: var(--text-muted);
   cursor: pointer;
   transition: all 0.2s ease;
 
   &:hover {
-    background: #141414;
-    color: #18C98B;
+    background: var(--bg-elevated);
+    color: var(--primary);
   }
 
   &.activeTab {
-    background: linear-gradient(135deg, #20DF9A 0%, #18C98B 50%, #129A6A 100%);
-    color: #000000;
+    @include actions.selected;
     font-weight: 800;
-    border-color: #20DF9A;
   }
 }
 
@@ -538,7 +520,7 @@
   label {
     font-size: 13px;
     font-weight: 600;
-    color: #FFFFFF !important;
+    color: var(--text-main) !important;
 
     .reqStar {
       color: #ef4444 !important;
@@ -552,11 +534,11 @@
   textarea {
     padding: 10px 14px;
     font-size: 14px;
-    border: 1px solid #262626;
+    border: 1px solid var(--border-light);
     border-radius: 8px;
     outline: none;
-    background: #141414;
-    color: #FFFFFF;
+    background: var(--bg-elevated);
+    color: var(--text-main);
     transition: all 0.2s ease;
 
     &.hasError {
@@ -565,8 +547,8 @@
     }
 
     &:focus {
-      border-color: #18C98B;
-      box-shadow: 0 0 0 3px rgba(24, 201, 139, 0.25);
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(var(--primary-rgb), 0.25);
     }
   }
 
@@ -596,8 +578,8 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  background: #111111;
-  border: 1px solid #222222;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
   border-radius: 12px;
   padding: 16px;
 }
@@ -611,26 +593,19 @@
     margin: 0;
     font-size: 14px;
     font-weight: 700;
-    color: #FFFFFF;
+    color: var(--text-main);
   }
 }
 
 .addFeatureBtn {
+  @include actions.secondary;
   display: inline-flex;
   align-items: center;
   gap: 4px;
   padding: 6px 12px;
   font-size: 12px;
-  font-weight: 800;
-  background: linear-gradient(135deg, #20DF9A 0%, #18C98B 50%, #129A6A 100%);
-  color: #000000;
-  border: 1px solid #20DF9A;
-  border-radius: 6px;
   cursor: pointer;
 
-  &:hover {
-    filter: brightness(1.06);
-  }
 }
 
 .featureRow {
@@ -642,17 +617,17 @@
     flex: 1;
     height: 38px;
     padding: 8px 12px;
-    border: 1px solid #262626;
+    border: 1px solid var(--border-light);
     border-radius: 8px;
     font-size: 14px;
     outline: none;
-    background: #141414;
-    color: #FFFFFF;
+    background: var(--bg-elevated);
+    color: var(--text-main);
     transition: all 0.2s ease;
 
     &:focus {
-      border-color: #18C98B;
-      box-shadow: 0 0 0 3px rgba(24, 201, 139, 0.25);
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(var(--primary-rgb), 0.25);
     }
   }
 }
@@ -685,41 +660,33 @@
   gap: 8px;
   font-size: 14px;
   font-weight: 600;
-  color: #D4D4D8;
+  color: var(--text-secondary);
   cursor: pointer;
 
   input[type="checkbox"] {
     width: 18px;
     height: 18px;
-    accent-color: #18C98B;
+    accent-color: var(--primary);
     cursor: pointer;
   }
 }
 
 .modalFooter {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
   gap: 12px;
   padding: 16px 24px;
-  border-top: 1px solid #1f1f1f;
-  background: #0f0f0f;
+  border-top: 1px solid var(--border-light);
+  background: var(--bg-surface);
 }
 
 .secondaryBtn {
+  @include actions.secondary;
   padding: 9px 18px;
   font-size: 14px;
-  font-weight: 600;
-  background: #1c1c1c;
-  border: 1px solid #2a2a2a;
-  color: #D4D4D8;
-  border-radius: 8px;
   cursor: pointer;
-
-  &:hover {
-    background: #262626;
-    color: #FFFFFF;
-  }
 }
 
 /* Loading & Empty State */
@@ -731,17 +698,17 @@
   justify-content: center;
   padding: 60px 20px;
   text-align: center;
-  color: #A1A1AA;
+  color: var(--text-muted);
   gap: 12px;
 
   svg {
-    color: #71717A;
+    color: var(--text-placeholder);
   }
 
   h4 {
     margin: 0;
     font-size: 16px;
-    color: #FFFFFF;
+    color: var(--text-main);
   }
 }
 
@@ -764,11 +731,11 @@
   grid-template-columns: repeat(3, 1fr);
   gap: 8px;
   width: 100%;
-  background: #0f0f0f;
+  background: var(--bg-surface);
   padding: 6px;
   border-radius: 10px;
   margin-bottom: 16px;
-  border: 1px solid #222222;
+  border: 1px solid var(--border-light);
 }
 
 .langPill {
@@ -783,21 +750,19 @@
   border-radius: 8px;
   border: none;
   background: transparent;
-  color: #A1A1AA;
+  color: var(--text-muted);
   cursor: pointer;
   transition: all 0.2s ease;
   text-align: center;
 
   &:hover {
-    color: #18C98B;
-    background: rgba(24, 201, 139, 0.1);
+    color: var(--primary);
+    background: rgba(var(--primary-rgb), 0.1);
   }
 
   &.activeLang {
-    background: linear-gradient(135deg, #20DF9A 0%, #18C98B 50%, #129A6A 100%);
-    color: #000000;
+    @include actions.selected;
     font-weight: 800;
-    border: 1px solid #20DF9A;
-    box-shadow: 0 4px 14px rgba(24, 201, 139, 0.4);
+    border: 1px solid var(--primary-border);
   }
 }

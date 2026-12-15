@@ -1,35 +1,14 @@
-@use '../../scss/main.scss' as *;
-@use '../../scss/breakpoints/breakpoints.scss' as *;
-@use '../../scss/font/font.scss' as *;
+@use "../../scss/actions";
 
 .button {
-
     &.blackbutton {
         button {
-            border-radius: 8px;
-            background: #141414;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
-            color: #FFFFFF;
-            border: 1px solid #2a2a2a;
-
-            span {
-                color: #FFFFFF;
-            }
-
-            &:hover {
-                background: #1f1f1f;
-                border-color: #18C98B;
-                color: #18C98B;
-
-                span {
-                    color: #18C98B;
-                }
-            }
-
-            &::before {
-                display: none;
-            }
+            @include actions.secondary;
         }
+    }
+
+    &.danger button {
+        @include actions.danger;
     }
 
     &.widthfull {
@@ -41,52 +20,23 @@
 
     &.disabled {
         button {
-            opacity: 0.5;
-            cursor: not-allowed;
             pointer-events: none;
-            filter: grayscale(0.6);
         }
     }
 
     button {
+        @include actions.primary;
         position: relative;
         display: flex;
         align-items: center;
         gap: 12px;
         padding: 10px 22px;
-        color: #000000;
-        box-shadow: 0 4px 18px rgba(24, 201, 139, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.7), inset 0 -1px 2px rgba(0, 0, 0, 0.3);
-        font-size: 15px;
+        font-size: 14px;
         justify-content: center;
-        font-family: var(--inter-tight);
+        font-family: inherit;
         font-style: normal;
-        font-weight: 800;
         cursor: pointer;
         line-height: normal;
-        background: linear-gradient(135deg, #20DF9A 0%, #18C98B 50%, #129A6A 100%);
-        border: 1px solid #20DF9A;
-        border-radius: 8px;
-        transition: transform 0.15s ease, box-shadow 0.2s ease, filter 0.2s ease;
-
-        span {
-            color: #000000;
-            font-weight: 800;
-            letter-spacing: 0.2px;
-        }
-
-        &:hover {
-            box-shadow: 0 6px 24px rgba(24, 201, 139, 0.55), inset 0 1px 2px rgba(255, 255, 255, 0.9);
-            transform: translateY(-1px);
-            filter: brightness(1.05);
-
-            &::after {
-                height: 18px;
-            }
-        }
-
-        &:active {
-            transform: translateY(0);
-        }
 
         span,
         img {
@@ -95,35 +45,8 @@
             position: relative;
         }
 
-        &::after {
-            background-color: #FFF;
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            transform: translateX(90%);
-            width: 55px;
-            height: 10px;
-            content: '';
-            filter: blur(12px);
-            transition: .3s ease-in-out;
-            pointer-events: none;
-        }
-
         img {
-            filter: brightness(0);
-        }
-
-        &::before {
-            position: absolute;
-            width: calc(100% + 0px);
-            height: calc(100% + 3px);
-            content: '';
-            top: -1px;
-            left: -1px;
-            z-index: -1;
-            border-radius: 8px;
-            border: 1px solid #129A6A;
-            background: #0E7550;
+            filter: brightness(0) invert(1);
         }
     }
 }

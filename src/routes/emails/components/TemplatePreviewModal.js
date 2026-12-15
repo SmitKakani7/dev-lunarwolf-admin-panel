@@ -156,7 +156,7 @@ export default function TemplatePreviewModal({
               <div className={styles.codeHeader}>
                 <span>HTML Source Code</span>
                 <button type="button" className={styles.copyBtn} onClick={handleCopyHtml}>
-                  {copied ? <Check size={14} color="#18C98B" /> : <Copy size={14} />}
+                  {copied ? <Check size={14} color="var(--success)" /> : <Copy size={14} />}
                   <span>{copied ? "Copied" : "Copy Code"}</span>
                 </button>
               </div>

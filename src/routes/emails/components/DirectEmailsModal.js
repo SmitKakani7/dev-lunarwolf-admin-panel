@@ -55,7 +55,7 @@ export default function DirectEmailsModal({ log, onClose }) {
         <div className={styles.uploadModalHeader}>
           <div className={styles.headerLeft}>
             <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-              <Mail size={20} color="#18C98B" />
+              <Mail size={20} color="var(--primary)" />
               <h2>Direct Email Recipients</h2>
             </div>
           </div>
@@ -102,7 +102,7 @@ export default function DirectEmailsModal({ log, onClose }) {
           {/* Subheader with Count & Copy All */}
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: "6px" }}>
             <div style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "13px", fontWeight: 700, color: "#FFFFFF" }}>
-              <Users size={16} color="#18C98B" />
+              <Users size={16} color="var(--primary)" />
               <span>Recipient Email List ({emailsList.length})</span>
             </div>
 
@@ -116,16 +116,16 @@ export default function DirectEmailsModal({ log, onClose }) {
                   gap: "6px",
                   fontSize: "12px",
                   fontWeight: 600,
-                  color: "#18C98B",
-                  background: "rgba(24, 201, 139, 0.12)",
-                  border: "1px solid rgba(24, 201, 139, 0.35)",
+                  color: "var(--primary)",
+                  background: "rgba(var(--primary-rgb), 0.12)",
+                  border: "1px solid rgba(var(--primary-rgb), 0.35)",
                   borderRadius: "6px",
                   padding: "5px 12px",
                   cursor: "pointer",
                   transition: "all 0.2s ease"
                 }}
               >
-                {copiedAll ? <Check size={13} color="#20DF9A" /> : <Copy size={13} />}
+                {copiedAll ? <Check size={13} color="var(--success)" /> : <Copy size={13} />}
                 <span>{copiedAll ? "Copied All" : "Copy All"}</span>
               </button>
             )}
@@ -176,7 +176,7 @@ export default function DirectEmailsModal({ log, onClose }) {
                     }}
                     title="Copy email address"
                   >
-                    {copiedIdx === idx ? <Check size={14} color="#18C98B" /> : <Copy size={14} />}
+                    {copiedIdx === idx ? <Check size={14} color="var(--success)" /> : <Copy size={14} />}
                   </button>
                 </div>
               ))

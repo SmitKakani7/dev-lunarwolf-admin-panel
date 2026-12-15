@@ -232,10 +232,10 @@ export function getPlatformBadgeStyle(platform) {
       };
     default:
       return {
-        bg: "rgba(24, 201, 139, 0.12)",
-        color: "#20DF9A",
-        border: "rgba(24, 201, 139, 0.3)",
-        glow: "rgba(24, 201, 139, 0.2)",
+        bg: "var(--primary-light)",
+        color: "var(--primary-hover)",
+        border: "rgba(var(--primary-rgb), 0.3)",
+        glow: "rgba(var(--primary-rgb), 0.2)",
       };
   }
 }

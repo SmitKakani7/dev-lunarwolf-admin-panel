@@ -176,7 +176,7 @@ export default function UploadRecipientsModal({ isOpen, onClose, onApplyRecipien
           {/* Sample Format bar */}
           <div className={styles.sampleBar}>
             <div className={styles.sampleInfo}>
-              <FileSpreadsheet size={15} color="#18C98B" />
+              <FileSpreadsheet size={15} color="var(--primary)" />
               <span>Standard columns: <strong>email</strong> (required), <strong>name</strong> (optional)</span>
             </div>
             <button
@@ -194,7 +194,7 @@ export default function UploadRecipientsModal({ isOpen, onClose, onApplyRecipien
             <div className={styles.parsedSummaryBox}>
               <div className={styles.summaryTop}>
                 <div className={styles.countBadge}>
-                  <CheckCircle2 size={16} color="#18C98B" />
+                  <CheckCircle2 size={16} color="var(--success)" />
                   <span><strong>{parsedRecipients.length}</strong> valid recipients found</span>
                 </div>
                 <button

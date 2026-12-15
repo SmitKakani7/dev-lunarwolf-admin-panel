@@ -1,6 +1,7 @@
 "use client";
 import Header from "@/components/header";
 import Sidebar from "@/components/sidebar";
+import actionStyles from "@/components/button/actions.module.scss";
 import { useRouter, usePathname } from "next/navigation";
 import React, { useEffect, useState, useCallback } from "react";
 import { useSelector, useDispatch } from "react-redux";
@@ -142,13 +143,13 @@ function ClockInPrompt({ onDismiss, onSuccess }) {
         <div style={modalHead}>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <LogIn size={18} color="#34d399" />
-            <span style={{ fontWeight: 700, fontSize: 15, color: "#f8fafc" }}>Clock In</span>
+            <span style={{ fontWeight: 700, fontSize: 15, color: "var(--text-main)" }}>Clock In</span>
           </div>
           <button style={closeBtn} onClick={onDismiss}>
             <X size={16} />
           </button>
         </div>
-        <p style={{ margin: "0 0 14px", fontSize: 13, color: "#94a3b8" }}>
+        <p style={{ margin: "0 0 14px", fontSize: 13, color: "var(--text-muted)" }}>
           You haven&apos;t clocked in today. Add an optional note and clock in to start your day.
         </p>
         <textarea
@@ -158,10 +159,10 @@ function ClockInPrompt({ onDismiss, onSuccess }) {
           onChange={(e) => setNote(e.target.value)}
         />
         <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 14 }}>
-          <button style={ghostBtn} onClick={onDismiss}>
+          <button className={actionStyles.secondary} style={ghostBtn} onClick={onDismiss}>
             Later
           </button>
-          <button style={{ ...primaryBtn, opacity: loading ? 0.6 : 1 }} disabled={loading} onClick={handleClockIn}>
+          <button className={actionStyles.primary} style={primaryBtn} disabled={loading} onClick={handleClockIn}>
             {loading ? "Clocking in…" : <><LogIn size={13} style={{ marginRight: 5 }} />Clock In</>}
           </button>
         </div>
@@ -172,12 +173,12 @@ function ClockInPrompt({ onDismiss, onSuccess }) {
 
 // Inline styles — Dark theme
 const overlay = { position: "fixed", inset: 0, background: "rgba(0,0,0,0.88)", backdropFilter: "blur(10px)", zIndex: 9999, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 };
-const modal = { background: "#0a0a0a", border: "1px solid #222222", borderRadius: 16, width: "100%", maxWidth: 420, padding: 24, boxShadow: "0 20px 60px rgba(0,0,0,0.95), 0 0 25px rgba(24, 201, 139,0.15)" };
+const modal = { background: "var(--bg-surface)", border: "1px solid var(--border-light)", borderRadius: 16, width: "100%", maxWidth: 420, padding: 24, boxShadow: "0 20px 60px rgba(0,0,0,0.95), 0 0 25px rgba(var(--primary-rgb), 0.15)" };
 const modalHead = { display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 };
-const closeBtn = { width: 28, height: 28, border: "1px solid #262626", background: "#141414", borderRadius: 6, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", color: "#A1A1AA" };
-const textarea = { width: "100%", minHeight: 80, padding: "9px 12px", border: "1px solid #262626", borderRadius: 8, fontSize: 13, color: "#FFFFFF", background: "#141414", fontFamily: "inherit", resize: "vertical", outline: "none", boxSizing: "border-box" };
-const ghostBtn = { padding: "8px 14px", border: "1px solid #2a2a2a", borderRadius: 8, background: "#1c1c1c", color: "#D4D4D8", fontWeight: 600, fontSize: 13, cursor: "pointer" };
-const primaryBtn = { padding: "8px 16px", border: "1px solid #20DF9A", borderRadius: 8, background: "linear-gradient(135deg, #20DF9A 0%, #18C98B 50%, #129A6A 100%)", color: "#000000", fontWeight: 800, fontSize: 13, cursor: "pointer", display: "flex", alignItems: "center", boxShadow: "0 4px 14px rgba(24, 201, 139, 0.4)" };
+const closeBtn = { width: 28, height: 28, border: "1px solid var(--border-light)", background: "var(--bg-elevated)", borderRadius: 6, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--text-muted)" };
+const textarea = { width: "100%", minHeight: 80, padding: "9px 12px", border: "1px solid var(--border-light)", borderRadius: 8, fontSize: 13, color: "var(--text-main)", background: "var(--bg-elevated)", fontFamily: "inherit", resize: "vertical", outline: "none", boxSizing: "border-box" };
+const ghostBtn = { padding: "8px 14px", fontSize: 13 };
+const primaryBtn = { padding: "8px 16px", fontSize: 13, display: "flex", alignItems: "center" };
 
 
 export default function AdminLayout({ children }) {

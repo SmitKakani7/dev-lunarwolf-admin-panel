@@ -1,7 +1,7 @@
 import EmailsPage from "@/routes/emails";
 
 export const metadata = {
-  title: "Send Email | ChronosX Admin",
+  title: "Send Email",
   description: "Compose and send email messages"
 };
 

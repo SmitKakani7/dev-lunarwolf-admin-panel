@@ -165,7 +165,7 @@ export default function CreditRequestsTable({
 
                     <td>
                       <span className={styles.brokerCell}>
-                        <Building2 size={14} color="#18c98b" />
+                        <Building2 size={14} color="var(--primary)" />
                         <span>{req.broker_name || "—"}</span>
                       </span>
                     </td>
@@ -185,7 +185,7 @@ export default function CreditRequestsTable({
                             title="Copy account number"
                           >
                             {copiedId === req.id ? (
-                              <Check size={12} color="#18c98b" />
+                              <Check size={12} color="var(--success)" />
                             ) : (
                               <Copy size={12} />
                             )}

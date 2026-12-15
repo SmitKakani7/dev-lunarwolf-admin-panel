@@ -172,7 +172,7 @@ export default function DepositAuditModal({
         <div className={styles.auditModalHeader}>
           <div className={styles.auditHeaderLeft}>
             <div className={styles.auditIconWrapper}>
-              <ShieldCheck size={20} color="#18C98B" />
+              <ShieldCheck size={20} color="var(--primary)" />
             </div>
             <div>
               <h2 className={styles.auditTitle}>Payment Details</h2>
@@ -191,7 +191,7 @@ export default function DepositAuditModal({
                         title="Copy Reference"
                       >
                         {copiedField === "order_ref" ? (
-                          <Check size={11} color="#18C98B" />
+                          <Check size={11} color="var(--success)" />
                         ) : (
                           <Copy size={11} />
                         )}
@@ -274,7 +274,7 @@ export default function DepositAuditModal({
           <div className={styles.auditSection}>
             <div className={styles.auditSectionHeader}>
               <div className={styles.auditSectionTitle}>
-                <User size={15} color="#18C98B" />
+                <User size={15} color="var(--primary)" />
                 <span>Customer Information</span>
               </div>
             </div>

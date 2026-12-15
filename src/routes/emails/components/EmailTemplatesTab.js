@@ -139,7 +139,7 @@ export default function EmailTemplatesTab({
       ) : (
         <div className={styles.emptyStateBox}>
           <div className={styles.emptyIconCircle}>
-            <Inbox size={32} color="#18C98B" />
+            <Inbox size={32} color="var(--primary)" />
           </div>
           <h3>No templates found</h3>
           <p>

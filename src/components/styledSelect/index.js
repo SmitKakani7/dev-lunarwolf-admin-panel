@@ -25,18 +25,18 @@ const StyledSelect = ({
     control: (baseStyles, state) => ({
       ...baseStyles,
       minHeight: controlHeight,
-      background: "#0f0f0f",
-      border: state.isFocused ? "1px solid #18C98B" : "1px solid #222222",
+      background: "var(--control-background)",
+      border: state.isFocused ? "1px solid var(--primary)" : "1px solid var(--border-light)",
       fontSize: customFontSize,
-      color: "#FFFFFF",
+      color: "var(--text-main)",
       paddingLeft: customPaddingLeft,
       paddingRight: customPaddingRight,
       outline: "none",
-      boxShadow: state.isFocused ? "0 0 0 3px rgba(24, 201, 139, 0.25)" : "none",
-      transition: ".2s ease-in-out",
-      borderRadius: isSmall ? "8px" : "12px",
+      boxShadow: state.isFocused ? "0 0 0 3px var(--primary-light)" : "none",
+      transition: "border-color 150ms ease, box-shadow 150ms ease",
+      borderRadius: "var(--control-radius)",
       ...(state.isDisabled && {
-        background: "#050505",
+        background: "var(--bg-page)",
         cursor: "not-allowed",
         opacity: 0.6,
       }),
@@ -53,62 +53,58 @@ const StyledSelect = ({
     }),
     placeholder: (baseStyles) => ({
       ...baseStyles,
-      color: "#71717A",
+      color: "var(--text-placeholder)",
       fontSize: customFontSize,
       fontWeight: 400,
     }),
     singleValue: (baseStyles) => ({
       ...baseStyles,
-      color: "#FFFFFF",
+      color: "var(--text-main)",
       fontSize: customFontSize,
       fontWeight: 400,
     }),
     input: (baseStyles) => ({
       ...baseStyles,
-      color: "#FFFFFF",
+      color: "var(--text-main)",
       fontSize: customFontSize,
       fontWeight: 400,
     }),
     menu: (baseStyles) => ({
       ...baseStyles,
-      background: "#0a0a0a",
-      border: "1px solid #262626",
+      background: "var(--bg-surface)",
+      border: "1px solid var(--border-light)",
       marginTop: "4px",
       borderRadius: "10px",
-      boxShadow: "0 12px 30px rgba(0, 0, 0, 0.9), 0 0 20px rgba(24, 201, 139, 0.1)",
+      boxShadow: "var(--popup-shadow)",
       overflow: "hidden",
     }),
     menuList: (baseStyles) => ({
       ...baseStyles,
-      background: "#0a0a0a",
+      background: "var(--bg-surface)",
       padding: "4px",
     }),
     option: (baseStyles, state) => ({
       ...baseStyles,
-      background: state.isSelected
-        ? "linear-gradient(135deg, #20DF9A 0%, #18C98B 50%, #129A6A 100%)"
-        : state.isFocused
-        ? "rgba(24, 201, 139, 0.14)"
-        : "transparent",
-      color: state.isSelected ? "#000000" : state.isFocused ? "#18C98B" : "#FFFFFF",
+      background: state.isSelected ? "var(--primary-light)" : state.isFocused ? "var(--bg-hover)" : "transparent",
+      color: state.isSelected ? "var(--chart-accent)" : "var(--text-main)",
       fontSize: customFontSize,
-      fontWeight: state.isSelected ? 800 : 400,
+      fontWeight: state.isSelected ? 600 : 400,
       padding: optionPadding,
       borderRadius: "6px",
       cursor: "pointer",
       "&:active": {
-        background: "rgba(24, 201, 139, 0.25)",
+        background: "rgba(var(--primary-rgb), 0.25)",
       },
     }),
     indicatorSeparator: (baseStyles) => ({
       ...baseStyles,
-      backgroundColor: "#262626",
+      backgroundColor: "var(--bg-pressed)",
     }),
     dropdownIndicator: (baseStyles) => ({
       ...baseStyles,
-      color: "#A1A1AA",
+      color: "var(--text-muted)",
       "&:hover": {
-        color: "#18C98B",
+        color: "var(--primary)",
       },
       ...(isSmall && {
         padding: "4px 8px",
@@ -116,9 +112,9 @@ const StyledSelect = ({
     }),
     clearIndicator: (baseStyles) => ({
       ...baseStyles,
-      color: "#A1A1AA",
+      color: "var(--text-muted)",
       "&:hover": {
-        color: "#18C98B",
+        color: "var(--primary)",
       },
       ...(isSmall && {
         padding: "4px 8px",

@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useEffect } from "react";
+import "./theme.css";
+import actionStyles from "@/components/button/actions.module.scss";
 
 export default function GlobalError({ error, reset }) {
   useEffect(() => {
@@ -13,8 +15,8 @@ export default function GlobalError({ error, reset }) {
         style={{
           margin: 0,
           padding: 0,
-          background: "#000000",
-          color: "#FFFFFF",
+          background: "var(--bg-page)",
+          color: "var(--text-main)",
           fontFamily: "system-ui, sans-serif",
           display: "flex",
           alignItems: "center",
@@ -26,12 +28,12 @@ export default function GlobalError({ error, reset }) {
           style={{
             maxWidth: 480,
             width: "90%",
-            background: "#0a0a0a",
-            border: "1px solid #222222",
-            borderRadius: 16,
+            background: "var(--bg-surface)",
+            border: "1px solid var(--border-light)",
+            borderRadius: "var(--dialog-radius)",
             padding: 32,
             textAlign: "center",
-            boxShadow: "0 20px 60px rgba(0, 0, 0, 0.95), 0 0 25px rgba(24, 201, 139, 0.15)",
+            boxShadow: "var(--popup-shadow)",
           }}
         >
           <div
@@ -51,41 +53,24 @@ export default function GlobalError({ error, reset }) {
           >
             !
           </div>
-          <h2 style={{ margin: "0 0 8px", fontSize: 20, fontWeight: 700, color: "#FFFFFF" }}>
+          <h2 style={{ margin: "0 0 8px", fontSize: 20, fontWeight: 700, color: "var(--text-main)" }}>
             Something went wrong
           </h2>
-          <p style={{ margin: "0 0 24px", fontSize: 13, color: "#A1A1AA", lineHeight: 1.5 }}>
+          <p style={{ margin: "0 0 24px", fontSize: 13, color: "var(--text-muted)", lineHeight: 1.5 }}>
             A temporary client or network error occurred. Please refresh or try again.
           </p>
           <div style={{ display: "flex", gap: 12, justifyContent: "center" }}>
             <button
               onClick={() => reset()}
-              style={{
-                padding: "10px 24px",
-                background: "linear-gradient(135deg, #20DF9A 0%, #18C98B 50%, #129A6A 100%)",
-                color: "#000000",
-                border: "1px solid #20DF9A",
-                borderRadius: 8,
-                fontSize: 13,
-                fontWeight: 800,
-                cursor: "pointer",
-                boxShadow: "0 4px 14px rgba(24, 201, 139, 0.4)",
-              }}
+              className={actionStyles.primary}
+              style={{ padding: "10px 24px", fontSize: 13 }}
             >
               Try Again
             </button>
             <button
               onClick={() => window.location.reload()}
-              style={{
-                padding: "10px 24px",
-                background: "#141414",
-                color: "#D4D4D8",
-                border: "1px solid #262626",
-                borderRadius: 8,
-                fontSize: 13,
-                fontWeight: 600,
-                cursor: "pointer",
-              }}
+              className={actionStyles.secondary}
+              style={{ padding: "10px 24px", fontSize: 13 }}
             >
               Reload Page
             </button>

@@ -1,27 +1,26 @@
 import { Toaster } from "sonner";
 import "./globals.css";
-import { Inter_Tight } from "next/font/google";
+import { Inter } from "next/font/google";
 import StoreProvider from "@/store/StoreProvider";
 
 export const metadata = {
-  title: "ChronosX Admin Panel",
-  description: "Admin panel for ChronosX",
-  icons: {
-    icon: "/favicon.ico",
+  title: {
+    default: "Lunar Wolf Admin Panel",
+    template: "%s | Lunar Wolf Admin",
   },
+  description: "Admin panel for Lunar Wolf",
 };
 
-const interTight = Inter_Tight({
-  variable: "--inter-tight",
+const inter = Inter({
+  variable: "--font-inter",
   subsets: ["latin"],
-  weight: ["100", "300", "400", "500", "600", "700", "800"],
   display: "swap",
 });
 
 export default function RootLayout({ children }) {
   return (
     <html lang="en">
-      <body className={`${interTight.variable}`}>
+      <body className={inter.variable}>
         <StoreProvider>
 
           {children}
@@ -32,9 +31,9 @@ export default function RootLayout({ children }) {
             visibleToasts={1}
             toastOptions={{
               style: {
-                background: "#1a1a1a",
-                color: "#fff",
-                border: "1px solid #333",
+                background: "var(--bg-elevated)",
+                color: "var(--text-main)",
+                border: "1px solid var(--border-strong)",
                 borderRadius: "8px",
               },
             }}

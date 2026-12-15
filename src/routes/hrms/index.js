@@ -14,6 +14,7 @@ import CommonLoader from "@/components/commonLoader";
 import PagePagination from "@/components/pagePagination";
 import { useHeaderContent } from "@/hooks/useHeaderContent";
 import DeleteModal from "@/components/deleteModal";
+import actionStyles from "@/components/button/actions.module.scss";
 import AdminHrmsDashboard from "./AdminHrmsDashboard";
 import DirhamIcon from "@/icons/dirhamIcon";
 import {
@@ -244,7 +245,7 @@ function DateConfigModal({ activeCellEdit, onClose, onApply, selectedOffDays }) 
                 </div>
                 <div className={styles.statusModalBody} style={{ padding: "20px", display: "flex", flexDirection: "column", gap: "16px" }}>
                     <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-                        <Calendar size={20} color="#18C98B" />
+                        <Calendar size={20} color="var(--primary)" />
                         <div>
                             <div style={{ fontSize: "15px", fontWeight: 700, color: "#FFFFFF" }}>
                                 {fmtDate(activeCellEdit.dateStr)}
@@ -269,8 +270,7 @@ function DateConfigModal({ activeCellEdit, onClose, onApply, selectedOffDays }) 
                         </button>
                         <button
                             type="button"
-                            className={`${styles.btn} ${isCurrentlyWorking ? styles.primary : styles.primary}`}
-                            style={{ background: isCurrentlyWorking ? "#dc2626" : "#0b56db", borderColor: isCurrentlyWorking ? "#dc2626" : "#0b56db" }}
+                            className={`${styles.btn} ${isCurrentlyWorking ? actionStyles.danger : styles.primary}`}
                             onClick={handleApply}
                         >
                             {isCurrentlyWorking ? "Mark as OFF" : "Mark as ON"}
@@ -2001,7 +2001,7 @@ function HrmsInner() {
                                                                 Radius: {loc.radius}m | Lat: {parseFloat(loc.latitude).toFixed(5)}, Lon: {parseFloat(loc.longitude).toFixed(5)}
                                                             </div>
                                                             {loc.map_url && (
-                                                                <a href={loc.map_url} target="_blank" rel="noopener noreferrer" style={{ fontSize: "11px", color: "#18C98B", textDecoration: "underline", display: "inline-block", marginTop: "4px" }}>
+                                                                <a href={loc.map_url} target="_blank" rel="noopener noreferrer" style={{ fontSize: "11px", color: "var(--primary)", textDecoration: "underline", display: "inline-block", marginTop: "4px" }}>
                                                                     View on Google Maps
                                                                 </a>
                                                             )}

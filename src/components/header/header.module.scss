@@ -1,38 +1,25 @@
-@use '../../scss/main.scss' as *;
-@use '../../scss/breakpoints/breakpoints.scss' as *;
-@use '../../scss/font/font.scss' as *;
-
 .userheader {
-    border-bottom: 1px solid #181818;
-    padding: 14px 24px;
+    border-bottom: 1px solid var(--border-subtle);
+    padding: 10px clamp(16px, 2vw, 30px);
     display: flex;
-    height: 74px;
+    min-height: var(--shell-bar-height);
+    flex: 0 0 auto;
     justify-content: space-between;
     align-items: center;
-    background-color: #000000;
+    background: var(--bg-shell);
     position: sticky;
     top: 0;
     z-index: 99;
     gap: 16px;
 
-    @include respond-to("xl") {
-        padding: 14px 20px;
-    }
-
     .title {
-        flex-shrink: 0;
-        h2 {
-            color: #FFFFFF;
-            font-size: 24px;
-            font-style: normal;
-            font-weight: 700;
-            line-height: 100%;
-            text-transform: capitalize;
-            @include font-semibold;
+        min-width: 0;
 
-            @include respond-to("xl") {
-                font-size: 20px;
-            }
+        h2 {
+            color: var(--text-main);
+            font-size: 18px;
+            font-weight: 650;
+            line-height: 1.25;
         }
     }
 
@@ -40,7 +27,19 @@
         display: flex;
         align-items: center;
         gap: 10px;
-        flex: 1;
+        min-width: 0;
+        flex-wrap: wrap;
         justify-content: flex-end;
+    }
+
+    @media (max-width: 520px) {
+        flex-wrap: wrap;
+        gap: 8px 12px;
+        min-height: 54px;
+        padding: 8px 12px;
+
+        .title h2 {
+            font-size: 16px;
+        }
     }
 }

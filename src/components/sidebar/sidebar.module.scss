@@ -1,10 +1,11 @@
+@use "../../scss/actions";
+
 @use "../../scss/main.scss" as *;
 @use "../../scss/breakpoints/breakpoints.scss" as *;
 
 .sidebar {
     height: 100dvh;
-    border-right: 1px solid #141414;
-    background: #000000;
+    background: var(--bg-shell);
     position: sticky;
     top: 0;
     display: flex;
@@ -14,11 +15,12 @@
 
     .asideLogo {
         display: flex;
-        justify-content: center;
         align-items: center;
-        padding: 24px 18px 20px;
-        border-bottom: 1px solid #141414;
-        background: #000000;
+        min-height: var(--shell-bar-height);
+        flex-shrink: 0;
+        padding: 0 24px;
+        border-bottom: 1px solid var(--border-subtle);
+        background: var(--bg-shell);
         cursor: pointer;
 
         .logo {
@@ -28,9 +30,9 @@
 
             img {
                 display: block;
-                max-width: 155px;
+                width: 144px;
+                max-width: 100%;
                 height: auto;
-                filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.8));
                 transition: transform 0.2s ease;
             }
 
@@ -49,7 +51,7 @@
         justify-content: space-between;
 
         .asideBody {
-            padding: 20px 14px;
+            padding: 16px clamp(10px, 1vw, 20px);
             flex: 1;
             overflow-y: auto;
             scrollbar-width: none;
@@ -59,18 +61,18 @@
             }
 
             .menu {
-                padding: 10px 14px !important;
+                min-height: 43px;
+                padding: 8px 12px;
                 display: flex;
                 align-items: center;
                 gap: 12px;
-                margin: 0 0 6px !important;
-                transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+                margin: 0 0 5px;
+                transition: background 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
                 cursor: pointer;
                 position: relative;
                 text-decoration: none;
-                border-radius: 10px;
-                border: 1px solid transparent !important;
-                outline: none !important;
+                border-radius: var(--control-radius);
+                border: 1px solid transparent;
                 background: transparent;
                 overflow: hidden;
 
@@ -86,7 +88,7 @@
                     svg {
                         width: 19px;
                         height: 19px;
-                        color: rgba(255, 255, 255, 0.85);
+                        color: var(--text-muted);
                         transition: all 0.2s ease;
                         display: block;
                     }
@@ -94,78 +96,53 @@
 
                 .menuLabel {
                     display: block;
-                    color: rgba(255, 255, 255, 0.85);
-                    font-size: 14.5px;
+                    color: var(--text-secondary);
+                    font-size: 13px;
                     font-style: normal;
                     font-weight: 500;
-                    line-height: normal;
-                    letter-spacing: 0.15px;
+                    line-height: 1.3;
                     transition: color 0.2s ease;
-                    white-space: nowrap;
-                    overflow: hidden;
-                    text-overflow: ellipsis;
+                    min-width: 0;
+                    overflow-wrap: anywhere;
                 }
 
                 &:hover:not(.active):not([data-active='true']) {
-                    background: rgba(255, 255, 255, 0.08);
-                    border-color: transparent !important;
-                    box-shadow: inset 0 0 16px rgba(24, 201, 139, 0.05);
+                    background: var(--bg-surface);
 
                     .iconWrap svg {
-                        color: #18C98B;
+                        color: var(--primary);
                         transform: scale(1.05);
 
                         path {
-                            stroke: #18C98B;
+                            stroke: var(--primary);
                         }
                     }
 
                     .menuLabel {
-                        color: #FFFFFF;
+                        color: var(--text-main);
                     }
                 }
 
-                /* Exact Active Style matching Reference Image */
                 &.active,
                 &[data-active='true'] {
-                    background: rgba(255, 255, 255, 0.09) !important;
-                    border: 1px solid transparent !important;
-                    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4), inset 0 0 20px rgba(24, 201, 139, 0.12);
+                    background: linear-gradient(110deg, #0d222d, #070d11 80%);
+                    border-color: var(--primary-border);
+                    box-shadow: inset 0 0 15px rgba(var(--primary-rgb), 0.19);
 
                     .iconWrap {
                         svg {
-                            color: #18C98B !important;
-                            transform: scale(1.05);
-                            filter: drop-shadow(0 0 6px rgba(24, 201, 139, 0.6));
+                            color: var(--primary) !important;
 
                             path {
-                                stroke: #18C98B !important;
+                                stroke: var(--primary) !important;
                             }
                         }
                     }
 
                     .menuLabel {
-                        color: #FFFFFF !important;
+                        color: var(--text-main) !important;
                         font-weight: 600;
-                        letter-spacing: 0.2px;
                     }
-
-                    &::after {
-                        content: '';
-                        position: absolute;
-                        right: 0;
-                        top: 50%;
-                        transform: translateY(-50%);
-                        width: 2.5px;
-                        height: 60%;
-                        border-radius: 4px 0 0 4px;
-                        background: #18C98B;
-                        box-shadow: 0 0 10px #18C98B, 0 0 16px #6EE7B7;
-                    }
-                }
-
-                &:last-child {
-                    margin: 0;
                 }
             }
 
@@ -183,7 +160,7 @@
                     top: 2px;
                     width: 1.5px;
                     height: calc(100% - 14px);
-                    background: #1c1c1c;
+                    background: var(--bg-hover);
                     border-radius: 2px;
                 }
             }
@@ -210,7 +187,7 @@
                     transform: translateY(-50%);
                     width: 8px;
                     height: 1.5px;
-                    background: #1c1c1c;
+                    background: var(--bg-hover);
                     border-radius: 2px;
                 }
 
@@ -225,14 +202,14 @@
                     svg {
                         width: 15px;
                         height: 15px;
-                        color: #71717A;
+                        color: var(--text-placeholder);
                         transition: all 0.2s ease;
                     }
                 }
 
                 span {
                     display: block;
-                    color: #8E8E93;
+                    color: var(--text-placeholder);
                     font-size: 13px;
                     font-style: normal;
                     font-weight: 500;
@@ -241,61 +218,47 @@
                 }
 
                 &:hover:not(.subMenuItemActive):not([data-active='true']) {
-                    background: rgba(255, 255, 255, 0.08);
+                    background: var(--bg-hover);
                     border-color: transparent !important;
-                    box-shadow: inset 0 0 16px rgba(24, 201, 139, 0.05);
+                    box-shadow: inset 0 0 16px rgba(var(--primary-rgb), 0.05);
 
                     .iconWrap svg {
-                        color: #18C98B;
+                        color: var(--primary);
                         transform: scale(1.05);
 
                         path {
-                            stroke: #18C98B;
+                            stroke: var(--primary);
                         }
                     }
 
                     span {
-                        color: #FFFFFF;
+                        color: var(--text-main);
                     }
                 }
 
                 &.subMenuItemActive,
                 &[data-active='true'] {
-                    background: rgba(255, 255, 255, 0.09) !important;
-                    border: 1px solid transparent !important;
-                    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4), inset 0 0 20px rgba(24, 201, 139, 0.12);
+                    background: var(--primary-light);
+                    border-color: var(--primary-border) !important;
+                    box-shadow: inset 0 0 12px rgba(var(--primary-rgb), 0.1);
 
                     &::before {
-                        background: #18C98B;
+                        background: var(--primary);
                     }
 
                     .iconWrap svg {
-                        color: #18C98B !important;
-                        transform: scale(1.05);
-                        filter: drop-shadow(0 0 6px rgba(24, 201, 139, 0.6));
+                        color: var(--primary) !important;
 
                         path {
-                            stroke: #18C98B !important;
+                            stroke: var(--primary) !important;
                         }
                     }
 
                     span {
-                        color: #FFFFFF !important;
+                        color: var(--text-main) !important;
                         font-weight: 600;
                     }
 
-                    &::after {
-                        content: '';
-                        position: absolute;
-                        right: 0;
-                        top: 50%;
-                        transform: translateY(-50%);
-                        width: 2.5px;
-                        height: 60%;
-                        border-radius: 4px 0 0 4px;
-                        background: #18C98B;
-                        box-shadow: 0 0 10px #18C98B, 0 0 16px #6EE7B7;
-                    }
                 }
             }
         }
@@ -303,25 +266,25 @@
 
     .asideFooter {
         padding: 14px;
-        border-top: 1px solid #141414;
+        border-top: 1px solid var(--border-subtle);
         position: relative;
-        background: #000000;
+        background: var(--bg-shell);
 
         .profileDropdown {
             position: absolute;
             bottom: calc(100% + 8px);
             left: 14px;
             right: 14px;
-            background: #0d0d0d;
+            background: var(--bg-surface);
             border-radius: 10px;
             z-index: 1000;
             overflow: hidden;
-            box-shadow: 0 12px 36px rgba(0, 0, 0, 0.95), 0 0 20px rgba(24, 201, 139, 0.12);
-            border: 1px solid #222222;
+            box-shadow: var(--popup-shadow);
+            border: 1px solid var(--border-light);
 
             .dropdownItem {
                 padding: 12px 16px;
-                color: #D4D4D8;
+                color: var(--text-secondary);
                 font-size: 13.5px;
                 font-weight: 500;
                 cursor: pointer;
@@ -331,11 +294,11 @@
                 gap: 10px;
 
                 &:hover {
-                    background: rgba(24, 201, 139, 0.14);
-                    color: #18C98B;
+                    background: rgba(var(--primary-rgb), 0.14);
+                    color: var(--primary);
 
                     .dropdownIcon path {
-                        stroke: #18C98B;
+                        stroke: var(--primary);
                     }
                 }
 
@@ -352,9 +315,9 @@
         }
 
         .profileBox {
-            border-radius: 10px;
-            background: #0d0d0d;
-            border: 1px solid #1c1c1c;
+            border-radius: var(--control-radius);
+            background: var(--control-background);
+            border: 1px solid var(--border-subtle);
             padding: 9px 12px;
             position: relative;
             display: grid;
@@ -365,26 +328,26 @@
             transition: all 0.2s ease;
 
             &:hover {
-                background: #141414;
-                border-color: rgba(24, 201, 139, 0.4);
+                background: var(--bg-elevated);
+                border-color: rgba(var(--primary-rgb), 0.4);
                 box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
             }
 
             .profile {
                 width: 32px;
                 height: 32px;
-                background: rgba(24, 201, 139, 0.12);
-                border: 1px solid rgba(24, 201, 139, 0.35);
+                background: rgba(var(--primary-rgb), 0.12);
+                border: 1px solid rgba(var(--primary-rgb), 0.35);
                 border-radius: 50%;
                 display: flex;
                 align-items: center;
                 justify-content: center;
-                color: #18C98B;
+                color: var(--primary);
                 font-weight: 800;
                 font-size: 13px;
 
                 svg path {
-                    stroke: #18C98B;
+                    stroke: var(--primary);
                 }
             }
 
@@ -402,7 +365,7 @@
                 }
 
                 .userName {
-                    color: #FFFFFF;
+                    color: var(--text-main);
                     font-size: 13.5px;
                     font-weight: 600;
                     line-height: normal;
@@ -413,7 +376,7 @@
                 }
 
                 .userRole {
-                    color: #8E8E93;
+                    color: var(--text-placeholder);
                     font-size: 11px;
                     font-weight: 500;
                     display: block;
@@ -425,7 +388,7 @@
 
                 svg {
                     cursor: pointer;
-                    color: #8E8E93;
+                    color: var(--text-placeholder);
                     transition: transform 0.25s ease-in-out;
                 }
 
@@ -437,11 +400,118 @@
     }
 }
 
+@media (max-width: 760px) {
+    .sidebar {
+        height: auto;
+        z-index: 100;
+
+        .asideLogo {
+            min-height: 48px;
+            padding: 0 12px;
+
+            .logo img {
+                width: 124px;
+            }
+        }
+
+        .aside {
+            flex-direction: row;
+            overflow: visible;
+
+            .asideBody {
+                display: flex;
+                align-items: center;
+                gap: 4px;
+                min-width: 0;
+                padding: 5px 8px;
+                overflow: auto hidden;
+                scrollbar-width: thin;
+                scrollbar-color: var(--scrollbar-thumb) transparent;
+
+                &::-webkit-scrollbar {
+                    display: block;
+                    height: 3px;
+                }
+
+                > div,
+                .subMenu {
+                    display: flex;
+                    align-items: center;
+                    flex: 0 0 auto;
+                }
+
+                .menu {
+                    min-height: 36px;
+                    gap: 6px;
+                    margin: 0;
+                    padding: 5px 8px;
+
+                    .iconWrap {
+                        width: 18px;
+                    }
+
+                    .menuLabel {
+                        white-space: nowrap;
+                    }
+                }
+
+                .subMenu {
+                    flex-direction: row;
+                    margin: 0 4px;
+
+                    &::before {
+                        display: none;
+                    }
+                }
+
+                .subMenuItem {
+                    margin: 0 !important;
+                    white-space: nowrap;
+                }
+            }
+        }
+
+        .asideFooter {
+            flex: 0 0 110px;
+            padding: 5px 8px;
+            border-top: 0;
+            border-left: 1px solid var(--border-subtle);
+
+            .profileBox {
+                grid-template-columns: 24px minmax(0, 1fr);
+                gap: 4px;
+                padding: 4px;
+
+                .profile {
+                    width: 24px;
+                    height: 24px;
+                }
+
+                .textgrid {
+                    grid-template-columns: minmax(0, 1fr);
+
+                    > svg {
+                        display: none;
+                    }
+                }
+            }
+
+            .profileDropdown {
+                top: calc(100% + 4px);
+                bottom: auto;
+                left: auto;
+                right: 8px;
+                min-width: 126px;
+            }
+        }
+    }
+}
+
 // Logout Modal Overlay & Dialog
 .modalOverlay {
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.55);
+    background: var(--overlay);
     backdrop-filter: blur(6px);
     -webkit-backdrop-filter: blur(6px);
     z-index: 99999;
@@ -453,25 +523,25 @@
 }
 
 .modalContent {
-    background: #0a0a0a;
-    border: 1px solid #222222;
-    border-radius: 16px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-light);
+    border-radius: var(--dialog-radius);
     padding: 28px 32px;
     width: 100%;
     max-width: 400px;
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.95), 0 0 25px rgba(24, 201, 139, 0.15);
+    box-shadow: var(--popup-shadow);
     animation: modalScale 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
 
     h3 {
         font-size: 18px;
         font-weight: 700;
-        color: #FFFFFF;
+        color: var(--text-main);
         margin: 0 0 8px;
     }
 
     p {
         font-size: 13.5px;
-        color: #A1A1AA;
+        color: var(--text-muted);
         margin: 0 0 24px;
         line-height: 1.5;
     }
@@ -479,6 +549,7 @@
 
 .modalActions {
     display: flex;
+    flex-wrap: wrap;
     gap: 12px;
     justify-content: flex-end;
 
@@ -494,32 +565,14 @@
 }
 
 .cancelButton {
-    background: #141414;
-    color: #D4D4D8;
-    border: 1px solid #2a2a2a;
+    @include actions.secondary;
 
-    &:hover {
-        background: #1f1f1f;
-        color: #FFFFFF;
-    }
 }
 
 .logoutButton {
-    background: #ef4444;
-    color: #FFFFFF;
-    border: 1px solid #ef4444;
-    box-shadow: 0 4px 14px rgba(239, 68, 68, 0.4);
+    @include actions.danger;
 
-    &:hover {
-        background: #dc2626;
-        border-color: #dc2626;
-        transform: translateY(-1px);
-        box-shadow: 0 6px 18px rgba(239, 68, 68, 0.6);
-    }
 
-    &:active {
-        transform: translateY(0);
-    }
 }
 
 @keyframes modalFadeIn {

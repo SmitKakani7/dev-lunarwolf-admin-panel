@@ -1,4 +1,5 @@
 "use client";
+
 import React, { useState, useEffect } from "react";
 import styles from "../referrals.module.scss";
 import { X, DollarSign, User, FileText, CheckCircle, Search, AlertCircle } from "lucide-react";
@@ -110,7 +111,7 @@ export default function ManualCommissionModal({
         {/* Modal Header */}
         <div className={styles.modalHeader}>
           <div className={styles.modalHeaderTitle}>
-            <div className={styles.approveIconWrap} style={{ background: "rgba(24, 201, 139, 0.15)", color: "#18C98B" }}>
+            <div className={styles.approveIconWrap} style={{ background: "rgba(var(--success-rgb), 0.15)", color: "var(--success)" }}>
               <DollarSign size={22} />
             </div>
             <div>
@@ -202,7 +203,7 @@ export default function ManualCommissionModal({
             )}
 
             {selectedUser && (
-              <div style={{ fontSize: "11.5px", color: "#18C98B", display: "flex", alignItems: "center", gap: "6px" }}>
+              <div style={{ fontSize: "11.5px", color: "var(--success)", display: "flex", alignItems: "center", gap: "6px" }}>
                 <CheckCircle size={13} /> Selected: {selectedUser.first_name} {selectedUser.last_name} ({selectedUser.email})
               </div>
             )}
@@ -250,9 +251,8 @@ export default function ManualCommissionModal({
             </button>
             <button
               type="submit"
-              className={styles.confirmApproveBtn}
+              className={styles.approveSubmitBtn}
               disabled={submitting}
-              style={{ background: "#18C98B", borderColor: "#18C98B", color: "#000", fontWeight: 700 }}
             >
               {submitting ? "Processing..." : "Grant Commission"}
             </button>

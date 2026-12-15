@@ -4,7 +4,7 @@ import IndicatorsPage from "@/routes/indicators";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Bot Indicators & Conditions | ChronosX Admin",
+  title: "Bot Indicators & Conditions",
   description: "Manage technical indicators, signal conditions, and dynamic parameters for Custom Bot Builder",
 };
 

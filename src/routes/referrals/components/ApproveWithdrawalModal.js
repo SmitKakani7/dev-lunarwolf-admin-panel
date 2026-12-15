@@ -104,7 +104,7 @@ export default function ApproveWithdrawalModal({
                 onClick={handleCopyAddress}
                 title="Copy Address"
               >
-                {copied ? <Check size={13} color="#18C98B" /> : <Copy size={13} />}
+                {copied ? <Check size={13} color="var(--success)" /> : <Copy size={13} />}
               </button>
             </div>
           </div>

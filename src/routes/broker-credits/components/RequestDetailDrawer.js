@@ -170,7 +170,7 @@ export default function RequestDetailDrawer({
           <div className={styles.drawerSection}>
             <div className={styles.sectionHeader}>
               <div className={styles.sectionTitleWithIcon}>
-                <User size={15} color="#18c98b" />
+                <User size={15} color="var(--primary)" />
                 <span>User Information</span>
               </div>
             </div>
@@ -196,7 +196,7 @@ export default function RequestDetailDrawer({
                       title="Copy email"
                     >
                       {copiedKey === "email" ? (
-                        <Check size={12} color="#18c98b" />
+                        <Check size={12} color="var(--success)" />
                       ) : (
                         <Copy size={12} />
                       )}
@@ -251,7 +251,7 @@ export default function RequestDetailDrawer({
                       title="Copy account number"
                     >
                       {copiedKey === "acct" ? (
-                        <Check size={12} color="#18c98b" />
+                        <Check size={12} color="var(--success)" />
                       ) : (
                         <Copy size={12} />
                       )}
@@ -275,7 +275,7 @@ export default function RequestDetailDrawer({
                     title="Copy request ID"
                   >
                     {copiedKey === "req_id" ? (
-                      <Check size={12} color="#18c98b" />
+                      <Check size={12} color="var(--success)" />
                     ) : (
                       <Copy size={12} />
                     )}
@@ -351,7 +351,7 @@ export default function RequestDetailDrawer({
                         title="Copy linked account"
                       >
                         {copiedKey === "linked_acct" ? (
-                          <Check size={12} color="#18c98b" />
+                          <Check size={12} color="var(--success)" />
                         ) : (
                           <Copy size={12} />
                         )}

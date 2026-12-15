@@ -1,34 +1,13 @@
-@font-face {
-    font-family: "PPPangramSans-Bold";
-    src: url("/assets/font/PPPangramSans-Bold.otf");
-}
-
-@font-face {
-    font-family: "PPPangramSans-Light";
-    src: url("/assets/font/PPPangramSans-Light.otf");
-}
-
-@font-face {
-    font-family: "PPPangramSans-Medium";
-    src: url("/assets/font/PPPangramSans-Medium.otf");
-}
-
-@font-face {
-    font-family: "PPPangramSans-Semibold";
-    src: url("/assets/font/PPPangramSans-Semibold.otf");
-}
-
-
 @mixin font-bold {
-    font-family: "PPPangramSans-Bold";
+    font-family: var(--font-inter, Arial), sans-serif;
 }
 
 @mixin font-semibold {
-    font-family: "PPPangramSans-Semibold";
+    font-family: var(--font-inter, Arial), sans-serif;
 }
 
 @mixin font-medium {
-    font-family: "PPPangramSans-Medium";
+    font-family: var(--font-inter, Arial), sans-serif;
 }
 
 

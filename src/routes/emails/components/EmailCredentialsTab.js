@@ -225,7 +225,7 @@ export default function EmailCredentialsTab({
                           title="Copy Email"
                         >
                           {copiedKey === `email-${cred.id}` ? (
-                            <Check size={12} color="#18C98B" />
+                            <Check size={12} color="var(--success)" />
                           ) : (
                             <Copy size={12} />
                           )}
@@ -265,7 +265,7 @@ export default function EmailCredentialsTab({
                           title="Copy Client ID"
                         >
                           {copiedKey === `client-${cred.id}` ? (
-                            <Check size={12} color="#18C98B" />
+                            <Check size={12} color="var(--success)" />
                           ) : (
                             <Copy size={12} />
                           )}
@@ -294,7 +294,7 @@ export default function EmailCredentialsTab({
                           title="Copy Tenant ID"
                         >
                           {copiedKey === `tenant-${cred.id}` ? (
-                            <Check size={12} color="#18C98B" />
+                            <Check size={12} color="var(--success)" />
                           ) : (
                             <Copy size={12} />
                           )}
@@ -378,7 +378,7 @@ export default function EmailCredentialsTab({
       ) : (
         <div className={styles.emptyStateBox}>
           <div className={styles.emptyIconCircle}>
-            <Mail size={32} color="#18C98B" />
+            <Mail size={32} color="var(--primary)" />
           </div>
           <h3>No Email Credentials Found</h3>
           <p>

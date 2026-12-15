@@ -1,11 +1,13 @@
+@use "../../scss/actions";
+
 /* Language Sub-Navigation Pills (Reusable Component) */
 .langSubNav {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 8px;
   width: 100%;
-  background: #0f0f0f;
-  border: 1px solid #1f1f1f;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
   padding: 6px;
   border-radius: 10px;
   margin-bottom: 0;
@@ -24,21 +26,19 @@
   border-radius: 8px;
   border: 1px solid transparent;
   background: transparent;
-  color: #9CA3AF;
+  color: var(--text-muted);
   cursor: pointer;
   transition: all 0.2s ease;
   text-align: center;
 
   &:hover {
-    color: #18C98B;
-    background: rgba(24, 201, 139, 0.1);
+    color: var(--primary);
+    background: rgba(var(--primary-rgb), 0.1);
   }
 
   &.activeLang {
-    background: linear-gradient(135deg, #20DF9A 0%, #18C98B 50%, #129A6A 100%);
-    color: #000000;
+    @include actions.selected;
     font-weight: 800;
-    border: 1px solid #20DF9A;
-    box-shadow: 0 4px 16px rgba(24, 201, 139, 0.4), inset 0 1px 1px rgba(255, 255, 255, 0.7);
+    border: 1px solid var(--primary-border);
   }
 }

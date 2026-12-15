@@ -7,7 +7,7 @@ import { useAuth } from "@/hooks/useAuth";
 import Image from "next/image";
 import { ArrowRight } from "lucide-react";
 
-const LoginImage = "/assets/logo/logo.png";
+const Logo = "/assets/logo/logo.png";
 const EmailIcon = "/assets/icons/email.svg";
 const LockIcon = "/assets/icons/lock.svg";
 const EyeOpenIcon = "/assets/icons/Eye.svg";
@@ -122,7 +122,7 @@ export default function Login() {
         >
           <div className={styles.topColorBand}>
             <img src={grid} className={styles.gridImage} alt="" />
-            <img src={LoginImage} alt="Logo" style={{ width: '150px',  objectFit: 'cover' }} />
+            <img src={Logo} className={styles.logo} alt="Lunar Wolf" width={588} height={148} />
           </div>
           <div className={styles.contnet}>
             <h1>Administrator Login</h1>
@@ -189,7 +189,7 @@ export default function Login() {
           <div className={styles.loginButton}>
             <button type="submit" disabled={loading}>
               <span>{loading ? "Logging in..." : "Log in"}</span>
-              <ArrowRight size={18} color="#000000" strokeWidth={2.5} />
+              <ArrowRight size={18} strokeWidth={2.5} />
             </button>
           </div>
         </form>

@@ -100,7 +100,7 @@ export default function WebsiteUpdateViewModal({ data, onClose }) {
         {/* Modal Header */}
         <div className={styles.modalHeader}>
           <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-            <TypeIcon size={20} color="#20DF9A" />
+            <TypeIcon size={20} color="var(--primary-hover)" />
             <h3>Website Update Details</h3>
           </div>
           <button

@@ -2,7 +2,8 @@
   width: 100%;
   overflow-x: auto;
   border: 1px solid var(--border-light);
-  background: var(--bg-light-grey);
+  border-radius: var(--panel-radius);
+  background: var(--bg-surface);
 }
 
 .table {
@@ -11,23 +12,21 @@
   font-size: 14px;
 
   thead tr {
-    background: #0d0d0d;
-    border-bottom: 1.5px solid #222222;
+    background: var(--control-background);
+    border-bottom: 1px solid var(--border-light);
   }
 
   thead th {
     padding: 14px 16px;
     text-align: left;
-    font-weight: 700;
-    font-size: 12px;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    color: #9CA3AF;
+    font-weight: 600;
+    font-size: 13px;
+    color: var(--text-secondary);
     white-space: nowrap;
   }
 
   tbody tr {
-    border-bottom: 1px solid var(--border-light);
+    border-bottom: 1px solid var(--border-subtle);
     transition: background 0.15s ease;
 
     &:last-child {
@@ -35,7 +34,7 @@
     }
 
     &:hover {
-      background: rgba(24, 201, 139, 0.06);
+      background: var(--bg-elevated);
     }
   }
 

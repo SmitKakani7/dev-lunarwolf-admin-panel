@@ -154,7 +154,7 @@ export default function ApproveModal({
         <div className={styles.modalHeader}>
           <div>
             <h3>
-              <CheckCircle2 size={18} color="#18c98b" />
+              <CheckCircle2 size={18} color="var(--success)" />
               <span>{titleByType[typeKey] || "Approve Request"}</span>
             </h3>
             <p>

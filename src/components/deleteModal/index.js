@@ -13,9 +13,9 @@ export default function DeleteModal({ title, description, onClose, onDelete, isL
       <div className={styles.usermodal} onClick={(e) => e.stopPropagation()}>
         <div className={styles.modalHeader}>
           <h2>{title || "Delete"}</h2>
-          <div className={styles.closeIcon} onClick={onClose}>
-            <CloseIcon />
-          </div>
+          <button type="button" className={styles.closeIcon} onClick={onClose} aria-label="Close">
+            <CloseIcon color="currentColor" />
+          </button>
         </div>
         <div className={styles.modalBody}>
           <div className={styles.deleteContent}>
@@ -25,7 +25,7 @@ export default function DeleteModal({ title, description, onClose, onDelete, isL
           </div>
           <div className={styles.buttonRightAlignment}>
             <OutlineButton text="Cancel" icon={Close} onClick={onClose} disabled={isLoading} />
-            <Button className={styles.whiteIconBtn} text="Delete" icon={DeleteIcon} onClick={onDelete} isLoading={isLoading} />
+            <Button variant="danger" text="Delete" icon={DeleteIcon} onClick={onDelete} isLoading={isLoading} />
           </div>
         </div>
       </div>

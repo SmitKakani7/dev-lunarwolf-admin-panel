@@ -780,8 +780,8 @@ function CrmPageInner() {
                             </Bar>
                             <defs>
                               <linearGradient id="projectGrad" x1="0" y1="0" x2="0" y2="1">
-                                <stop offset="0%" stopColor="#20DF9A" stopOpacity={0.9} />
-                                <stop offset="100%" stopColor="#18C98B" stopOpacity={0.6} />
+                                <stop offset="0%" stopColor="var(--primary-hover)" stopOpacity={0.9} />
+                                <stop offset="100%" stopColor="var(--primary)" stopOpacity={0.6} />
                               </linearGradient>
                             </defs>
                           </BarChart>

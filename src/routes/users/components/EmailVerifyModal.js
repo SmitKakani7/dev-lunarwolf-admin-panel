@@ -1,15 +1,14 @@
 "use client";
 import React from "react";
 import styles from "../users.module.scss";
+import actionStyles from "@/components/button/actions.module.scss";
 import { Loader2 } from "lucide-react";
 
 export default function EmailVerifyModal({ user, onClose, onConfirm, isLoading }) {
   const isCurrentlyVerified = !!user?.is_email_verified;
   const action = isCurrentlyVerified ? "Unverify Email" : "Verify Email";
-  const confirmColor = isCurrentlyVerified ? "#dc2626" : "#16a34a";
-  const confirmHover = isCurrentlyVerified ? "#b91c1c" : "#15803d";
-  const iconBg = isCurrentlyVerified ? "#fef2f2" : "#f0fdf4";
-  const iconColor = isCurrentlyVerified ? "#dc2626" : "#16a34a";
+  const confirmColor = isCurrentlyVerified ? "var(--danger)" : "var(--success)";
+  const iconBg = isCurrentlyVerified ? "rgba(var(--danger-rgb), 0.14)" : "rgba(var(--success-rgb), 0.14)";
 
   return (
     <div className={styles.modalOverlay} onClick={onClose}>
@@ -18,7 +17,7 @@ export default function EmailVerifyModal({ user, onClose, onConfirm, isLoading }
         {/* Header */}
         <div className={styles.evHeader}>
           <div className={styles.evHeaderLeft}>
-            <div className={styles.evIconCircle} style={{ background: iconBg, color: iconColor }}>
+            <div className={styles.evIconCircle} style={{ background: iconBg, color: confirmColor }}>
               {isCurrentlyVerified ? (
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                   <line x1="18" y1="6" x2="6" y2="18" />
@@ -63,8 +62,8 @@ export default function EmailVerifyModal({ user, onClose, onConfirm, isLoading }
             <div
               className={styles.evStatusBadge}
               style={{
-                background: isCurrentlyVerified ? "#dcfce7" : "#fef9c3",
-                color: isCurrentlyVerified ? "#166534" : "#854d0e",
+                background: isCurrentlyVerified ? "rgba(var(--success-rgb), 0.14)" : "rgba(var(--warning-rgb), 0.14)",
+                color: isCurrentlyVerified ? "var(--success)" : "var(--warning)",
               }}
             >
               {isCurrentlyVerified ? "✓ Verified" : "✗ Not Verified"}
@@ -101,8 +100,7 @@ export default function EmailVerifyModal({ user, onClose, onConfirm, isLoading }
           </button>
           <button
             type="button"
-            className={styles.evConfirmBtn}
-            style={{ "--confirm-color": confirmColor, "--confirm-hover": confirmHover }}
+            className={`${styles.evConfirmBtn} ${isCurrentlyVerified ? actionStyles.danger : actionStyles.success}`}
             onClick={onConfirm}
             disabled={isLoading}
           >

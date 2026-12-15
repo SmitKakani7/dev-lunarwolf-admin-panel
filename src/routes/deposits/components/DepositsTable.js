@@ -189,7 +189,7 @@ export default function DepositsTable({
                           title="Copy Order ID"
                         >
                           {copiedId === `order_${item.id}` ? (
-                            <Check size={12} color="#18C98B" />
+                            <Check size={12} color="var(--success)" />
                           ) : (
                             <Copy size={12} />
                           )}
@@ -269,7 +269,7 @@ export default function DepositsTable({
                               title="Copy Tx Hash"
                             >
                               {copiedId === `tx_${item.id}` ? (
-                                <Check size={11} color="#18C98B" />
+                                <Check size={11} color="var(--success)" />
                               ) : (
                                 <Copy size={11} />
                               )}

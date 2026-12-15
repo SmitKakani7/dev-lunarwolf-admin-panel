@@ -32,8 +32,8 @@
 }
 
 .darkdropdownToggle {
-  background: #141414;
-  border: 1px solid #262626;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-light);
   cursor: pointer;
   padding: 0;
   display: flex;
@@ -46,8 +46,8 @@
   transition: background-color 0.2s;
 
   &:hover {
-    background-color: #1c1c1c;
-    border-color: #18C98B;
+    background-color: var(--bg-hover);
+    border-color: var(--primary);
   }
 
   .dots {
@@ -64,12 +64,12 @@
   position: absolute;
   top: calc(100% + 4px);
   right: 0;
-  background: #0a0a0a;
+  background: var(--bg-surface);
   border-radius: 10px;
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.95), 0 0 20px rgba(24, 201, 139, 0.15);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.95), 0 0 20px rgba(var(--primary-rgb), 0.15);
   min-width: 170px;
   z-index: 1000;
-  border: 1px solid #222222;
+  border: 1px solid var(--border-light);
   overflow: hidden;
 
   &.dropUp {
@@ -89,7 +89,7 @@
   padding: 11px 16px;
   background: none;
   border: none;
-  color: #FFFFFF;
+  color: var(--text-main);
   font-size: 13.5px;
   text-align: left;
   cursor: pointer;
@@ -97,8 +97,8 @@
   gap: 0;
 
   &:hover {
-    background-color: rgba(24, 201, 139, 0.16);
-    color: #18C98B;
+    background-color: rgba(var(--primary-rgb), 0.16);
+    color: var(--primary);
   }
 
   img {
@@ -110,7 +110,7 @@
     width: 18px;
     height: 18px;
     flex-shrink: 0;
-    color: #A1A1AA;
+    color: var(--text-muted);
   }
 
   &.hasChildren {
@@ -121,7 +121,7 @@
     margin-left: auto;
     font-size: 16px;
     line-height: 1;
-    color: #A1A1AA;
+    color: var(--text-muted);
     transition: transform 0.2s;
     padding-left: 8px;
   }
@@ -142,9 +142,9 @@
 
 /* Sub-menu — renders inline below the parent item */
 .subMenu {
-  background: #050505;
-  border-top: 1px solid #1f1f1f;
-  border-bottom: 1px solid #1f1f1f;
+  background: var(--bg-page);
+  border-top: 1px solid var(--border-light);
+  border-bottom: 1px solid var(--border-light);
 }
 
 .subMenuItem {
@@ -156,14 +156,14 @@
   background: none;
   border: none;
   font-size: 13px;
-  color: #D4D4D8;
+  color: var(--text-secondary);
   text-align: left;
   cursor: pointer;
   transition: background-color 0.15s;
 
   &:hover {
-    background-color: rgba(24, 201, 139, 0.14);
-    color: #18C98B;
+    background-color: rgba(var(--primary-rgb), 0.14);
+    color: var(--primary);
   }
 }
 

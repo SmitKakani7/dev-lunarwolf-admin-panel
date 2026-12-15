@@ -47,7 +47,7 @@ export default function MetricCard({
 
   return (
     <div
-      className={`${styles.metricCard} ${styles[type]}`}
+      className={styles.metricCard}
       onClick={onClick}
       role={onClick ? "button" : undefined}
       tabIndex={onClick ? 0 : undefined}
@@ -55,7 +55,7 @@ export default function MetricCard({
     >
       <div className={styles.cardHeader}>
         <span className={styles.cardTitle}>{title}</span>
-        <div style={{ display: "flex", alignItems: "center", gap: "8px", position: "relative" }} ref={menuRef}>
+        <div className={styles.cardActions} ref={menuRef}>
           {hasExportOptions && (
             <button
               type="button"
@@ -106,7 +106,7 @@ export default function MetricCard({
           )}
 
           {Icon && (
-            <div className={`${styles.iconWrapper} ${styles[type]}`}>
+            <div className={`${styles.iconWrapper} ${styles[type] || ""}`}>
               <Icon size={18} />
             </div>
           )}
@@ -121,7 +121,6 @@ export default function MetricCard({
           <ArrowUpRight size={14} />
         </div>
       )}
-      <div className={styles.cardGlow} />
     </div>
   );
 }

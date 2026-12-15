@@ -895,7 +895,7 @@ function ReferralsPageInner() {
       </div>
 
       {/* Tabs navigation row */}
-      <div style={{ display: "flex", gap: "10px", marginBottom: "20px", borderBottom: "1px solid rgba(255,255,255,0.08)", paddingBottom: "12px", flexWrap: "wrap" }}>
+      <div className={styles.affiliateTabsBar}>
         {[
           { key: "referrals", label: "User Referrals" },
           { key: "commissions", label: "Commissions Ledger" },
@@ -906,17 +906,7 @@ function ReferralsPageInner() {
             key={t.key}
             type="button"
             onClick={() => router.push(`/referrals?tab=${t.key}`)}
-            style={{
-              background: activeTab === t.key ? "#18C98B" : "rgba(255,255,255,0.05)",
-              color: activeTab === t.key ? "#040605" : "rgba(255,255,255,0.7)",
-              border: activeTab === t.key ? "none" : "1px solid rgba(255,255,255,0.1)",
-              borderRadius: "8px",
-              padding: "8px 18px",
-              fontSize: "13px",
-              fontWeight: 700,
-              cursor: "pointer",
-              transition: "all 0.2s ease"
-            }}
+            className={`${styles.tabButton} ${activeTab === t.key ? styles.activeTabButton : ""}`}
           >
             {t.label}
           </button>
@@ -1122,9 +1112,9 @@ function ReferralsPageInner() {
                                       }}
                                       title="Download Referral Tree PDF"
                                       style={{
-                                        background: "rgba(24, 201, 139, 0.12)",
-                                        border: "1px solid rgba(24, 201, 139, 0.3)",
-                                        color: "#18C98B",
+                                        background: "rgba(var(--primary-rgb), 0.12)",
+                                        border: "1px solid rgba(var(--primary-rgb), 0.3)",
+                                        color: "var(--primary)",
                                         borderRadius: "6px",
                                         padding: "6px 8px",
                                         cursor: "pointer",
@@ -1316,7 +1306,7 @@ function RecursiveRefereeRow({
               <svg width="16" height="24" viewBox="0 0 16 24" fill="none">
                 <path
                   d={isLast ? "M 3 0 L 3 12 Q 3 15 7 15 L 14 15" : "M 3 0 L 3 24 M 3 12 Q 3 15 7 15 L 14 15"}
-                  stroke="#18C98B"
+                  stroke="var(--primary)"
                   strokeWidth="1.5"
                   strokeOpacity={depth === 1 ? "0.45" : "0.6"}
                   strokeLinecap="round"
@@ -1379,9 +1369,9 @@ function RecursiveRefereeRow({
               }}
               title="Download Referral Tree PDF"
               style={{
-                background: "rgba(24, 201, 139, 0.12)",
-                border: "1px solid rgba(24, 201, 139, 0.3)",
-                color: "#18C98B",
+                background: "rgba(var(--primary-rgb), 0.12)",
+                border: "1px solid rgba(var(--primary-rgb), 0.3)",
+                color: "var(--primary)",
                 borderRadius: "5px",
                 padding: "4px 6px",
                 cursor: "pointer",
@@ -1423,7 +1413,7 @@ function RecursiveRefereeRow({
               className={styles.nestedRefereeContainer}
               style={{
                 marginLeft: `${Math.min(depth * 14, 56)}px`,
-                borderLeft: `2.5px solid ${depth % 2 === 0 ? "#18C98B" : "#20DF9A"}`
+                borderLeft: `2.5px solid ${depth % 2 === 0 ? "var(--primary)" : "var(--primary-hover)"}`
               }}
             >
               {isSubLoading ? (

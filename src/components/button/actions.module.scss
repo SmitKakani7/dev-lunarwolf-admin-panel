@@ -1,0 +1,25 @@
+@use "../../scss/actions";
+
+.primary {
+  @include actions.primary;
+  cursor: pointer;
+}
+
+.secondary {
+  @include actions.secondary;
+  cursor: pointer;
+}
+
+.danger {
+  @include actions.danger;
+  cursor: pointer;
+}
+
+.success {
+  @include actions.success;
+  cursor: pointer;
+}
+
+.selected {
+  @include actions.selected;
+}

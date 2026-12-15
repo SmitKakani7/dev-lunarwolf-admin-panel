@@ -1,3 +1,5 @@
+@use "../../scss/actions";
+
 /* ═══════════════════════════════════════════
    SETTINGS PAGE LAYOUT
    ═══════════════════════════════════════════ */
@@ -7,7 +9,7 @@
     flex: 1;
     overflow-y: auto;
     overflow-x: hidden;
-    background: #000000;
+    background: transparent;
     padding: 16px 24px 40px 24px;
     align-items: center;
     justify-content: flex-start;
@@ -15,8 +17,8 @@
 }
 
 .submenuCard {
-    background: #0a0a0a;
-    border: 1px solid #1f1f1f;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-light);
     border-radius: 12px;
     width: 100%;
     max-width: 680px;
@@ -28,9 +30,9 @@
 }
 
 .submenuBtn {
-    border: 1px solid #262626;
-    background: #141414;
-    color: #A1A1AA;
+    border: 1px solid var(--border-light);
+    background: var(--bg-elevated);
+    color: var(--text-muted);
     border-radius: 8px;
     font-size: 12px;
     font-weight: 600;
@@ -39,25 +41,23 @@
     transition: all 0.2s ease;
 
     &:hover {
-        border-color: #18C98B;
-        color: #18C98B;
+        border-color: var(--primary);
+        color: var(--primary);
     }
 }
 
 .activeSubmenu {
-    background: linear-gradient(135deg, #20DF9A 0%, #18C98B 50%, #129A6A 100%);
-    color: #000000 !important;
+    @include actions.selected;
     font-weight: 800;
-    border: 1px solid #20DF9A;
-    box-shadow: 0 4px 16px rgba(24, 201, 139, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.8);
+    border: 1px solid var(--primary-border);
 }
 
 .settingsCard {
-    background: #0a0a0a;
+    background: var(--panel-background);
     padding: 20px 24px;
-    border: 1px solid #1f1f1f;
-    border-radius: 14px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+    border: 1px solid var(--border-light);
+    border-radius: var(--panel-radius);
+    box-shadow: var(--panel-shadow);
     max-width: 1000px;
     width: 100%;
     position: relative;
@@ -73,7 +73,7 @@
         left: 0;
         width: 100%;
         height: 4px;
-        background: linear-gradient(90deg, #20DF9A, #18C98B, #129A6A);
+        background: linear-gradient(90deg, var(--primary-hover), var(--primary), var(--primary-dark));
     }
 }
 
@@ -143,12 +143,12 @@
     margin-top: 14px;
     margin-bottom: 12px;
     padding-top: 14px;
-    border-top: 1px dashed #262626;
+    border-top: 1px dashed var(--border-light);
 }
 
 .sectionBox {
-    background: #101010;
-    border: 1px solid #262626;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-light);
     border-radius: 12px;
     padding: 18px 20px;
     display: flex;
@@ -158,7 +158,7 @@
     .sectionHeader {
         margin-bottom: 2px;
         padding-bottom: 12px;
-        border-bottom: 1px solid #1f1f1f;
+        border-bottom: 1px solid var(--border-light);
         display: flex;
         flex-direction: column;
         gap: 3px;
@@ -166,7 +166,7 @@
         h4 {
             font-size: 15px;
             font-weight: 700;
-            color: #ffffff;
+            color: var(--text-main);
             display: flex;
             align-items: center;
             gap: 8px;
@@ -176,7 +176,7 @@
                 width: 3px;
                 height: 15px;
                 border-radius: 2px;
-                background: #18C98B;
+                background: var(--primary);
                 display: inline-block;
                 flex-shrink: 0;
             }
@@ -219,7 +219,7 @@
     display: flex;
     justify-content: flex-end;
     margin-top: 14px;
-    border-top: 1px solid #1f1f1f;
+    border-top: 1px solid var(--border-light);
     padding-top: 14px;
 }
 
@@ -235,7 +235,7 @@
 
 .lookupTableWrap {
     margin-top: 14px;
-    border: 1px solid #1f1f1f;
+    border: 1px solid var(--border-light);
     border-radius: 10px;
     overflow: auto;
 }
@@ -248,19 +248,19 @@
     td {
         text-align: left;
         padding: 12px;
-        border-bottom: 1px solid #1f1f1f;
+        border-bottom: 1px solid var(--border-light);
         font-size: 13px;
         color: var(--text-main);
     }
 
     th {
         font-size: 12px;
-        color: #9CA3AF;
+        color: var(--text-muted);
         font-weight: 700;
         text-transform: uppercase;
         letter-spacing: 0.4px;
-        background: #0d0d0d;
-        border-bottom: 1.5px solid #222222;
+        background: var(--bg-surface);
+        border-bottom: 1.5px solid var(--border-light);
     }
 }
 
@@ -285,20 +285,12 @@
 }
 
 .rowBtnPrimary {
-    background: linear-gradient(135deg, #20DF9A 0%, #18C98B 50%, #129A6A 100%);
-    color: #000000;
-    font-weight: 800;
-    border: 1px solid #20DF9A;
+    @include actions.primary;
 }
 
 .rowBtnGhost {
-    background: #1c1c1c;
-    color: #D4D4D8;
-    border: 1px solid #2a2a2a;
+    @include actions.secondary;
 
-    &:hover {
-        background: #242424;
-    }
 }
 
 .rowBtnDanger {
@@ -308,16 +300,16 @@
 
 .inlineInput {
     width: 100%;
-    border: 1px solid #262626;
-    background: #141414;
-    color: #FFFFFF;
+    border: 1px solid var(--border-light);
+    background: var(--bg-elevated);
+    color: var(--text-main);
     border-radius: 6px;
     padding: 7px 8px;
     font-size: 13px;
     outline: none;
 
     &:focus {
-        border-color: #18C98B;
+        border-color: var(--primary);
     }
 }
 
@@ -342,25 +334,17 @@
 }
 
 .addBtn {
+    @include actions.primary;
     display: inline-flex;
     align-items: center;
     gap: 6px;
     padding: 10px 18px;
-    background: linear-gradient(135deg, #20DF9A 0%, #18C98B 50%, #129A6A 100%);
-    color: #000000;
-    border: 1px solid #20DF9A;
-    border-radius: 8px;
     font-size: 13px;
-    font-weight: 800;
     cursor: pointer;
     white-space: nowrap;
-    box-shadow: 0 4px 16px rgba(24, 201, 139, 0.4);
-    transition: opacity 0.2s, transform 0.15s;
 
     &:hover {
         opacity: 0.95;
-        transform: translateY(-1px);
-        box-shadow: 0 6px 22px rgba(24, 201, 139, 0.6);
     }
 }
 
@@ -368,7 +352,7 @@
 .modalOverlay {
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.55);
+    background: var(--overlay);
     backdrop-filter: blur(6px);
     -webkit-backdrop-filter: blur(6px);
     z-index: 9999;
@@ -380,13 +364,13 @@
 }
 
 .formModal {
-    background: #0a0a0a;
-    border: 1px solid #222222;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-light);
     border-radius: 16px;
     padding: 28px 32px;
     width: 100%;
     max-width: 440px;
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.9), 0 0 25px rgba(24, 201, 139, 0.15);
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.9), 0 0 25px rgba(var(--primary-rgb), 0.15);
 
     h3 {
         font-size: 17px;
@@ -404,6 +388,7 @@
 
 .modalActions {
     display: flex;
+    flex-wrap: wrap;
     justify-content: flex-end;
     gap: 10px;
     margin-top: 20px;
@@ -414,9 +399,9 @@
    SKELETON & ERROR STATES
    ═══════════════════════════════════════════ */
 .skeletonCard {
-    background: #0a0a0a;
+    background: var(--bg-surface);
     padding: 32px;
-    border: 1px solid #1f1f1f;
+    border: 1px solid var(--border-light);
     border-radius: 14px;
     max-width: 680px;
     width: 100%;
@@ -424,7 +409,7 @@
 }
 
 .skeletonBlock {
-    background: linear-gradient(90deg, #141414 25%, #222222 50%, #141414 75%);
+    background: linear-gradient(90deg, var(--bg-elevated) 25%, var(--bg-pressed) 50%, var(--bg-elevated) 75%);
     background-size: 200% 100%;
     animation: loadingShimmer 1.5s infinite;
 }
@@ -455,15 +440,10 @@
 }
 
 .retryBtn {
+    @include actions.primary;
     margin-top: 16px;
-    background: linear-gradient(135deg, #20DF9A 0%, #18C98B 50%, #129A6A 100%);
-    color: #000000;
-    border: 1px solid #20DF9A;
-    border-radius: 8px;
     padding: 8px 18px;
-    font-weight: 800;
     cursor: pointer;
-    transition: opacity 0.2s;
 
     &:hover {
         opacity: 0.9;
@@ -474,14 +454,14 @@
 .permBadge {
     display: inline-block;
     padding: 2px 8px;
-    background: rgba(24, 201, 139, 0.14);
-    color: #18C98B;
+    background: rgba(var(--primary-rgb), 0.14);
+    color: var(--primary);
     font-size: 11px;
     font-weight: 700;
     letter-spacing: 0.4px;
     text-transform: none;
     border-radius: 4px;
-    border: 1px solid rgba(24, 201, 139, 0.3);
+    border: 1px solid rgba(var(--primary-rgb), 0.3);
 }
 
 .permBadgeList {
@@ -498,10 +478,10 @@
     max-height: 320px;
     overflow-y: auto;
     margin: 16px 0;
-    border: 1px solid #1f1f1f;
+    border: 1px solid var(--border-light);
     border-radius: 8px;
     padding: 12px;
-    background: #050505;
+    background: var(--bg-page);
 }
 
 .permCheckItem {
@@ -510,7 +490,7 @@
     gap: 10px;
     padding: 8px;
     cursor: pointer;
-    border-bottom: 1px solid #1f1f1f;
+    border-bottom: 1px solid var(--border-light);
 
     &:last-child {
         border-bottom: none;
@@ -522,7 +502,7 @@
         height: 15px;
         flex-shrink: 0;
         cursor: pointer;
-        accent-color: #18C98B;
+        accent-color: var(--primary);
     }
 }
 
@@ -530,7 +510,7 @@
     display: block;
     font-size: 13px;
     font-weight: 600;
-    color: #FFFFFF;
+    color: var(--text-main);
     text-transform: none;
     letter-spacing: 0.3px;
 }
@@ -538,45 +518,45 @@
 .permDesc {
     display: block;
     font-size: 12px;
-    color: #A1A1AA;
+    color: var(--text-muted);
     margin-top: 2px;
 }
 
 .modalSubtext {
     font-size: 13px;
-    color: #A1A1AA;
+    color: var(--text-muted);
     margin: 4px 0 0;
 }
 
 /* ── Dynamic Nested Permissions Tree & Selects ── */
 .selectField {
     width: 100%;
-    border: 1px solid #262626;
+    border: 1px solid var(--border-light);
     border-radius: 8px;
     padding: 10px 12px;
     font-size: 13px;
     outline: none;
-    background: #141414;
-    color: #FFFFFF;
+    background: var(--bg-elevated);
+    color: var(--text-main);
     cursor: pointer;
     font-family: inherit;
 
     &:focus {
-        border-color: #18C98B;
+        border-color: var(--primary);
     }
 }
 
 .formLabel {
     font-size: 13px;
     font-weight: 600;
-    color: #FFFFFF;
+    color: var(--text-main);
     margin-bottom: 6px;
     display: block;
 }
 
 .permTreeItem {
     margin-bottom: 12px;
-    border-bottom: 1px solid #1f1f1f;
+    border-bottom: 1px solid var(--border-light);
     padding-bottom: 12px;
 
     &:last-child {
@@ -593,7 +573,7 @@
 
 .permChildrenContainer {
     padding-left: 28px;
-    border-left: 1px dashed #262626;
+    border-left: 1px dashed var(--border-light);
     margin-left: 7px;
     display: flex;
     flex-direction: column;
@@ -611,14 +591,14 @@
 .permPathBadge {
     display: inline-block;
     padding: 1px 6px;
-    background: rgba(24, 201, 139, 0.14);
-    color: #18C98B;
+    background: rgba(var(--primary-rgb), 0.14);
+    color: var(--primary);
     font-size: 10.5px;
     font-family: monospace;
     margin-left: 6px;
     font-weight: 600;
     border-radius: 4px;
-    border: 1px solid rgba(24, 201, 139, 0.25);
+    border: 1px solid rgba(var(--primary-rgb), 0.25);
 }
 
 .nestedPermTitle {
@@ -627,13 +607,13 @@
 }
 
 .wideFormModal {
-    background: #0a0a0a;
-    border: 1px solid #222222;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-light);
     border-radius: 16px;
     padding: 28px 32px;
     width: 100%;
     max-width: 750px;
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.9), 0 0 25px rgba(24, 201, 139, 0.15);
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.9), 0 0 25px rgba(var(--primary-rgb), 0.15);
 
     h3 {
         font-size: 17px;
@@ -646,7 +626,7 @@
 .paginationWrapper {
     margin-top: 16px;
     padding-top: 12px;
-    border-top: 1px solid #1f1f1f;
+    border-top: 1px solid var(--border-light);
 }
 
 .filterRow {
@@ -654,9 +634,9 @@
     align-items: center;
     gap: 16px;
     margin-bottom: 24px;
-    background: #0a0a0a;
+    background: var(--bg-surface);
     padding: 16px 20px;
-    border: 1px solid #1f1f1f;
+    border: 1px solid var(--border-light);
     border-radius: 12px;
     flex-wrap: wrap;
 
@@ -695,7 +675,7 @@
         left: 0;
         right: 0;
         bottom: 0;
-        background-color: #262626;
+        background-color: var(--bg-pressed);
         transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
         border-radius: 9999px !important;
 
@@ -714,12 +694,12 @@
     }
 
     input:checked + .slider {
-        background: linear-gradient(135deg, #20DF9A 0%, #18C98B 50%, #129A6A 100%);
+        background: var(--action-bg);
     }
 
     input:checked + .slider::before {
         transform: translateX(22px);
-        background-color: #000000;
+        background-color: var(--action-text);
     }
 
     input:disabled + .slider {
@@ -791,8 +771,8 @@
 
 .killSwitchBanner {
     padding: 14px 18px;
-    background: #141414;
-    border: 1px solid #262626;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-light);
     border-radius: 8px;
     display: flex;
     justify-content: space-between;
@@ -804,13 +784,13 @@
         flex-direction: column;
 
         strong {
-            color: #ffffff;
+            color: var(--text-main);
             font-size: 13.5px;
             display: block;
         }
 
         span {
-            color: #a1a1aa;
+            color: var(--text-muted);
             font-size: 12px;
             margin-top: 2px;
         }

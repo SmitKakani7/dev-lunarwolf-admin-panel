@@ -118,7 +118,7 @@ export default function DepositDetailDrawer({
                 title="Copy Order ID"
               >
                 {copiedField === "drawer_order_id" ? (
-                  <Check size={13} color="#18C98B" />
+                  <Check size={13} color="var(--success)" />
                 ) : (
                   <Copy size={13} />
                 )}
@@ -146,7 +146,7 @@ export default function DepositDetailDrawer({
           <div className={styles.drawerSection}>
             <div className={styles.sectionHeader}>
               <div className={styles.sectionTitleWithIcon}>
-                <User size={16} color="#18C98B" />
+                <User size={16} color="var(--primary)" />
                 <span>User Account</span>
               </div>
             </div>
@@ -191,7 +191,7 @@ export default function DepositDetailDrawer({
             <div className={styles.infoGrid}>
               <div className={styles.infoItem}>
                 <span className={styles.infoLabel}>Amount Payable</span>
-                <span className={styles.infoValue} style={{ fontSize: 16, color: "#18C98B", fontWeight: 800 }}>
+                <span className={styles.infoValue} style={{ fontSize: 16, color: "var(--primary)", fontWeight: 800 }}>
                   {Number(deposit.amount || 0).toLocaleString(undefined, {
                     minimumFractionDigits: 2,
                     maximumFractionDigits: 2,
@@ -232,7 +232,7 @@ export default function DepositDetailDrawer({
                   title="Copy Deposit Address"
                 >
                   {copiedField === "deposit_addr" ? (
-                    <Check size={12} color="#18C98B" />
+                    <Check size={12} color="var(--success)" />
                   ) : (
                     <Copy size={12} />
                   )}

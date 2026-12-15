@@ -239,7 +239,7 @@ export default function TemplateFormModal({
               {(editorTab === "split" || editorTab === "code") && (
                 <div className={styles.codePane}>
                   <div className={styles.paneHeader}>
-                    <Code size={13} color="#18C98B" />
+                    <Code size={13} color="var(--primary)" />
                     <span>HTML Source Code</span>
                   </div>
                   <textarea
@@ -259,7 +259,7 @@ export default function TemplateFormModal({
               {(editorTab === "split" || editorTab === "preview") && (
                 <div className={styles.previewPane}>
                   <div className={styles.paneHeader}>
-                    <Eye size={13} color="#18C98B" />
+                    <Eye size={13} color="var(--primary)" />
                     <span>Live Real-time Preview</span>
                   </div>
                   <div className={styles.previewFrameWrapper}>

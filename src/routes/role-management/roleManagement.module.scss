@@ -1,3 +1,5 @@
+@use "../../scss/actions";
+
 .rolePage {
     display: flex;
     flex-direction: column;
@@ -47,21 +49,12 @@
 }
 
 .clearBtn {
+    @include actions.secondary;
     height: 38px;
     padding: 0 16px;
-    border: 1px solid #262626;
-    border-radius: 8px;
-    background: #141414;
     font-size: 13px;
-    font-weight: 600;
-    color: #A1A1AA;
     cursor: pointer;
-    transition: all 0.2s;
 
-    &:hover {
-        border-color: #18C98B;
-        color: #18C98B;
-    }
 }
 
 /* ── Tabs ── */
@@ -123,26 +116,18 @@
 }
 
 .addBtn {
+    @include actions.primary;
     display: inline-flex;
     align-items: center;
     gap: 6px;
     padding: 10px 18px;
-    background: linear-gradient(135deg, #20DF9A 0%, #18C98B 50%, #129A6A 100%);
-    color: #000000;
-    border: 1px solid #20DF9A;
-    border-radius: 8px;
     font-size: 13px;
-    font-weight: 800;
     cursor: pointer;
     white-space: nowrap;
-    box-shadow: 0 4px 16px rgba(24, 201, 139, 0.4);
-    transition: opacity 0.2s, transform 0.15s;
     flex-shrink: 0;
 
     &:hover {
         opacity: 0.95;
-        transform: translateY(-1px);
-        box-shadow: 0 6px 22px rgba(24, 201, 139, 0.65);
     }
 }
 
@@ -256,7 +241,7 @@
 .modalOverlay {
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.55);
+    background: var(--overlay);
     backdrop-filter: blur(6px);
     -webkit-backdrop-filter: blur(6px);
     z-index: 9999;

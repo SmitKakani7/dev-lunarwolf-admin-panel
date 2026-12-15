@@ -250,8 +250,8 @@ function ReferralPlanAddonsContent() {
           <div
             className={styles.statIconWrap}
             style={{
-              background: "rgba(24, 201, 139, 0.12)",
-              color: "#18C98B",
+              background: "rgba(var(--primary-rgb), 0.12)",
+              color: "var(--primary)",
             }}
           >
             <CheckCircle size={20} />

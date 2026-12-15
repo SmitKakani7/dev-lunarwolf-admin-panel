@@ -161,7 +161,7 @@ export default function AffiliateCommissionsTab() {
       {/* Top Summary KPI Cards */}
       <div className={styles.kpiGrid}>
         <div className={styles.kpiCard}>
-          <div className={styles.kpiIconWrap} style={{ background: "rgba(24, 201, 139, 0.12)", color: "#18C98B" }}>
+          <div className={styles.kpiIconWrap} style={{ background: "rgba(var(--primary-rgb), 0.12)", color: "var(--primary)" }}>
             <DollarSign size={20} />
           </div>
           <div className={styles.kpiMeta}>
@@ -174,7 +174,7 @@ export default function AffiliateCommissionsTab() {
         </div>
 
         <div className={styles.kpiCard}>
-          <div className={styles.kpiIconWrap} style={{ background: "rgba(32, 223, 154, 0.12)", color: "#20DF9A" }}>
+          <div className={styles.kpiIconWrap} style={{ background: "rgba(var(--primary-rgb), 0.12)", color: "var(--primary-hover)" }}>
             <CheckCircle size={20} />
           </div>
           <div className={styles.kpiMeta}>

@@ -149,7 +149,7 @@ export default function WebsiteUpdatesSetting() {
             <span className={styles.metricLabel}>Total Announcements</span>
             <span className={styles.metricVal}>{total}</span>
           </div>
-          <div className={styles.metricIcon} style={{ color: "#20DF9A" }}>
+          <div className={styles.metricIcon} style={{ color: "var(--primary-hover)" }}>
             <Layers size={20} />
           </div>
         </div>
@@ -159,7 +159,7 @@ export default function WebsiteUpdatesSetting() {
             <span className={styles.metricLabel}>Feature Releases</span>
             <span className={styles.metricVal}>{featuresCount}</span>
           </div>
-          <div className={styles.metricIcon} style={{ color: "#20DF9A" }}>
+          <div className={styles.metricIcon} style={{ color: "var(--primary-hover)" }}>
             <Sparkles size={20} />
           </div>
         </div>

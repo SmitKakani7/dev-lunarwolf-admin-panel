@@ -226,7 +226,7 @@ function SidebarInner() {
         {/* Logo */}
         <div className={styles.asideLogo} onClick={() => window.location.reload()}>
           <div className={styles.logo}>
-            <img src={Logo} alt="Logo" />
+            <img src={Logo} alt="Lunar Wolf" width={588} height={148} />
           </div>
         </div>
 

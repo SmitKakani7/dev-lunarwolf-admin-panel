@@ -1,5 +1,7 @@
 "use client";
 
+import actionStyles from "@/components/button/actions.module.scss";
+
 import React, { useState, useEffect } from "react";
 import {
   fetchAdminSlabs,
@@ -117,7 +119,7 @@ export default function AffiliateSlabsTab() {
       {/* 1. Minimum Referrals Eligibility Card */}
       <div
         style={{
-          background: "#0C0E0D",
+          background: "var(--bg-surface)",
           border: "1px solid rgba(255, 255, 255, 0.08)",
           borderRadius: "14px",
           padding: "20px 24px",
@@ -129,7 +131,7 @@ export default function AffiliateSlabsTab() {
         }}
       >
         <div>
-          <h3 style={{ margin: "0 0 6px 0", color: "#FFFFFF", fontSize: "16px", fontWeight: "700" }}>
+          <h3 style={{ margin: "0 0 6px 0", color: "var(--text-main)", fontSize: "16px", fontWeight: "700" }}>
             Minimum Referrals For Commission Eligibility
           </h3>
           <p style={{ margin: 0, color: "rgba(255, 255, 255, 0.6)", fontSize: "13px" }}>
@@ -149,9 +151,9 @@ export default function AffiliateSlabsTab() {
               onChange={(e) => setMinReferrals(e.target.value)}
               style={{
                 width: "90px",
-                background: "#060807",
+                background: "var(--bg-surface)",
                 border: "1px solid rgba(255, 255, 255, 0.15)",
-                color: "#18C98B",
+                color: "var(--primary)",
                 fontWeight: "700",
                 fontSize: "15px",
                 padding: "8px 12px",
@@ -164,18 +166,13 @@ export default function AffiliateSlabsTab() {
             type="button"
             onClick={handleSaveMinReferrals}
             disabled={savingMin}
+            className={actionStyles.primary}
             style={{
               display: "inline-flex",
               alignItems: "center",
               gap: "6px",
-              background: "#18C98B",
-              color: "#040300",
-              border: "none",
-              borderRadius: "8px",
               padding: "9px 16px",
               fontSize: "13px",
-              fontWeight: "700",
-              cursor: "pointer",
             }}
           >
             <Save size={15} />
@@ -222,7 +219,7 @@ export default function AffiliateSlabsTab() {
       {/* 3. Slabs Table Editor */}
       <div
         style={{
-          background: "#0C0E0D",
+          background: "var(--bg-surface)",
           border: "1px solid rgba(255, 255, 255, 0.08)",
           borderRadius: "14px",
           padding: "24px",
@@ -233,7 +230,7 @@ export default function AffiliateSlabsTab() {
       >
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <div>
-            <h3 style={{ margin: "0 0 4px 0", color: "#FFFFFF", fontSize: "17px", fontWeight: "700" }}>
+            <h3 style={{ margin: "0 0 4px 0", color: "var(--text-main)", fontSize: "17px", fontWeight: "700" }}>
               Affiliate Commission Slabs Table
             </h3>
             <p style={{ margin: 0, color: "rgba(255, 255, 255, 0.55)", fontSize: "12.5px" }}>
@@ -249,7 +246,7 @@ export default function AffiliateSlabsTab() {
               style={{
                 background: "rgba(255, 255, 255, 0.05)",
                 border: "1px solid rgba(255, 255, 255, 0.1)",
-                color: "#FFFFFF",
+                color: "var(--text-main)",
                 borderRadius: "8px",
                 padding: "8px 12px",
                 cursor: "pointer",
@@ -264,9 +261,9 @@ export default function AffiliateSlabsTab() {
                 display: "inline-flex",
                 alignItems: "center",
                 gap: "6px",
-                background: "rgba(24, 201, 139, 0.15)",
-                border: "1px solid rgba(24, 201, 139, 0.35)",
-                color: "#18C98B",
+                background: "rgba(var(--primary-rgb), 0.15)",
+                border: "1px solid rgba(var(--primary-rgb), 0.35)",
+                color: "var(--primary)",
                 borderRadius: "8px",
                 padding: "8px 16px",
                 fontSize: "13px",
@@ -310,9 +307,9 @@ export default function AffiliateSlabsTab() {
                         onChange={(e) => handleRowChange(idx, "min_referrals", e.target.value)}
                         style={{
                           width: "110px",
-                          background: "#060807",
+                          background: "var(--bg-surface)",
                           border: "1px solid rgba(255, 255, 255, 0.12)",
-                          color: "#FFF",
+                          color: "var(--text-main)",
                           padding: "8px 10px",
                           borderRadius: "6px",
                           fontSize: "13px",
@@ -328,9 +325,9 @@ export default function AffiliateSlabsTab() {
                         onChange={(e) => handleRowChange(idx, "max_referrals", e.target.value)}
                         style={{
                           width: "140px",
-                          background: "#060807",
+                          background: "var(--bg-surface)",
                           border: "1px solid rgba(255, 255, 255, 0.12)",
-                          color: "#FFF",
+                          color: "var(--text-main)",
                           padding: "8px 10px",
                           borderRadius: "6px",
                           fontSize: "13px",
@@ -348,9 +345,9 @@ export default function AffiliateSlabsTab() {
                           onChange={(e) => handleRowChange(idx, "rate", e.target.value)}
                           style={{
                             width: "90px",
-                            background: "#060807",
+                            background: "var(--bg-surface)",
                             border: "1px solid rgba(255, 255, 255, 0.12)",
-                            color: "#18C98B",
+                            color: "var(--primary)",
                             fontWeight: "700",
                             padding: "8px 10px",
                             borderRadius: "6px",
@@ -389,18 +386,13 @@ export default function AffiliateSlabsTab() {
             type="button"
             onClick={handleSaveSlabs}
             disabled={savingSlabs}
+            className={actionStyles.primary}
             style={{
               display: "inline-flex",
               alignItems: "center",
               gap: "8px",
-              background: "linear-gradient(135deg, #18C98B 0%, #10B981 100%)",
-              color: "#040300",
-              border: "none",
-              borderRadius: "99px",
               padding: "10px 24px",
               fontSize: "14px",
-              fontWeight: "700",
-              cursor: "pointer",
             }}
           >
             <Save size={16} />

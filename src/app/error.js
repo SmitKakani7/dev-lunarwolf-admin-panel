@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect } from "react";
+import actionStyles from "@/components/button/actions.module.scss";
 
 export default function Error({ error, reset }) {
   useEffect(() => {
@@ -21,49 +22,32 @@ export default function Error({ error, reset }) {
         style={{
           maxWidth: 440,
           width: "100%",
-          background: "#0a0a0a",
-          border: "1px solid #222222",
-          borderRadius: 16,
+          background: "var(--bg-surface)",
+          border: "1px solid var(--border-light)",
+          borderRadius: "var(--dialog-radius)",
           padding: 28,
           textAlign: "center",
-          boxShadow: "0 20px 60px rgba(0, 0, 0, 0.95), 0 0 25px rgba(24, 201, 139, 0.15)",
+          boxShadow: "var(--popup-shadow)",
         }}
       >
-        <h3 style={{ margin: "0 0 8px", fontSize: 18, fontWeight: 700, color: "#FFFFFF" }}>
+        <h3 style={{ margin: "0 0 8px", fontSize: 18, fontWeight: 700, color: "var(--text-main)" }}>
           Unable to load this section
         </h3>
-        <p style={{ margin: "0 0 20px", fontSize: 13, color: "#A1A1AA", lineHeight: 1.5 }}>
+        <p style={{ margin: "0 0 20px", fontSize: 13, color: "var(--text-muted)", lineHeight: 1.5 }}>
           An error occurred while rendering this page component.
         </p>
         <div style={{ display: "flex", gap: 10, justifyContent: "center" }}>
           <button
             onClick={() => reset()}
-            style={{
-              padding: "9px 20px",
-              background: "linear-gradient(135deg, #20DF9A 0%, #18C98B 50%, #129A6A 100%)",
-              color: "#000000",
-              border: "1px solid #20DF9A",
-              borderRadius: 8,
-              fontSize: 13,
-              fontWeight: 800,
-              cursor: "pointer",
-              boxShadow: "0 4px 14px rgba(24, 201, 139, 0.4)",
-            }}
+            className={actionStyles.primary}
+            style={{ padding: "9px 20px", fontSize: 13 }}
           >
             Retry
           </button>
           <button
             onClick={() => window.location.reload()}
-            style={{
-              padding: "9px 20px",
-              background: "#141414",
-              color: "#D4D4D8",
-              border: "1px solid #262626",
-              borderRadius: 8,
-              fontSize: 13,
-              fontWeight: 600,
-              cursor: "pointer",
-            }}
+            className={actionStyles.secondary}
+            style={{ padding: "9px 20px", fontSize: 13 }}
           >
             Reload
           </button>

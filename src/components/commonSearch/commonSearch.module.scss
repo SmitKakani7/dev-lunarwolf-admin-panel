@@ -13,20 +13,20 @@
 
     &.lightbg {
         input {
-            border: 1px solid #262626;
-            background: #141414;
+            border: 1px solid var(--border-light);
+            background: var(--bg-elevated);
         }
     }
 
     input {
         width: 100%;
         border-radius: 293.919px;
-        border: 1px solid #262626;
-        background: #141414;
+        border: 1px solid var(--border-light);
+        background: var(--bg-elevated);
         padding-left: 20px;
         padding-right: 60px;
         height: 43px;
-        color: #FFFFFF;
+        color: var(--text-main);
         font-size: 14px;
         font-style: normal;
         font-weight: 400;
@@ -35,8 +35,8 @@
         transition: border-color 0.2s, box-shadow 0.2s;
 
         &:focus {
-            border: 1px solid #18C98B;
-            box-shadow: 0 0 0 3px rgba(24, 201, 139, 0.2);
+            border: 1px solid var(--primary);
+            box-shadow: 0 0 0 3px rgba(var(--primary-rgb), 0.2);
         }
     }
 
@@ -55,12 +55,12 @@
         transform: translateY(-50%);
 
         svg path {
-            stroke: #18C98B;
+            stroke: var(--primary);
         }
     }
 
     ::placeholder {
-        color: #71717A;
+        color: var(--text-placeholder);
         font-size: 14px;
         font-style: normal;
         font-weight: 400;

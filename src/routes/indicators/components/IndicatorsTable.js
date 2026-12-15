@@ -148,7 +148,7 @@ export default function IndicatorsTable({
                     setHoveredConditionId(isPopoverOpen ? null : indicator.id)
                   }
                 >
-                  <Layers size={14} style={{ color: "#20df9a" }} />
+                  <Layers size={14} style={{ color: "var(--primary-hover)" }} />
                   <span>{conditionsList.length} Signals</span>
 
                   {isPopoverOpen && conditionsList.length > 0 && (

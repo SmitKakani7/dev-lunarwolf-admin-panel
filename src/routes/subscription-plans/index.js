@@ -65,7 +65,7 @@ export default function SubscriptionPlansPage() {
       <div className={styles.pageHeader}>
         <div className={styles.headerLeft}>
           <h1 className={styles.pageTitle}>
-            <CreditCard size={24} color="#3b82f6" /> Subscription Plans Management
+            <CreditCard size={24} /> Subscription Plans Management
           </h1>
           <p className={styles.pageSubtitle}>Configure pricing tiers, credit allocations, and multi-language features.</p>
         </div>

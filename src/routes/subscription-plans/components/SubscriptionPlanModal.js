@@ -351,7 +351,7 @@ export default function SubscriptionPlanModal({
               </div>
             </div>
 
-            <hr style={{ border: "none", borderTop: "1px solid #1f1f1f", margin: "4px 0" }} />
+            <hr style={{ border: "none", borderTop: "1px solid var(--border-light)", margin: "4px 0" }} />
 
             {/* 2. Multilingual Section */}
             <div className={styles.sectionHeader}>
@@ -394,7 +394,7 @@ export default function SubscriptionPlanModal({
 
                 <div className={styles.fieldGroup}>
                   <label>
-                    {langConfig.badgeLabel} <span style={{ fontSize: 11, color: "#A1A1AA", fontWeight: 400 }}>(Optional)</span>
+                    {langConfig.badgeLabel} <span style={{ fontSize: 11, color: "var(--text-muted)", fontWeight: 400 }}>(Optional)</span>
                   </label>
                   <input
                     type="text"
@@ -414,10 +414,10 @@ export default function SubscriptionPlanModal({
 
                 <div className={`${styles.fieldGroup} ${styles.fullWidth}`}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
-                    <label style={{ margin: 0, color: "#FFFFFF" }}>
+                    <label style={{ margin: 0, color: "var(--text-main)" }}>
                       {langConfig.descLabel} <span className={styles.reqStar}>*</span>
                     </label>
-                    <span style={{ fontSize: 11, color: "#A1A1AA", fontWeight: 400 }}>
+                    <span style={{ fontSize: 11, color: "var(--text-muted)", fontWeight: 400 }}>
                       {(formData[langConfig.descKey] || "").length}/250 chars (Max 4 lines)
                     </span>
                   </div>
@@ -441,7 +441,7 @@ export default function SubscriptionPlanModal({
 
               <div className={styles.featureListSection}>
                 <div className={styles.featureListHeader}>
-                  <h4>{langConfig.featureHeading} <span className={styles.reqStar}>*</span> <span style={{ fontSize: 11, color: "#A1A1AA", fontWeight: 400 }}>(Max 70 chars per bullet)</span></h4>
+                  <h4>{langConfig.featureHeading} <span className={styles.reqStar}>*</span> <span style={{ fontSize: 11, color: "var(--text-muted)", fontWeight: 400 }}>(Max 70 chars per bullet)</span></h4>
                   <button
                     type="button"
                     className={styles.addFeatureBtn}
@@ -495,7 +495,7 @@ export default function SubscriptionPlanModal({
               </div>
             </div>
 
-            <hr style={{ border: "none", borderTop: "1px solid #1f1f1f", margin: "4px 0" }} />
+            <hr style={{ border: "none", borderTop: "1px solid var(--border-light)", margin: "4px 0" }} />
 
             {/* 3. Status & Visibility Checkboxes */}
             <div className={styles.sectionHeader}>
@@ -521,7 +521,7 @@ export default function SubscriptionPlanModal({
               </div>
             </div>
 
-            <hr style={{ border: "none", borderTop: "1px solid #1f1f1f", margin: "4px 0" }} />
+            <hr style={{ border: "none", borderTop: "1px solid var(--border-light)", margin: "4px 0" }} />
 
             {/* 4. Live Card Web Preview Below Form */}
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
@@ -539,14 +539,14 @@ export default function SubscriptionPlanModal({
 
             <div
               style={{
-                background: "#141414",
+                background: "var(--bg-elevated)",
                 border: formData.is_featured || formData.is_best_value
-                  ? "1.5px solid #18C98B"
-                  : "1px solid #262626",
+                  ? "1.5px solid var(--primary)"
+                  : "1px solid var(--border-light)",
                 borderRadius: 14,
                 padding: 20,
                 boxShadow: formData.is_featured || formData.is_best_value
-                  ? "0 8px 24px rgba(24, 201, 139, 0.2)"
+                  ? "0 8px 24px rgba(var(--primary-rgb), 0.2)"
                   : "0 6px 18px rgba(0, 0, 0, 0.6)",
                 position: "relative",
                 display: "flex",
@@ -566,26 +566,26 @@ export default function SubscriptionPlanModal({
                 ) : (
                   <span />
                 )}
-                <span style={{ fontSize: 11, fontWeight: 700, color: formData.is_active ? "#34d399" : "#A1A1AA" }}>
+                <span style={{ fontSize: 11, fontWeight: 700, color: formData.is_active ? "#34d399" : "var(--text-muted)" }}>
                   ● {formData.is_active ? "Active Tier" : "Inactive"}
                 </span>
               </div>
 
               <div>
-                <h3 style={{ margin: "0 0 4px", fontSize: 20, fontWeight: 800, color: "#FFFFFF" }}>
+                <h3 style={{ margin: "0 0 4px", fontSize: 20, fontWeight: 800, color: "var(--text-main)" }}>
                   {formData[langConfig.nameKey] || "Plan Name Preview"}
                 </h3>
                 {formData[langConfig.descKey] ? (
-                  <p style={{ margin: "0 0 10px", fontSize: 12, color: "#A1A1AA", lineHeight: 1.5 }}>
+                  <p style={{ margin: "0 0 10px", fontSize: 12, color: "var(--text-muted)", lineHeight: 1.5 }}>
                     {formData[langConfig.descKey]}
                   </p>
                 ) : null}
                 <div style={{ display: "flex", alignItems: "baseline", gap: 6 }}>
-                  <span style={{ fontSize: 28, fontWeight: 900, color: "#18C98B" }}>
+                  <span style={{ fontSize: 28, fontWeight: 900, color: "var(--primary)" }}>
                     {formData.currency || "$"}{formData.price !== "" ? formData.price : "0"}
                   </span>
                   {formData[langConfig.validityKey] && (
-                    <span style={{ fontSize: 12, color: "#A1A1AA", fontWeight: 500 }}>
+                    <span style={{ fontSize: 12, color: "var(--text-muted)", fontWeight: 500 }}>
                       / {formData[langConfig.validityKey]}
                     </span>
                   )}
@@ -598,22 +598,22 @@ export default function SubscriptionPlanModal({
                   alignItems: "center",
                   gap: 6,
                   padding: "6px 12px",
-                  background: "rgba(24, 201, 139, 0.14)",
-                  border: "1px solid rgba(24, 201, 139, 0.3)",
+                  background: "rgba(var(--primary-rgb), 0.14)",
+                  border: "1px solid rgba(var(--primary-rgb), 0.3)",
                   borderRadius: 8,
-                  color: "#18C98B",
+                  color: "var(--primary)",
                   fontWeight: 700,
                   fontSize: 13,
                   width: "fit-content",
                 }}
               >
-                <Zap size={14} fill="#18C98B" color="#18C98B" /> {formData.credits || 0} Usage Credits
+                <Zap size={14} fill="var(--primary)" color="var(--primary)" /> {formData.credits || 0} Usage Credits
               </div>
 
               {(formData.features[activeLangTab] || []).filter(Boolean).length > 0 && (
                 <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 6 }}>
                   {(formData.features[activeLangTab] || []).filter(Boolean).map((feat, idx) => (
-                    <li key={idx} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, color: "#D4D4D8" }}>
+                    <li key={idx} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, color: "var(--text-secondary)" }}>
                       <div style={{ width: 16, height: 16, borderRadius: "50%", background: "rgba(16, 185, 129, 0.18)", display: "flex", alignItems: "center", justifyContent: "center", color: "#34d399", flexShrink: 0 }}>
                         <Check size={10} strokeWidth={3} />
                       </div>

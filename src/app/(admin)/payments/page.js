@@ -4,7 +4,7 @@ import DepositsPage from "@/routes/deposits";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Payments & Crypto Deposits | ChronosX Admin",
+  title: "Payments & Crypto Deposits",
   description: "Monitor and manage Cregis crypto deposits, user subscription payments, and blockchain transactions.",
 };
 

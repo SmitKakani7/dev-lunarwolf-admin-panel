@@ -7,12 +7,26 @@ import { useHeader } from "./HeaderContext";
 const ROUTE_TITLES = {
   "/dashboard": "Dashboard",
   "/user": "Users",
+  "/subscription-plans": "Subscription Plans",
+  "/deposits": "Crypto Deposits",
+  "/payments": "Payments",
+  "/indicators": "Bot Indicators",
   "/referrals": "Referrals",
+  "/affiliate": "Referrals",
+  "/referral-plan-addons": "Referral Plan Addons",
+  "/admin/referral-plan-addons": "Referral Plan Addons",
+  "/brokers": "Brokers",
+  "/broker-credits": "Broker Credit Requests",
   "/history": "History",
   "/crm": "CRM",
   "/hrms": "HRMS",
   "/expenses": "Expenses",
   "/newsletter": "Newsletter Subscribers",
+  "/contact-inquiries": "Contact Inquiries",
+  "/white-label-inquiries": "White Label Inquiries",
+  "/emails": "Email Marketing",
+  "/email-templates": "Email Templates",
+  "/send-email": "Send Email",
   "/role-management": "Role Management",
   "/settings": "Settings",
   "/social-links": "Social Links",
@@ -21,7 +35,7 @@ const ROUTE_TITLES = {
 function getPageTitle(pathname) {
   if (ROUTE_TITLES[pathname]) return ROUTE_TITLES[pathname];
   const match = Object.keys(ROUTE_TITLES).find(
-    (route) => route !== "/" && pathname.startsWith(route)
+    (route) => pathname.startsWith(`${route}/`)
   );
   return match ? ROUTE_TITLES[match] : "Admin Panel";
 }

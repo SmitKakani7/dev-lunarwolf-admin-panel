@@ -1,7 +1,7 @@
 import EmailsPage from "@/routes/emails";
 
 export const metadata = {
-  title: "Email Templates | ChronosX Admin",
+  title: "Email Templates",
   description: "Manage email templates and designs"
 };
 

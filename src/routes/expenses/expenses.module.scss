@@ -3,7 +3,7 @@
     flex-direction: column;
     gap: 20px;
     padding: 24px;
-    background: #000000;
+    background: transparent;
     min-height: 100%;
 }
 
@@ -11,7 +11,7 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    border-bottom: 1px solid #1f1f1f;
+    border-bottom: 1px solid var(--border-light);
     padding-bottom: 16px;
     flex-wrap: wrap;
     gap: 12px;
@@ -20,13 +20,13 @@
 .pageTitle {
     font-size: 20px;
     font-weight: 700;
-    color: #FFFFFF;
+    color: var(--text-main);
     margin: 0;
 }
 
 .pageSubtitle {
     font-size: 13px;
-    color: #A1A1AA;
+    color: var(--text-muted);
     margin: 4px 0 0;
 }
 

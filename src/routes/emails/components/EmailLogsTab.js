@@ -264,7 +264,7 @@ export default function EmailLogsTab({
                     gap: "6px"
                   }}
                 >
-                  <Mail size={13} color="#18C98B" style={{ flexShrink: 0 }} />
+                  <Mail size={13} color="var(--success)" style={{ flexShrink: 0 }} />
                   <span
                     style={{
                       color: "#FFFFFF",
@@ -286,7 +286,7 @@ export default function EmailLogsTab({
                       border: "none",
                       cursor: "pointer",
                       padding: "2px 4px",
-                      color: copiedKey === copyKey ? "#18C98B" : "#71717A",
+                      color: copiedKey === copyKey ? "var(--success)" : "#71717A",
                       display: "inline-flex",
                       alignItems: "center"
                     }}
@@ -321,14 +321,14 @@ export default function EmailLogsTab({
                     type="button"
                     onClick={() => setSelectedLogModal(item)}
                     style={{
-                      background: "rgba(24, 201, 139, 0.12)",
-                      border: "1px solid rgba(24, 201, 139, 0.35)",
+                      background: "var(--primary-light)",
+                      border: "1px solid var(--primary-border)",
                       borderRadius: "5px",
                       padding: "3px 6px",
                       cursor: "pointer",
                       display: "inline-flex",
                       alignItems: "center",
-                      color: "#18C98B",
+                      color: "var(--primary)",
                       transition: "all 0.2s ease"
                     }}
                     title="View recipient email addresses list"
@@ -368,7 +368,7 @@ export default function EmailLogsTab({
               <span key={`mc-${item.expanded_id || item.id}`} style={{ fontWeight: 700, color: "#FFFFFF" }}>
                 {item.is_direct_split ? 1 : (item.matched_count ?? "—")}
               </span>,
-              <span key={`sc-${item.expanded_id || item.id}`} style={{ fontWeight: 700, color: "#18C98B" }}>
+              <span key={`sc-${item.expanded_id || item.id}`} style={{ fontWeight: 700, color: "var(--success)" }}>
                 {item.is_direct_split ? 1 : (item.sent_count ?? "—")}
               </span>,
               <span
@@ -379,9 +379,9 @@ export default function EmailLogsTab({
                   borderRadius: "12px",
                   fontSize: "11px",
                   fontWeight: 600,
-                  background: item.dry_run ? "rgba(245, 158, 11, 0.15)" : "rgba(24, 201, 139, 0.15)",
-                  color: item.dry_run ? "#fbbf24" : "#18C98B",
-                  border: item.dry_run ? "1px solid rgba(245, 158, 11, 0.3)" : "1px solid rgba(24, 201, 139, 0.3)"
+                  background: item.dry_run ? "rgba(245, 158, 11, 0.15)" : "rgba(var(--success-rgb), 0.15)",
+                  color: item.dry_run ? "#fbbf24" : "var(--success)",
+                  border: item.dry_run ? "1px solid rgba(245, 158, 11, 0.3)" : "1px solid rgba(var(--success-rgb), 0.3)"
                 }}
               >
                 {item.dry_run ? "Dry Run" : "Live Send"}
@@ -398,19 +398,19 @@ export default function EmailLogsTab({
                   fontWeight: 600,
                   background:
                     item.status === "success"
-                      ? "rgba(24, 201, 139, 0.15)"
+                      ? "rgba(var(--success-rgb), 0.15)"
                       : item.status === "partial"
                       ? "rgba(245, 158, 11, 0.15)"
                       : "rgba(239, 68, 68, 0.15)",
                   color:
                     item.status === "success"
-                      ? "#18C98B"
+                      ? "var(--success)"
                       : item.status === "partial"
                       ? "#fbbf24"
                       : "#f87171",
                   border:
                     item.status === "success"
-                      ? "1px solid rgba(24, 201, 139, 0.3)"
+                      ? "1px solid rgba(var(--success-rgb), 0.3)"
                       : item.status === "partial"
                       ? "1px solid rgba(245, 158, 11, 0.3)"
                       : "1px solid rgba(239, 68, 68, 0.3)"

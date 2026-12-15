@@ -1,5 +1,7 @@
 "use client";
 
+import actionStyles from "@/components/button/actions.module.scss";
+
 import React, { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import { toast } from "sonner";
@@ -71,7 +73,7 @@ export default function MaintenanceSetting() {
   };
 
   if (loading) {
-    return <p style={{ color: "#94a3b8", padding: "16px 0" }}>Loading setting...</p>;
+    return <p style={{ color: "var(--text-muted)", padding: "16px 0" }}>Loading setting...</p>;
   }
 
   return (
@@ -80,10 +82,10 @@ export default function MaintenanceSetting() {
         <div className={styles.settingsHeader}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%" }}>
             <div>
-              <h3 style={{ margin: 0, fontSize: "1.15rem", color: "#f8fafc" }}>
+              <h3 style={{ margin: 0, fontSize: "1.15rem", color: "var(--text-main)" }}>
                 Global Maintenance Mode
               </h3>
-              <p style={{ margin: "4px 0 0 0", color: "#94a3b8", fontSize: "0.85rem" }}>
+              <p style={{ margin: "4px 0 0 0", color: "var(--text-muted)", fontSize: "0.85rem" }}>
                 Toggle the switch to lock all user routes and show the Under Maintenance screen.
               </p>
             </div>
@@ -119,10 +121,10 @@ export default function MaintenanceSetting() {
           }}
         >
           <div>
-            <strong style={{ color: "#f8fafc", fontSize: "0.95rem", display: "block" }}>
+            <strong style={{ color: "var(--text-main)", fontSize: "0.95rem", display: "block" }}>
               Platform Access Switch
             </strong>
-            <span style={{ color: "#94a3b8", fontSize: "0.82rem" }}>
+            <span style={{ color: "var(--text-muted)", fontSize: "0.82rem" }}>
               {isEnabled
                 ? "All visitors and traders currently see the Under Maintenance screen."
                 : "All features and trading terminals are operational."}
@@ -133,23 +135,8 @@ export default function MaintenanceSetting() {
             type="button"
             onClick={handleOpenModal}
             disabled={updating}
-            style={{
-              cursor: updating ? "not-allowed" : "pointer",
-              padding: "9px 20px",
-              borderRadius: "8px",
-              fontWeight: "700",
-              fontSize: "0.88rem",
-              background: isEnabled
-                ? "#ef4444"
-                : "linear-gradient(135deg, #20DF9A 0%, #18C98B 50%, #129A6A 100%)",
-              color: isEnabled ? "#ffffff" : "#000000",
-              border: isEnabled ? "1px solid #ef4444" : "1px solid #20DF9A",
-              transition: "all 0.2s ease",
-              opacity: updating ? 0.6 : 1,
-              boxShadow: isEnabled
-                ? "0 4px 12px rgba(239, 68, 68, 0.25)"
-                : "0 4px 12px rgba(24, 201, 139, 0.25)",
-            }}
+            className={isEnabled ? actionStyles.primary : actionStyles.danger}
+            style={{ padding: "9px 20px", fontSize: "0.88rem" }}
           >
             {isEnabled ? "Turn OFF Maintenance" : "Turn ON Maintenance"}
           </button>
@@ -172,14 +159,14 @@ export default function MaintenanceSetting() {
             onClick={(e) => e.stopPropagation()}
             style={{
               position: "relative",
-              background: "linear-gradient(180deg, #111417 0%, #08090a 100%)",
-              border: `1px solid ${isEnabled ? "rgba(24, 201, 139, 0.3)" : "rgba(239, 68, 68, 0.3)"}`,
+              background: "linear-gradient(180deg, var(--bg-elevated) 0%, var(--bg-surface) 100%)",
+              border: `1px solid ${isEnabled ? "rgba(var(--primary-rgb), 0.3)" : "rgba(239, 68, 68, 0.3)"}`,
               borderRadius: "20px",
               padding: "28px",
               width: "100%",
               maxWidth: "520px",
               boxShadow: isEnabled
-                ? "0 25px 60px rgba(0, 0, 0, 0.95), 0 0 40px rgba(24, 201, 139, 0.15)"
+                ? "0 25px 60px rgba(0, 0, 0, 0.95), 0 0 40px rgba(var(--primary-rgb), 0.15)"
                 : "0 25px 60px rgba(0, 0, 0, 0.95), 0 0 40px rgba(239, 68, 68, 0.15)",
               overflow: "hidden",
             }}
@@ -193,7 +180,7 @@ export default function MaintenanceSetting() {
                 right: 0,
                 height: "3px",
                 background: isEnabled
-                  ? "linear-gradient(90deg, #20DF9A, #18C98B, #129A6A)"
+                  ? "linear-gradient(90deg, var(--primary-hover), var(--primary), var(--primary-dark))"
                   : "linear-gradient(90deg, #f87171, #ef4444, #b91c1c)",
               }}
             />
@@ -206,21 +193,21 @@ export default function MaintenanceSetting() {
                     width: "46px",
                     height: "46px",
                     borderRadius: "14px",
-                    background: isEnabled ? "rgba(24, 201, 139, 0.12)" : "rgba(239, 68, 68, 0.12)",
-                    border: `1px solid ${isEnabled ? "rgba(24, 201, 139, 0.3)" : "rgba(239, 68, 68, 0.3)"}`,
+                    background: isEnabled ? "rgba(var(--primary-rgb), 0.12)" : "rgba(239, 68, 68, 0.12)",
+                    border: `1px solid ${isEnabled ? "rgba(var(--primary-rgb), 0.3)" : "rgba(239, 68, 68, 0.3)"}`,
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
-                    color: isEnabled ? "#18C98B" : "#ef4444",
+                    color: isEnabled ? "var(--primary)" : "#ef4444",
                     boxShadow: isEnabled
-                      ? "0 0 20px rgba(24, 201, 139, 0.2)"
+                      ? "0 0 20px rgba(var(--primary-rgb), 0.2)"
                       : "0 0 20px rgba(239, 68, 68, 0.2)",
                   }}
                 >
                   {isEnabled ? <ShieldCheck size={24} /> : <AlertTriangle size={24} />}
                 </div>
                 <div>
-                  <h3 style={{ margin: 0, fontSize: "1.2rem", fontWeight: "700", color: "#f8fafc", letterSpacing: "-0.02em" }}>
+                  <h3 style={{ margin: 0, fontSize: "1.2rem", fontWeight: "700", color: "var(--text-main)", letterSpacing: "-0.02em" }}>
                     {isEnabled ? "Restore Platform to LIVE" : "Activate Maintenance Mode"}
                   </h3>
                   <span style={{ fontSize: "0.8rem", color: isEnabled ? "#34d399" : "#f87171", fontWeight: "600", display: "inline-flex", alignItems: "center", gap: "5px", marginTop: "2px" }}>
@@ -243,7 +230,7 @@ export default function MaintenanceSetting() {
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  color: "#94a3b8",
+                  color: "var(--text-muted)",
                   cursor: "pointer",
                   transition: "all 0.2s ease",
                 }}
@@ -265,7 +252,7 @@ export default function MaintenanceSetting() {
               <p style={{ color: "#cbd5e1", fontSize: "0.88rem", lineHeight: "1.55", margin: 0 }}>
                 {isEnabled ? (
                   <>
-                    Are you sure you want to disable maintenance mode? The <strong style={{ color: "#18C98B" }}>ChronosX</strong> platform and all trading terminals will immediately resume full operations for visitors and users worldwide.
+                    Are you sure you want to disable maintenance mode? The <strong style={{ color: "var(--primary)" }}>ChronosX</strong> platform and all trading terminals will immediately resume full operations for visitors and users worldwide.
                   </>
                 ) : (
                   <>
@@ -279,8 +266,8 @@ export default function MaintenanceSetting() {
             <div
               style={{
                 padding: "12px 16px",
-                background: "rgba(24, 201, 139, 0.04)",
-                border: "1px solid rgba(24, 201, 139, 0.15)",
+                background: "rgba(var(--primary-rgb), 0.04)",
+                border: "1px solid rgba(var(--primary-rgb), 0.15)",
                 borderRadius: "12px",
                 display: "flex",
                 alignItems: "center",
@@ -295,11 +282,11 @@ export default function MaintenanceSetting() {
                     width: "34px",
                     height: "34px",
                     borderRadius: "8px",
-                    background: "rgba(24, 201, 139, 0.1)",
+                    background: "rgba(var(--primary-rgb), 0.1)",
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
-                    color: "#18C98B",
+                    color: "var(--primary)",
                   }}
                 >
                   <Globe size={18} />
@@ -308,7 +295,7 @@ export default function MaintenanceSetting() {
                   <span style={{ display: "block", fontSize: "0.72rem", color: "#6ee7b7", textTransform: "uppercase", letterSpacing: "0.06em", fontWeight: "700" }}>
                     Connected Platform
                   </span>
-                  <span style={{ fontSize: "0.85rem", color: "#f8fafc", fontWeight: "600" }}>
+                  <span style={{ fontSize: "0.85rem", color: "var(--text-main)", fontWeight: "600" }}>
                     ChronosX Web Application
                   </span>
                 </div>
@@ -318,19 +305,13 @@ export default function MaintenanceSetting() {
                 href={webappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
+                className={actionStyles.secondary}
                 style={{
                   fontSize: "0.8rem",
-                  color: "#000000",
-                  textDecoration: "none",
                   display: "inline-flex",
                   alignItems: "center",
                   gap: "6px",
-                  fontWeight: "700",
                   padding: "7px 14px",
-                  background: "linear-gradient(135deg, #20DF9A 0%, #18C98B 100%)",
-                  borderRadius: "8px",
-                  boxShadow: "0 2px 8px rgba(24, 201, 139, 0.35)",
-                  transition: "all 0.2s ease",
                 }}
               >
                 <span>Open App</span>
@@ -339,22 +320,13 @@ export default function MaintenanceSetting() {
             </div>
 
             {/* Modal Actions */}
-            <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px" }}>
+            <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "flex-end", gap: "10px" }}>
               <button
                 type="button"
                 onClick={() => setShowConfirmModal(false)}
                 disabled={updating}
-                style={{
-                  padding: "10px 18px",
-                  borderRadius: "10px",
-                  fontSize: "0.88rem",
-                  fontWeight: "600",
-                  color: "#94a3b8",
-                  background: "rgba(255, 255, 255, 0.05)",
-                  border: "1px solid rgba(255, 255, 255, 0.1)",
-                  cursor: updating ? "not-allowed" : "pointer",
-                  transition: "all 0.2s ease",
-                }}
+                className={actionStyles.secondary}
+                style={{ padding: "10px 18px", fontSize: "0.88rem" }}
               >
                 Cancel
               </button>
@@ -363,25 +335,13 @@ export default function MaintenanceSetting() {
                 type="button"
                 onClick={handleConfirmToggle}
                 disabled={updating}
+                className={isEnabled ? actionStyles.primary : actionStyles.danger}
                 style={{
                   display: "inline-flex",
                   alignItems: "center",
                   gap: "8px",
                   padding: "10px 22px",
-                  borderRadius: "10px",
                   fontSize: "0.88rem",
-                  fontWeight: "700",
-                  cursor: updating ? "not-allowed" : "pointer",
-                  background: isEnabled
-                    ? "linear-gradient(135deg, #20DF9A 0%, #18C98B 50%, #129A6A 100%)"
-                    : "linear-gradient(135deg, #f87171 0%, #ef4444 60%, #dc2626 100%)",
-                  color: isEnabled ? "#000000" : "#ffffff",
-                  border: isEnabled ? "1px solid #20DF9A" : "1px solid #ef4444",
-                  boxShadow: isEnabled
-                    ? "0 4px 16px rgba(24, 201, 139, 0.35)"
-                    : "0 4px 16px rgba(239, 68, 68, 0.35)",
-                  opacity: updating ? 0.6 : 1,
-                  transition: "all 0.2s ease",
                 }}
               >
                 <span>

@@ -47,6 +47,7 @@ import {
   Legend,
 } from "recharts";
 import CommonTable from "@/components/commonTable";
+import actionStyles from "@/components/button/actions.module.scss";
 
 export default function DashboardPage() {
   const router = useRouter();
@@ -162,10 +163,10 @@ export default function DashboardPage() {
           display: "flex",
           gap: "8px",
           marginBottom: "20px",
-          background: "#fff",
+          background: "var(--bg-surface)",
           padding: "6px",
           borderRadius: "8px",
-          border: "1px solid rgba(18, 18, 18, 0.08)",
+          border: "1px solid var(--border-light)",
           width: "fit-content",
         }}
       >
@@ -174,16 +175,10 @@ export default function DashboardPage() {
             key={v.id}
             type="button"
             onClick={() => setActiveView(v.id)}
+            className={`${actionStyles.secondary} ${activeView === v.id ? actionStyles.selected : ""}`}
             style={{
               padding: "8px 16px",
-              borderRadius: "6px",
               fontSize: "13px",
-              fontWeight: "600",
-              border: "none",
-              cursor: "pointer",
-              transition: "all 0.2s ease-in-out",
-              backgroundColor: activeView === v.id ? "var(--primary)" : "transparent",
-              color: activeView === v.id ? "#fff" : "#475569",
             }}
           >
             {v.label}
@@ -197,7 +192,7 @@ export default function DashboardPage() {
   if (userPermissions === null || (views.length > 0 && !activeView)) {
     return (
       <div className={styles.dashboardPage}>
-        <div className={styles.metricsGrid}>
+        <div className={`${styles.metricsGrid} ${styles.adminMetricsGrid}`}>
           {Array.from({ length: 4 }).map((_, idx) => (
             <div key={idx} className={styles.metricCard}>
               <div className={styles.skeletonBlock} style={{ width: "40%", height: 16 }} />
@@ -241,7 +236,7 @@ export default function DashboardPage() {
   if (loading) {
     return (
       <div className={styles.dashboardPage}>
-        <div className={styles.metricsGrid}>
+        <div className={`${styles.metricsGrid} ${styles.adminMetricsGrid}`}>
           {Array.from({ length: 4 }).map((_, idx) => (
             <div key={idx} className={styles.metricCard}>
               <div className={styles.skeletonBlock} style={{ width: "40%", height: 16 }} />
@@ -251,7 +246,7 @@ export default function DashboardPage() {
           ))}
         </div>
 
-        <div className={styles.chartsSection}>
+        <div className={`${styles.chartsSection} ${styles.registrationCharts}`}>
           <div className={styles.skeletonCard}>
             <div className={styles.skeletonBlock} style={{ width: "30%", height: 20 }} />
             <div className={styles.skeletonBlock} style={{ width: "100%", height: 200, marginTop: 24 }} />
@@ -273,17 +268,8 @@ export default function DashboardPage() {
           <p style={{ marginTop: 8, fontSize: 14, color: "var(--text-muted)" }}>{error}</p>
           <button
             onClick={() => window.location.reload()}
-            style={{
-              marginTop: 18,
-              background: "linear-gradient(135deg, #20DF9A 0%, #18C98B 50%, #129A6A 100%)",
-              color: "#000000",
-              fontWeight: 800,
-              border: "1px solid #20DF9A",
-              padding: "10px 24px",
-              borderRadius: "10px",
-              cursor: "pointer",
-              boxShadow: "0 4px 14px rgba(24, 201, 139, 0.4)"
-            }}
+            className={actionStyles.primary}
+            style={{ marginTop: 18, padding: "10px 24px" }}
           >
             Retry Connection
           </button>
@@ -300,28 +286,26 @@ export default function DashboardPage() {
 
   const directCount = stats.directRegistrations || 0;
   const referralCount = stats.referralRegistrations || 0;
-  const SOURCE_COLORS = ["#18C98B", "#129A6A", "#20DF9A", "#059669", "#10b981", "#34d399"];
+  const SOURCE_COLORS = ["var(--primary-hover)", "#818cf8", "#38bdf8", "#60a5fa", "#a78bfa"];
   const registrationSourceBreakdown = (
     Array.isArray(sourceBreakdown) && sourceBreakdown.length > 0
       ? sourceBreakdown.map((item, idx) => ({
           ...item,
           color:
             item.name?.toLowerCase() === "direct"
-              ? "#18C98B"
+              ? "var(--chart-accent)"
               : item.name?.toLowerCase() === "referral"
-              ? "#129A6A"
-              : item.color && !item.color.startsWith("#2563") && !item.color.startsWith("#3b82")
-              ? item.color
+              ? "var(--primary-dark)"
               : SOURCE_COLORS[idx % SOURCE_COLORS.length],
         }))
       : [
-          { name: "Direct", value: directCount, color: "#18C98B" },
-          { name: "Referral", value: referralCount, color: "#129A6A" },
+          { name: "Direct", value: directCount, color: "var(--chart-accent)" },
+          { name: "Referral", value: referralCount, color: "var(--primary-dark)" },
         ]
   ).filter((item) => item.value > 0);
 
   if (registrationSourceBreakdown.length === 0) {
-    registrationSourceBreakdown.push({ name: "No Data", value: 1, color: "#222222" });
+    registrationSourceBreakdown.push({ name: "No Data", value: 1, color: "var(--border-light)" });
   }
   const hasSourceData = registrationSourceBreakdown.some(item => item.name !== "No Data" && item.value > 0);
 
@@ -579,7 +563,7 @@ export default function DashboardPage() {
       return (
         <div className={styles.customTooltip}>
           <p className={styles.tooltipLabel}>{label}</p>
-          <p className={styles.tooltipValue} style={{ color: "var(--primary)" }}>{payload[0].value} New Signups</p>
+          <p className={styles.tooltipValue}>{payload[0].value} New Signups</p>
         </div>
       );
     }
@@ -604,7 +588,7 @@ export default function DashboardPage() {
     <div className={styles.dashboardPage}>
       {renderTabs()}
       {/* Metrics Grid */}
-      <div className={styles.metricsGrid}>
+      <div className={`${styles.metricsGrid} ${styles.adminMetricsGrid}`}>
         {cards.map((card, idx) => (
           <MetricCard
             key={idx}
@@ -621,7 +605,7 @@ export default function DashboardPage() {
       </div>
 
       {/* Charts Grid */}
-      <div className={styles.chartsSection}>
+      <div className={`${styles.chartsSection} ${styles.registrationCharts}`}>
         {/* Registration Source donut chart */}
         <div className={styles.chartCard}>
           <div className={styles.chartHeader}>
@@ -633,7 +617,7 @@ export default function DashboardPage() {
               </div>
             </div>
           </div>
-          <div className={styles.chartWrapper} style={{ height: 200 }}>
+          <div className={styles.chartWrapper}>
             {hasSourceData ? (
               <ResponsiveContainer width="100%" height="100%" >
                 <PieChart>
@@ -641,16 +625,15 @@ export default function DashboardPage() {
                     data={registrationSourceBreakdown}
                     cx="50%"
                     cy="50%"
-                    innerRadius={50}
-                    cornerRadius={5}
-                    outerRadius={75}
-                    paddingAngle={3}
+                    innerRadius={54}
+                    cornerRadius={2}
+                    outerRadius={77}
+                    paddingAngle={2}
                     dataKey="value"
-                    stroke="#000000"
-                    strokeWidth={2.5}
+                    stroke="none"
                   >
                     {registrationSourceBreakdown.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.color} stroke="#000000" strokeWidth={2.5} />
+                      <Cell key={`cell-${index}`} fill={entry.color} />
                     ))}
                   </Pie>
                   <Tooltip content={<CustomPieTooltip />} />
@@ -660,7 +643,7 @@ export default function DashboardPage() {
                     iconSize={9}
                     iconType="circle"
                     formatter={(value) => (
-                      <span style={{ fontSize: 11, fontWeight: 600, color: "#94a3b8" }}>{value}</span>
+                      <span style={{ fontSize: 12, fontWeight: 500, color: "var(--text-muted)" }}>{value}</span>
                     )}
                   />
                 </PieChart>
@@ -675,13 +658,13 @@ export default function DashboardPage() {
         </div>
 
  
-        <div className={`${styles.chartCard} ${styles.trendCard}`}>
+        <div className={styles.chartCard}>
           <div className={styles.chartHeader}>
             <div className={styles.chartTitleBlock}>
               <TrendingUp size={18} />
               <div>
                 <h3>Registration Trend</h3>
-                <p>Daily user signups over the last 7 days</p>
+                <p>Daily user signups</p>
               </div>
             </div>
           </div>
@@ -691,23 +674,23 @@ export default function DashboardPage() {
                 <AreaChart data={registrationTrend} margin={{ top: 15, right: 10, left: -25, bottom: 0 }}>
                   <defs>
                     <linearGradient id="colorUsers" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#18C98B" stopOpacity={0.45} />
-                      <stop offset="95%" stopColor="#18C98B" stopOpacity={0} />
+                      <stop offset="5%" stopColor="var(--chart-accent)" stopOpacity={0.26} />
+                      <stop offset="95%" stopColor="var(--chart-accent)" stopOpacity={0.02} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#1f1f1f" vertical={false} />
-                  <XAxis dataKey="date" stroke="#71717A" fontSize={11} tickLine={false} axisLine={false} />
-                  <YAxis stroke="#71717A" fontSize={11} tickLine={false} axisLine={false} allowDecimals={false} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border-light)" vertical={false} />
+                  <XAxis dataKey="date" stroke="var(--text-placeholder)" fontSize={11} minTickGap={16} tickLine={false} axisLine={false} />
+                  <YAxis stroke="var(--text-placeholder)" fontSize={11} tickLine={false} axisLine={false} allowDecimals={false} />
                   <Tooltip content={<CustomAreaTooltip />} />
                   <Area
                     type="monotone"
                     dataKey="New Users"
-                    stroke="#18C98B"
-                    strokeWidth={2.5}
+                    stroke="var(--chart-accent)"
+                    strokeWidth={2}
                     fillOpacity={1}
                     fill="url(#colorUsers)"
-                    dot={{ fill: "#FFFFFF", stroke: "#18C98B", strokeWidth: 2, r: 4 }}
-                    activeDot={{ fill: "#FFFFFF", stroke: "#18C98B", strokeWidth: 3, r: 6 }}
+                    dot={{ fill: "var(--chart-accent)", stroke: "var(--bg-surface)", strokeWidth: 1, r: 3 }}
+                    activeDot={{ fill: "var(--chart-accent)", stroke: "var(--bg-surface)", strokeWidth: 2, r: 5 }}
                   />
                 </AreaChart>
               </ResponsiveContainer>

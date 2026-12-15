@@ -365,7 +365,7 @@ export default function SendEmailTab({
       <div className={styles.sendEmailOverviewGrid}>
         <div className={styles.overviewFeatureCard}>
           <div className={styles.cardIconCircle}>
-            <Mail size={22} color="#18C98B" />
+            <Mail size={22} color="var(--primary)" />
           </div>
           <h3>Automated & Targeted Delivery</h3>
           <p>
@@ -382,7 +382,7 @@ export default function SendEmailTab({
 
         <div className={styles.overviewFeatureCard}>
           <div className={styles.cardIconCircle}>
-            <Layers size={22} color="#18C98B" />
+            <Layers size={22} color="var(--primary)" />
           </div>
           <h3>Database Email Templates</h3>
           <p>
@@ -395,7 +395,7 @@ export default function SendEmailTab({
 
         <div className={styles.overviewFeatureCard}>
           <div className={styles.cardIconCircle}>
-            <Filter size={22} color="#18C98B" />
+            <Filter size={22} color="var(--primary)" />
           </div>
           <h3>Audience Segment Filtering</h3>
           <p>
@@ -435,7 +435,7 @@ export default function SendEmailTab({
               <div className={styles.formGroup}>
                 <div className={styles.labelWithInfo}>
                   <label className={styles.fieldLabel}>
-                    <Filter size={14} color="#18C98B" />
+                    <Filter size={14} color="var(--primary)" />
                     <span>Target Audience Filter <span className={styles.required}>*</span></span>
                   </label>
                   <span className={styles.apiReadyBadge}>API Filter</span>
@@ -486,7 +486,7 @@ export default function SendEmailTab({
               {/* Sender Credential Profile */}
               <div className={styles.formGroup}>
                 <label className={styles.fieldLabel}>
-                  <Server size={14} color="#18C98B" />
+                  <Server size={14} color="var(--primary)" />
                   <span>Sender Profile / Mail Server</span>
                 </label>
                 <select
@@ -515,7 +515,7 @@ export default function SendEmailTab({
               {/* Specific Recipient Emails (emails from curl) */}
               <div className={styles.formGroup}>
                 <label className={styles.fieldLabel}>
-                  <Mail size={14} color="#18C98B" />
+                  <Mail size={14} color="var(--primary)" />
                   <span>Specific Recipient Email(s) (Optional)</span>
                 </label>
                 <input
@@ -544,13 +544,13 @@ export default function SendEmailTab({
               <div className={styles.formGroup}>
                 <div className={styles.labelWithInfo}>
                   <label className={styles.fieldLabel}>
-                    <Sparkles size={14} color="#18C98B" />
+                    <Sparkles size={14} color="var(--primary)" />
                     <span>Template Dynamic Variables ({`{{{variable_name}}}`})</span>
                   </label>
                   <button
                     type="button"
                     className={styles.apiReadyBadge}
-                    style={{ cursor: "pointer", border: "1px solid #18C98B", background: "rgba(24,201,139,0.08)" }}
+                    style={{ cursor: "pointer", border: "1px solid var(--primary)", background: "rgba(var(--primary-rgb), 0.08)" }}
                     onClick={handleAddVariable}
                   >
                     <Plus size={12} /> Add Variable
@@ -686,7 +686,7 @@ export default function SendEmailTab({
                 {selectedTemplateId !== "none" && activeTemplate && (
                   <div className={styles.selectedTemplateBanner}>
                     <div className={styles.templateInfoLeft}>
-                      <Sparkles size={16} color="#18C98B" />
+                      <Sparkles size={16} color="var(--primary)" />
                       <span>
                         Loaded Template: <strong>{activeTemplate.name}</strong> (ID: {activeTemplate.id})
                       </span>
@@ -715,7 +715,7 @@ export default function SendEmailTab({
                     {htmlMessage && (
                       <div className={styles.liveMessagePreviewBox}>
                         <div className={styles.livePreviewHeader}>
-                          <Eye size={13} color="#18C98B" />
+                          <Eye size={13} color="var(--primary)" />
                           <span>Live Message Preview</span>
                         </div>
                         <div className={styles.livePreviewIframeContainer}>
@@ -797,7 +797,7 @@ export default function SendEmailTab({
               <div className={styles.composeFormFooter}>
                 <div className={styles.footerLeftNote}>
                   <span className={styles.recipientsCountInfo}>
-                    <CheckCircle2 size={15} color="#18C98B" />
+                    <CheckCircle2 size={15} color="var(--success)" />
                     Target:{" "}
                     <strong>
                       {emails.trim()
@@ -879,7 +879,7 @@ export default function SendEmailTab({
 
             <div className={styles.simulationModalBody}>
               <div className={styles.simStatusBanner}>
-                <CheckCircle2 size={18} color="#18C98B" />
+                <CheckCircle2 size={18} color="var(--success)" />
                 <div>
                   <strong>Simulation Passed Successfully</strong>
                   <p>All configurations, permissions, and templates resolved with zero errors.</p>

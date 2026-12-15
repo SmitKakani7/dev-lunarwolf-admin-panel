@@ -8,7 +8,7 @@
 }
 
 .label {
-    color: #FFFFFF;
+    color: var(--text-main);
     font-size: 15px;
     font-weight: 600;
     line-height: normal;
@@ -19,15 +19,15 @@
 
 .wrapper {
     position: relative;
-    background: #141414;
-    border: 1px solid #262626;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-light);
     border-radius: 12px;
     transition: border-color 0.2s, box-shadow 0.2s;
     overflow: hidden;
 
     &:focus-within {
-        border-color: #18C98B;
-        box-shadow: 0 0 0 3px rgba(24, 201, 139, 0.2);
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px rgba(var(--primary-rgb), 0.2);
     }
 
     &.disabled {
@@ -52,7 +52,7 @@
         gap: 6px !important;
         padding: 0 10px 0 0 !important;
         margin: 0 !important;
-        border-right: 1px solid #262626 !important;
+        border-right: 1px solid var(--border-light) !important;
         flex-shrink: 0 !important;
     }
 
@@ -79,8 +79,8 @@
         opacity: 0 !important;
         cursor: pointer !important;
         width: 100% !important;
-        background: #0a0a0a !important;
-        color: #FFFFFF !important;
+        background: var(--bg-surface) !important;
+        color: var(--text-main) !important;
     }
     :global(.PhoneInputInput) {
         flex: 1 !important;
@@ -90,11 +90,11 @@
         padding: 0 0 0 12px !important;
         font-size: 15px !important;
         font-weight: 400 !important;
-        color: #FFFFFF !important;
-        font-family: var(--inter-tight) !important;
+        color: var(--text-main) !important;
+        font-family: var(--font-inter, Arial) !important;
 
         &::placeholder {
-            color: #71717A !important;
+            color: var(--text-placeholder) !important;
             font-size: 15px !important;
         }
     }

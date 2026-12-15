@@ -7,6 +7,7 @@ export default function Button({
   icon,
   onClick,
   type = "button",
+  variant = "primary",
   rightIcon,
   disabled,
   isLoading,
@@ -15,6 +16,7 @@ export default function Button({
     <div
       className={classNames(
         styles.button,
+        variant === "danger" && styles.danger,
         className,
         icon ? styles.buttonIconAlignment : "",
         (disabled || isLoading) ? styles.disabled : ""

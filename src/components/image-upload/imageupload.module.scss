@@ -71,13 +71,13 @@
       svg {
         height: 2rem;
         width: 2rem;
-        color: #9ca3af;
+        color: var(--text-muted);
         margin-bottom: 0.5rem;
       }
 
       p {
         font-size: 0.875rem; // text-sm
-        color: #6b7280; // text-gray-500
+        color: var(--text-placeholder); // text-gray-500
       }
     }
   }

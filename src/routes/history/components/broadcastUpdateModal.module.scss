@@ -1,8 +1,10 @@
+@use "../../../scss/actions";
+
 .modalOverlay {
   position: fixed;
   inset: 0;
   z-index: 9999;
-  background: rgba(0, 0, 0, 0.75);
+  background: var(--overlay);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   display: flex;
@@ -16,10 +18,10 @@
   position: relative;
   width: 100%;
   max-width: 680px;
-  background: #0a0a0a;
-  border: 1px solid #1f1f1f;
-  border-radius: 16px;
-  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.8), 0 0 30px rgba(24, 201, 139, 0.15);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
+  border-radius: var(--dialog-radius);
+  box-shadow: var(--popup-shadow);
   display: flex;
   flex-direction: column;
   max-height: 92vh;
@@ -33,7 +35,7 @@
   left: 0;
   right: 0;
   height: 3px;
-  background: linear-gradient(90deg, #20DF9A 0%, #18C98B 50%, #129A6A 100%);
+  background: linear-gradient(90deg, var(--primary-hover) 0%, var(--primary) 50%, var(--primary-dark) 100%);
 }
 
 .modalHeader {
@@ -47,14 +49,14 @@
     margin: 0;
     font-size: 1.15rem;
     font-weight: 700;
-    color: #f8fafc;
+    color: var(--text-main);
     letter-spacing: -0.01em;
   }
 
   p {
     margin: 4px 0 0 0;
     font-size: 0.8rem;
-    color: #94a3b8;
+    color: var(--text-muted);
   }
 }
 
@@ -67,13 +69,13 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #94a3b8;
+  color: var(--text-muted);
   cursor: pointer;
   transition: all 0.2s ease;
 
   &:hover {
     background: rgba(255, 255, 255, 0.1);
-    color: #ffffff;
+    color: var(--text-main);
   }
 }
 
@@ -84,13 +86,13 @@
   flex-direction: column;
   gap: 16px;
   scrollbar-width: thin;
-  scrollbar-color: #262626 transparent;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
 
   &::-webkit-scrollbar {
     width: 5px;
   }
   &::-webkit-scrollbar-thumb {
-    background: #262626;
+    background: var(--bg-pressed);
     border-radius: 4px;
   }
 }
@@ -113,7 +115,7 @@
   label {
     font-size: 12px;
     font-weight: 600;
-    color: #e2e8f0;
+    color: var(--text-secondary);
     letter-spacing: 0.02em;
   }
 }
@@ -126,11 +128,11 @@
   width: 100%;
   min-height: 90px;
   max-height: 180px;
-  background: #0f0f0f;
-  border: 1px solid #222222;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
   border-radius: 10px;
   padding: 12px 14px;
-  color: #ffffff;
+  color: var(--text-main);
   font-size: 14px;
   font-family: inherit;
   line-height: 1.5;
@@ -139,12 +141,12 @@
   transition: all 0.2s ease;
 
   &:focus {
-    border-color: #18C98B;
-    box-shadow: 0 0 0 3px rgba(24, 201, 139, 0.25);
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(var(--primary-rgb), 0.25);
   }
 
   &::placeholder {
-    color: #71717A;
+    color: var(--text-placeholder);
   }
 }
 
@@ -159,9 +161,9 @@
   min-width: 70px;
   padding: 8px 12px;
   border-radius: 8px;
-  background: #14161a;
+  background: var(--bg-hover);
   border: 1px solid rgba(255, 255, 255, 0.08);
-  color: #94a3b8;
+  color: var(--text-muted);
   font-size: 12px;
   font-weight: 600;
   text-align: center;
@@ -170,14 +172,14 @@
   text-transform: capitalize;
 
   &:hover {
-    background: #1b1f24;
-    color: #f8fafc;
+    background: var(--bg-pressed);
+    color: var(--text-main);
   }
 
   &.activeLow {
     background: rgba(148, 163, 184, 0.15);
     border-color: #94a3b8;
-    color: #f8fafc;
+    color: var(--text-main);
   }
 
   &.activeNormal {
@@ -202,7 +204,7 @@
 /* ── Live Preview Box ── */
 .previewBox {
   background: rgba(15, 18, 24, 0.8);
-  border: 1px solid rgba(32, 223, 154, 0.2);
+  border: 1px solid rgba(var(--primary-rgb), 0.2);
   border-radius: 12px;
   padding: 16px;
   display: flex;
@@ -219,7 +221,7 @@
 .previewLabel {
   font-size: 11px;
   font-weight: 700;
-  color: #20DF9A;
+  color: var(--primary-hover);
   text-transform: uppercase;
   letter-spacing: 0.05em;
   display: flex;
@@ -228,7 +230,7 @@
 }
 
 .previewCard {
-  background: #0d0e12;
+  background: var(--bg-surface);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 10px;
   padding: 14px;
@@ -240,13 +242,13 @@
 .previewTitle {
   font-size: 0.98rem;
   font-weight: 700;
-  color: #ffffff;
+  color: var(--text-main);
   margin: 0;
 }
 
 .previewMessage {
   font-size: 0.86rem;
-  color: #94a3b8;
+  color: var(--text-muted);
   line-height: 1.5;
   margin: 0;
   white-space: pre-wrap;
@@ -256,7 +258,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  color: #20DF9A;
+  color: var(--primary-hover);
   font-size: 0.82rem;
   font-weight: 600;
   text-decoration: underline;
@@ -264,6 +266,7 @@
 
 .modalFooter {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
   gap: 12px;
@@ -273,42 +276,23 @@
 }
 
 .cancelBtn {
-  background: transparent;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  color: #94a3b8;
+  @include actions.secondary;
   padding: 9px 18px;
-  border-radius: 8px;
   font-size: 0.88rem;
-  font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s ease;
 
-  &:hover {
-    background: rgba(255, 255, 255, 0.05);
-    color: #ffffff;
-  }
 }
 
 .submitBtn {
+  @include actions.primary;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  background: linear-gradient(135deg, #20DF9A 0%, #18C98B 50%, #129A6A 100%);
-  color: #000000;
-  border: 1px solid #20DF9A;
   padding: 9px 22px;
-  border-radius: 8px;
   font-size: 0.88rem;
-  font-weight: 700;
   cursor: pointer;
-  box-shadow: 0 4px 14px rgba(24, 201, 139, 0.3);
-  transition: all 0.2s ease;
 
-  &:hover:not(:disabled) {
-    transform: translateY(-1px);
-    box-shadow: 0 6px 18px rgba(24, 201, 139, 0.4);
-  }
 
   &:disabled {
     opacity: 0.5;

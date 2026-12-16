@@ -166,13 +166,13 @@ export async function fetchDashboardData(roleId = null, region = null) {
     const params = {};
     if (roleId) params.role_id = roleId;
     if (region) params.region = region;
-    const res = await axiosInstance.get("/dashboard/admin", { params });
+    const res = await axiosInstance.get("/admin/dashboard", { params });
     if (res?.data) {
-      console.log("Dashboard loaded from Backend API /dashboard/admin with region:", region, res.data);
+      console.log("Dashboard loaded from Backend API /admin/dashboard with region:", region, res.data);
       return normalizeAdminDashboardResponse(res.data);
     }
   } catch (apiErr) {
-    console.warn("Backend API /dashboard/admin fetch failed or not active, falling back to direct database query:", apiErr?.message || apiErr);
+    console.warn("Backend API /admin/dashboard fetch failed or not active, falling back to direct database query:", apiErr?.message || apiErr);
   }
 
 

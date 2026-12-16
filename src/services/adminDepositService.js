@@ -231,7 +231,7 @@ async function fetchDepositsFromSupabase(queryParams = {}) {
 export const fetchDepositStats = async () => {
   try {
     const response = await axiosInstance.get(
-      `${API_BASE_URL}/api/v1/admin/deposits/stats`
+      `${API_BASE_URL}/admin/deposits/stats`
     );
     if (response?.data?.success && response?.data?.data) {
       return response.data.data;
@@ -288,7 +288,7 @@ export const fetchDepositsList = async ({
   }
 
   try {
-    const response = await axiosInstance.get(`${API_BASE_URL}/api/v1/admin/deposits`, {
+    const response = await axiosInstance.get(`${API_BASE_URL}/admin/deposits`, {
       params,
     });
     let payload = null;
@@ -390,7 +390,7 @@ export const fetchDepositDetail = async (depositId) => {
 
   try {
     const response = await axiosInstance.get(
-      `${API_BASE_URL}/api/v1/admin/deposits/${depositId}`
+      `${API_BASE_URL}/admin/deposits/${depositId}`
     );
     if (response?.data?.success && response?.data?.data) {
       return response.data.data;

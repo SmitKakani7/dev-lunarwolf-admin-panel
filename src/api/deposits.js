@@ -3,7 +3,7 @@ import { fetchWithAuth } from "@/lib/fetchWithAuth";
 import { supabase } from "@/lib/supabaseClient";
 
 const BACKEND_DEPOSITS_URL = "/admin/deposits";
-const LOCAL_API_URL = "/api/v1/admin/deposits";
+const LOCAL_API_URL = "/admin/deposits";
 
 // Fallback mock stats if everything is completely unreachable
 const MOCK_STATS = {

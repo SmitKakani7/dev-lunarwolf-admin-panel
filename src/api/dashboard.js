@@ -10,5 +10,5 @@ export const getAdminDashboardDataApi = (roleId = null, region = null) => {
   const params = {};
   if (roleId) params.role_id = roleId;
   if (region) params.region = region;
-  return axiosInstance.get("/dashboard/admin", { params });
+  return axiosInstance.get("/admin/dashboard", { params });
 };

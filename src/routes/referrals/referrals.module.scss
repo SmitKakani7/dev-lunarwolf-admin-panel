@@ -677,11 +677,11 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  flex-shrink: 0;
   gap: 8px;
   margin-bottom: 22px;
   border-bottom: 1px solid var(--border-subtle);
   padding-bottom: 12px;
-  overflow-x: auto;
 }
 
 .tabButton {

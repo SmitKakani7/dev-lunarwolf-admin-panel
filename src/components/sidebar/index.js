@@ -66,6 +66,7 @@ const NAV_ITEMS = [
   { path: "/admin/referral-plan-addons", label: "Referral Plan Addons", icon: Gift },
   { path: "/brokers", label: "Brokers", icon: Building2 },
   { path: "/broker-credits", label: "Broker Credits Request", icon: ShieldCheck },
+  { path: "/telegram-community", label: "Telegram Community", icon: Send },
   { path: "/history", label: "History", icon: CourseCategoriesIcon },
   // { path: "/crm", label: "CRM", icon: UtilityIcon },
   // { path: "/hrms", label: "HRMS", icon: Briefcase },

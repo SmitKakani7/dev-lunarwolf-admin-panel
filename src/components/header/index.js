@@ -17,6 +17,7 @@ const ROUTE_TITLES = {
   "/admin/referral-plan-addons": "Referral Plan Addons",
   "/brokers": "Brokers",
   "/broker-credits": "Broker Credit Requests",
+  "/telegram-community": "Telegram Community",
   "/history": "History",
   "/crm": "CRM",
   "/hrms": "HRMS",

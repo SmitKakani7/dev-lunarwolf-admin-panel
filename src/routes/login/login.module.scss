@@ -1,19 +1,11 @@
-@use "../../scss/actions";
-
+@use "../../scss/authBackdrop" as backdrop;
 @use "../../scss/main.scss" as *;
 @use "../../scss/breakpoints/breakpoints.scss" as *;
 @use "../../scss/font/font.scss" as *;
 
 .loginpageWrapper {
+  @include backdrop.auth-right-page;
   position: relative;
-  min-height: 100dvh;
-  padding: 40px 20px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background:
-    radial-gradient(ellipse at 50% 20%, rgba(21, 71, 99, 0.4), transparent 62%),
-    var(--bg-shell);
 
   >* {
     position: relative;
@@ -21,48 +13,55 @@
   }
 
   .loginbox {
-    max-width: 460px;
-    border-radius: 12px;
-    border: 1px solid var(--border-light);
-    background: var(--panel-background);
-    box-shadow: var(--popup-shadow);
-    padding: 0 clamp(20px, 5vw, 32px) 28px;
+    @include backdrop.glass-card;
     width: 100%;
+    max-width: 460px;
+    padding: 36px 34px;
     overflow: hidden;
+
+    // Match reference dark-navy input styling inside the glass card
+    --control-background: #0a1520;
+    --control-radius: 8px;
+    --border-light: rgba(255, 255, 255, 0.08);
+    --primary: #00b7ff;
+    --primary-light: rgba(0, 183, 255, 0.14);
+    --text-main: #ffffff;
+    --text-placeholder: rgba(255, 255, 255, 0.35);
+
+    @media (width > 1024px) {
+      grid-column: 2;
+    }
+
+    @include respond-to('sm') {
+      grid-row: 2;
+      padding: 28px 20px;
+    }
+
+    input:-webkit-autofill,
+    input:-webkit-autofill:hover,
+    input:-webkit-autofill:focus,
+    input:-webkit-autofill:active,
+    input:autofill,
+    input:autofill:hover,
+    input:autofill:focus,
+    input:autofill:active {
+      -webkit-box-shadow: 0 0 0 1000px #0a1520 inset;
+      box-shadow: 0 0 0 1000px #0a1520 inset;
+      -webkit-text-fill-color: #ffffff;
+      color: #ffffff;
+      caret-color: #00b7ff;
+      border-radius: 7px;
+      transition: background-color 9999999s ease-in-out 0s, color 9999999s ease-in-out 0s;
+    }
   }
 
   .box {
     .topColorBand {
-      height: 110px;
       position: relative;
       display: flex;
       align-items: center;
       justify-content: center;
-
-      &::before {
-        content: "";
-        position: absolute;
-        top: -95px;
-        left: 50%;
-        transform: translateX(-50%);
-        width: 320px;
-        height: 140px;
-        border-radius: 50%;
-        background: radial-gradient(ellipse, rgba(var(--primary-rgb), 0.22), transparent 72%);
-        filter: blur(40px);
-        z-index: 0;
-      }
-
-      .gridImage {
-        position: absolute;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-        opacity: 0.06;
-        pointer-events: none;
-      }
+      margin-bottom: 22px;
 
       .logo {
         display: block;
@@ -71,33 +70,65 @@
         width: 192px;
         max-width: 100%;
         height: auto;
+
+        @include respond-to('sm') {
+          width: 164px;
+        }
       }
     }
   }
 
   .bottomSpacing {
-    padding: 0 0 24px 0;
+    padding: 0 0 20px 0;
   }
 
   .loginButton {
     width: 100%;
-    padding: 24px 0 0 0;
+    padding: 22px 0 0 0;
 
     button {
-      @include actions.primary;
       position: relative;
-      display: flex;
+      display: inline-flex;
       align-items: center;
-      gap: 12px;
-      padding: 14px 20px;
-      font-size: 14px;
       justify-content: center;
-      font-family: inherit;
-      font-style: normal;
-      cursor: pointer;
-      line-height: normal;
+      gap: 8px;
       width: 100%;
+      height: 48px;
+      border-radius: 9999px;
+      background: #ffffff;
+      color: #000000;
+      font-size: 16px;
+      font-family: inherit;
+      font-weight: 700;
+      line-height: normal;
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      cursor: pointer;
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+      box-shadow:
+        0 4px 14px rgba(0, 0, 0, 0.4),
+        0 0 20px rgba(0, 183, 255, 0.25);
 
+      svg {
+        transition: transform 0.2s ease;
+      }
+
+      &:hover:not(:disabled) {
+        background: #e8f7ff;
+        color: #000000;
+        border-color: #00b7ff;
+        box-shadow:
+          0 6px 22px rgba(0, 0, 0, 0.45),
+          0 0 26px rgba(0, 183, 255, 0.5);
+        transform: translateY(-1px);
+
+        svg {
+          transform: translateX(3px);
+        }
+      }
+
+      &:active:not(:disabled) {
+        transform: translateY(0);
+      }
 
       &:disabled {
         opacity: 0.6;
@@ -118,7 +149,7 @@
     gap: 10px;
 
     label {
-      color: var(--text-secondary);
+      color: rgba(255, 255, 255, 0.72);
       font-size: 14px;
       font-style: normal;
       font-weight: 400;
@@ -129,7 +160,7 @@
     input[type="checkbox"] {
       -webkit-appearance: none;
       appearance: none;
-      border: 1px solid var(--border-strong);
+      border: 1px solid rgba(255, 255, 255, 0.22);
       border-radius: 4px;
       width: 16px;
       height: 16px;
@@ -137,12 +168,12 @@
       padding: 0;
       cursor: pointer;
       position: relative;
-      background-color: var(--bg-elevated);
+      background-color: #0a1520;
       transition: 0.2s all ease-in-out;
 
       &:checked {
-        background-color: var(--primary);
-        border-color: var(--primary);
+        background-color: #00b7ff;
+        border-color: #00b7ff;
       }
 
       &:checked::after {
@@ -152,7 +183,7 @@
         left: 4px;
         width: 4px;
         height: 8px;
-        border: solid var(--primary-btn-text);
+        border: solid #030303;
         border-width: 0 2px 2px 0;
         transform: rotate(45deg);
       }
@@ -167,13 +198,17 @@
     padding: 0 0 24px;
 
     h1 {
-      color: var(--text-main);
-      font-size: 22px;
+      color: #ffffff;
+      font-size: 26px;
       font-style: normal;
-      font-weight: 650;
-      line-height: normal;
+      font-weight: 700;
+      line-height: 1.2;
       margin: 0;
       @include font-bold;
+
+      @include respond-to('sm') {
+        font-size: 22px;
+      }
     }
   }
 
@@ -184,7 +219,7 @@
     .eyeButton {
       position: absolute;
       right: 16px;
-      top: 55px;
+      top: 51px;
       transform: translateY(-50%);
       background: transparent;
       border: none;
@@ -194,8 +229,8 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      opacity: 0.6;
-      transition: opacity 0.2s;
+      opacity: 0.85;
+      transition: opacity 0.2s, transform 0.15s ease;
 
       &:hover {
         opacity: 1;
@@ -203,7 +238,6 @@
 
       img {
         display: block;
-        filter: brightness(0) invert(1);
       }
     }
 

@@ -1,0 +1,70 @@
+@use './breakpoints/breakpoints.scss' as *;
+
+@mixin moonlit-scene {
+    --auth-scene-base: #0a1829;
+    --auth-scene-wash: linear-gradient(90deg, rgb(5 14 26 / 53%), rgb(5 14 26 / 32%) 34%, transparent 50%, rgb(5 14 26 / 43%) 69%, rgb(5 14 26 / 57%));
+    --auth-scene-floor: linear-gradient(0deg, rgb(4 12 23 / 56%), transparent 35%);
+    --auth-scene-y: 42%;
+    --auth-form-surface: rgb(9 23 40 / 85%);
+    --auth-form-edge: rgb(129 217 255 / 23%);
+    --auth-form-shadow: rgb(2 10 20 / 36%);
+    background-color: var(--auth-scene-base);
+    background-image:
+        var(--auth-scene-wash),
+        var(--auth-scene-fade, var(--auth-scene-floor)),
+        url('/assets/images/login-wolf-moonlit-valley.webp');
+    background-position: center, center, var(--auth-scene-x, center) var(--auth-scene-y);
+    background-repeat: no-repeat;
+    background-size: auto, auto, cover;
+
+    @media (min-aspect-ratio: 23/10) {
+        --auth-scene-y: 57%;
+    }
+
+    @include respond-to('sm') {
+        --auth-scene-x: 51%;
+        --auth-scene-y: -5dvh;
+        --auth-scene-fade: linear-gradient(
+            180deg,
+            transparent max(0px, calc(45vw + var(--auth-scene-y))),
+            var(--auth-scene-base) calc(56vw + var(--auth-scene-y))
+        );
+        background-size: auto, auto, 100% auto;
+    }
+}
+
+@mixin auth-right-page {
+    @include moonlit-scene;
+
+    width: 100%;
+    min-height: 100dvh;
+    box-sizing: border-box;
+    display: grid;
+    align-items: center;
+    justify-items: center;
+    padding: 20px;
+
+    @media (width > 1024px) {
+        grid-template-columns: 57% 43%;
+    }
+
+    @include respond-to('sm') {
+        padding: 10px 16px;
+        grid-template-rows: minmax(max(0px, calc(46vw + var(--auth-scene-y))), 1fr) auto minmax(0px, 1fr);
+    }
+}
+
+@mixin glass-card {
+    border: 1px solid var(--auth-form-edge);
+    border-radius: 22px;
+    background: var(--auth-form-surface);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    box-shadow: 0 18px 60px var(--auth-form-shadow);
+
+    @include respond-to('md') {
+        border-radius: 18px;
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+    }
+}

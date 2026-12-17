@@ -12,7 +12,6 @@ const EmailIcon = "/assets/icons/email.svg";
 const LockIcon = "/assets/icons/lock.svg";
 const EyeOpenIcon = "/assets/icons/Eye.svg";
 const EyeCloseIcon = "/assets/icons/lockeye.svg";
-const grid = "/assets/icons/grid.svg";
 
 export default function Login() {
   const { login, loading } = useAuth();
@@ -121,7 +120,6 @@ export default function Login() {
           className={styles.box}
         >
           <div className={styles.topColorBand}>
-            <img src={grid} className={styles.gridImage} alt="" />
             <img src={Logo} className={styles.logo} alt="Lunar Wolf" width={588} height={148} />
           </div>
           <div className={styles.contnet}>
@@ -189,7 +187,7 @@ export default function Login() {
           <div className={styles.loginButton}>
             <button type="submit" disabled={loading}>
               <span>{loading ? "Logging in..." : "Log in"}</span>
-              <ArrowRight size={18} strokeWidth={2.5} />
+              {!loading && <ArrowRight size={16} strokeWidth={2.4} />}
             </button>
           </div>
         </form>

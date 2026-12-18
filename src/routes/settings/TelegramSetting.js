@@ -146,7 +146,7 @@ export default function TelegramSetting() {
           <div className={styles.formField}>
             <Input
               label="Bot Username *"
-              placeholder="e.g. ChronosXSignalBot"
+              placeholder="e.g. LunarWolfSignalBot"
               value={botUsername}
               onChange={(e) => {
                 setBotUsername(e.target.value.trimStart());
@@ -162,7 +162,7 @@ export default function TelegramSetting() {
           <div className={styles.formField}>
             <Input
               label="General Channel ID *"
-              placeholder="e.g. @ChronosXGeneralTest"
+              placeholder="e.g. @LunarWolfGeneralTest"
               value={channelId}
               onChange={(e) => {
                 setChannelId(e.target.value.trimStart());
@@ -171,7 +171,7 @@ export default function TelegramSetting() {
               error={errors.channelId}
             />
             <span className={styles.fieldDescription}>
-              Telegram channel handle (e.g. @ChronosXGeneralTest) or channel ID.
+              Telegram channel handle (e.g. @LunarWolfGeneralTest) or channel ID.
             </span>
           </div>
 

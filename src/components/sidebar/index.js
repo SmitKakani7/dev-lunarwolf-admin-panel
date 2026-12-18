@@ -72,7 +72,6 @@ const NAV_ITEMS = [
   // { path: "/hrms", label: "HRMS", icon: Briefcase },
   // { path: "/expenses", label: "Expenses", icon: Receipt },
   { path: "/emails", label: "Email Marketing", icon: Mail },
-  { path: "/newsletter", label: "Newsletter", icon: Mail },
   { path: "/contact-inquiries", label: "Contact Inquiries", icon: MessageSquareText },
   { path: "/white-label-inquiries", label: "White Label Inquiries", icon: Layers },
   { path: "/customer-support", label: "Customer Support", icon: Headphones },

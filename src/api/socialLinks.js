@@ -11,7 +11,7 @@ export const DEFAULT_SOCIAL_PLATFORMS = [
   {
     platform: "youtube",
     label: "YouTube",
-    url: "https://www.youtube.com/@Chronosx_Official",
+    url: "https://www.youtube.com/@LunarWolf_Official",
     is_active: true,
     sort_order: 2,
   },
@@ -25,21 +25,21 @@ export const DEFAULT_SOCIAL_PLATFORMS = [
   {
     platform: "instagram",
     label: "Instagram",
-    url: "https://www.instagram.com/chronosx_official/",
+    url: "https://www.instagram.com/lunarwolf_official/",
     is_active: true,
     sort_order: 4,
   },
   {
     platform: "telegram",
     label: "Telegram",
-    url: "https://t.me/chronosxofficial",
+    url: "https://t.me/lunarwolfofficial",
     is_active: true,
     sort_order: 5,
   },
   {
     platform: "x",
     label: "X / Twitter",
-    url: "https://x.com/ChronosX_Official",
+    url: "https://x.com/LunarWolf_Official",
     is_active: true,
     sort_order: 6,
   },
@@ -53,7 +53,7 @@ export const DEFAULT_SOCIAL_PLATFORMS = [
   {
     platform: "email",
     label: "EMAIL",
-    url: "support@chronosx.com | Average response time: < 15 mins",
+    url: "support@lunarwolf.ai | Average response time: < 15 mins",
     is_active: true,
     sort_order: 10,
   },

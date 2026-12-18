@@ -762,7 +762,7 @@ function CrmPageInner() {
                       <Layers size={18} />
                       <div>
                         <h4>Product Interest Level</h4>
-                        <p>Breakdown of leads based on interest in ChronosX tools</p>
+                        <p>Breakdown of leads based on interest in Lunar Wolf tools</p>
                       </div>
                     </div>
                     <div className={styles.chartCanvas} style={{ height: 260 }}>

@@ -192,7 +192,7 @@ export default function BroadcastUpdateModal({ onClose, onSuccess }) {
                 <label>Feature Link / URL (Optional)</label>
                 <input
                   type="text"
-                  placeholder="e.g. https://chronosx.com/scanner"
+                  placeholder="e.g. https://lunarwolf.ai/scanner"
                   value={link}
                   onChange={(e) => setLink(e.target.value.trim())}
                   disabled={loading}

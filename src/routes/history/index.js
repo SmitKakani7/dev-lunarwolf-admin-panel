@@ -310,14 +310,17 @@ function HistoryPageInner() {
         )}
 
         {/* Navigation Tabs */}
-        <div className={styles.tabs}>
+        <div className={styles.tabs} role="tablist" aria-label="History sections">
           {TABS.map((tab) => (
             <button
               key={tab.key}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === tab.key}
               className={`${styles.tab} ${activeTab === tab.key ? styles.activeTab : ""}`}
               onClick={() => handleTabChange(tab.key)}
             >
-              {tab.label}
+              <span>{tab.label}</span>
               <span className={styles.tabBadge}>{tabBadge(tab.key)}</span>
             </button>
           ))}
@@ -483,9 +486,10 @@ function HistoryPageInner() {
               {/* Filter Strip */}
               <div className={styles.creditFilterBar}>
                 <div className={styles.filterGroup}>
-                  <label className={styles.filterLabel}>Filter by User:</label>
-                  <div style={{ minWidth: 240 }}>
+                  <label className={styles.filterLabel}>Filter by User</label>
+                  <div className={styles.filterSelectUser}>
                     <StyledSelect
+                      size="small"
                       options={[
                         { value: "all", label: "All Users", email: "View all user allocations" },
                         ...userOptions,
@@ -503,9 +507,10 @@ function HistoryPageInner() {
                 </div>
 
                 <div className={styles.filterGroup}>
-                  <label className={styles.filterLabel}>Type:</label>
-                  <div style={{ minWidth: 160 }}>
+                  <label className={styles.filterLabel}>Type</label>
+                  <div className={styles.filterSelectType}>
                     <StyledSelect
+                      size="small"
                       options={[
                         { value: "all", label: "All Types" },
                         { value: "add", label: "Credits Added" },
@@ -522,8 +527,23 @@ function HistoryPageInner() {
                   </div>
                 </div>
 
+                {(creditUserFilter?.value !== "all" || creditTypeFilter?.value !== "all") && (
+                  <button
+                    type="button"
+                    className={styles.clearFilterBtn}
+                    onClick={() => {
+                      setCreditUserFilter({ value: "all", label: "All Users" });
+                      setCreditTypeFilter({ value: "all", label: "All Types" });
+                      setCPage(1);
+                    }}
+                  >
+                    Reset
+                  </button>
+                )}
+
                 <div className={styles.filterStats}>
-                  Total Records: <strong>{creditPagination.total}</strong>
+                  <span>Total Records</span>
+                  <strong>{creditPagination.total}</strong>
                 </div>
               </div>
 

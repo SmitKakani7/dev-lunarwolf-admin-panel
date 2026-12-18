@@ -67,12 +67,6 @@ export const SYSTEM_PERMISSIONS = [
     path: "/emails"
   },
   {
-    name: "newsletter",
-    label: "Newsletter Module",
-    description: "Access to manage newsletter subscribers",
-    path: "/newsletter"
-  },
-  {
     name: "contact_inquiries",
     label: "Contact Inquiries Module",
     description: "Access to view and manage contact form inquiries",
@@ -216,10 +210,6 @@ export function getPermissionModule(name) {
     return { name: "expenses", label: "Expenses & Reimbursements Module", description: "Access to company expenses and employee reimbursement requests" };
   }
   
-  // Newsletter Module
-  if (n === "newsletter" || n.startsWith("newsletter_") || n.includes("newsletter") || n.includes("subscriber")) {
-    return { name: "newsletter", label: "Newsletter Module", description: "Access to manage newsletter subscribers" };
-  }
   // White Label Inquiries Module
   if (n === "white_label_inquiries" || n.startsWith("white_label_") || n.includes("white_label") || n.includes("whitelabel")) {
     return { name: "white_label_inquiries", label: "White Label Inquiries Module", description: "Access to view and manage institutional white-label inquiries" };

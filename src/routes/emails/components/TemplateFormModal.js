@@ -157,7 +157,7 @@ export default function TemplateFormModal({
               </label>
               <input
                 type="text"
-                placeholder="e.g. Welcome to ChronosX!"
+                placeholder="e.g. Welcome to Lunar Wolf!"
                 value={subject}
                 onChange={(e) => {
                   setSubject(e.target.value);

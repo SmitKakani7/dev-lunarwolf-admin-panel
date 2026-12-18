@@ -789,7 +789,7 @@ export const downloadReferralTree = async (userId, userName = "") => {
     doc.setFontSize(8.5);
     doc.setTextColor(120, 120, 120);
     doc.setFont("helvetica", "normal");
-    doc.text(`Generated on: ${dateFormatted}   |   Platform: ChronosX Admin System`, 14, 26);
+    doc.text(`Generated on: ${dateFormatted}   |   Platform: Lunar Wolf Admin System`, 14, 26);
 
     // Referrer Profile Summary Card
     doc.setFillColor(245, 247, 250);
@@ -890,7 +890,7 @@ export const downloadReferralTree = async (userId, userName = "") => {
         const pageCount = doc.internal.getNumberOfPages();
         doc.setFontSize(7.5);
         doc.setTextColor(148, 163, 184);
-        doc.text("ChronosX Confidential Referral Audit Report", 14, 202);
+        doc.text("Lunar Wolf Confidential Referral Audit Report", 14, 202);
         doc.text(`Page ${pageCount}`, 280, 202, { align: "right" });
       },
     });

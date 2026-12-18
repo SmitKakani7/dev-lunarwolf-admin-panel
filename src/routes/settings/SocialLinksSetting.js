@@ -140,13 +140,13 @@ function getTestHref(string, platform = "") {
 // Available platform presets
 const PLATFORM_PRESETS = [
   { platform: "discord", label: "Discord", defaultUrl: "https://discord.gg/uPTwM59wY" },
-  { platform: "youtube", label: "YouTube", defaultUrl: "https://www.youtube.com/@Chronosx_Official" },
+  { platform: "youtube", label: "YouTube", defaultUrl: "https://www.youtube.com/@LunarWolf_Official" },
   { platform: "facebook", label: "Facebook", defaultUrl: "https://www.facebook.com/profile.php?id=61594721187286" },
-  { platform: "instagram", label: "Instagram", defaultUrl: "https://www.instagram.com/chronosx_official/" },
-  { platform: "telegram", label: "Telegram", defaultUrl: "https://t.me/chronosxofficial" },
-  { platform: "x", label: "X / Twitter", defaultUrl: "https://x.com/ChronosX_Official" },
+  { platform: "instagram", label: "Instagram", defaultUrl: "https://www.instagram.com/lunarwolf_official/" },
+  { platform: "telegram", label: "Telegram", defaultUrl: "https://t.me/lunarwolfofficial" },
+  { platform: "x", label: "X / Twitter", defaultUrl: "https://x.com/LunarWolf_Official" },
   { platform: "whatsapp", label: "WhatsApp", defaultUrl: "+971 56 884 0900" },
-  { platform: "email", label: "EMAIL", defaultUrl: "support@chronosx.com | Average response time: < 15 mins" },
+  { platform: "email", label: "EMAIL", defaultUrl: "support@lunarwolf.ai | Average response time: < 15 mins" },
   { platform: "phone", label: "PHONE", defaultUrl: "+971 56 884 0900 | WhatsApp & Phone Support (24/7)" },
   { platform: "address", label: "OFFICE ADDRESS", defaultUrl: "Dubai, UAE | Global Financial Intelligence Centre" },
   { platform: "linkedin", label: "LinkedIn", defaultUrl: "https://linkedin.com/company/" },
@@ -477,7 +477,7 @@ export default function SocialLinksSetting() {
     if (!modalUrl.trim() || !isValidContactOrUrl(modalUrl, finalSlug)) {
       toast.error(
         finalSlug === "email"
-          ? "Please enter a valid email address (e.g. support@chronosx.com)."
+          ? "Please enter a valid email address (e.g. support@lunarwolf.ai)."
           : finalSlug === "phone"
           ? "Please enter a valid phone number (e.g. +971 56 884 0900)."
           : finalSlug === "whatsapp" || finalSlug === "contact_whatsapp"
@@ -900,7 +900,7 @@ export default function SocialLinksSetting() {
                             value={link.url || ""}
                             placeholder={
                               link.platform === "email"
-                                ? "support@chronosx.com | Average response time: < 15 mins"
+                                ? "support@lunarwolf.ai | Average response time: < 15 mins"
                                 : link.platform === "phone"
                                 ? "+971 56 884 0900 | WhatsApp & Phone Support (24/7)"
                                 : link.platform === "whatsapp" || link.platform === "contact_whatsapp"
@@ -1119,7 +1119,7 @@ export default function SocialLinksSetting() {
                   className={styles.cellInput}
                   placeholder={
                     modalPlatform === "email"
-                      ? "support@chronosx.com | Average response time: < 15 mins"
+                      ? "support@lunarwolf.ai | Average response time: < 15 mins"
                       : modalPlatform === "phone"
                       ? "+971 56 884 0900 | WhatsApp & Phone Support (24/7)"
                       : modalPlatform === "whatsapp" || modalPlatform === "contact_whatsapp"
@@ -1136,7 +1136,7 @@ export default function SocialLinksSetting() {
                   {modalPlatform === "whatsapp" || modalPlatform === "contact_whatsapp"
                     ? "Accepts phone number (+971 56 884 0900) or direct link (https://wa.me/971568840900)."
                     : modalPlatform === "email" || modalPlatform === "phone" || modalPlatform === "address"
-                    ? "Format: <Value> | <Helper Text> (e.g. support@chronosx.com | Average response time: < 15 mins)"
+                    ? "Format: <Value> | <Helper Text> (e.g. support@lunarwolf.ai | Average response time: < 15 mins)"
                     : "Full public URL including protocol (https://)."}
                 </span>
               </div>

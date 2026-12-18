@@ -453,7 +453,6 @@ export default function AdminLayout({ children }) {
       "/crm",
       "/hrms",
       "/expenses",
-      "/newsletter",
       "/contact-inquiries",
       "/white-label-inquiries",
       "/customer-support",

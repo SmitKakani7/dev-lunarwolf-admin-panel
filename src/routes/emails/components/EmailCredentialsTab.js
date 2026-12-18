@@ -149,7 +149,7 @@ export default function EmailCredentialsTab({
               Boolean(cred.smtp_host?.includes("office365"));
 
             const senderEmail = cred.ms_sender_email || cred.from_email || "";
-            const fromName = cred.from_name || "CHronosX";
+            const fromName = cred.from_name || "Lunar Wolf";
 
             return (
               <div
@@ -794,7 +794,7 @@ function CredentialFormModal({
               <label className={styles.fieldLabel}>From Sender Name</label>
               <input
                 type="text"
-                placeholder="e.g. ChronosX Support"
+                placeholder="e.g. Lunar Wolf Support"
                 value={fromName}
                 onChange={(e) => setFromName(e.target.value)}
                 className={styles.inputField}

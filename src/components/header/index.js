@@ -22,7 +22,6 @@ const ROUTE_TITLES = {
   "/crm": "CRM",
   "/hrms": "HRMS",
   "/expenses": "Expenses",
-  "/newsletter": "Newsletter Subscribers",
   "/contact-inquiries": "Contact Inquiries",
   "/white-label-inquiries": "White Label Inquiries",
   "/customer-support": "Customer Support",

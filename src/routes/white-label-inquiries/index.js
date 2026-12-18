@@ -1094,7 +1094,7 @@ function StatusBadge({ status }) {
                     <span>Internal Meeting Logs & Administrator Notes</span>
                   </div>
                   <span className={styles.notesHint}>
-                    Visible only to ChronosX Admin team
+                    Visible only to Lunar Wolf Admin team
                   </span>
                 </div>
                 <textarea

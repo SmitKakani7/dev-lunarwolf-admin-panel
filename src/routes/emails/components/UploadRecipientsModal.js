@@ -111,7 +111,7 @@ export default function UploadRecipientsModal({ isOpen, onClose, onApplyRecipien
   };
 
   const handleDownloadSample = () => {
-    const csvContent = "email,name\njohn.doe@example.com,John Doe\njane.smith@example.com,Jane Smith\nalex@chronosx.io,Alex Rivera\n";
+    const csvContent = "email,name\njohn.doe@example.com,John Doe\njane.smith@example.com,Jane Smith\nalex@lunarwolf.ai,Alex Rivera\n";
     const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");

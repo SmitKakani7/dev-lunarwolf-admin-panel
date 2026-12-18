@@ -192,7 +192,6 @@ function RolePermissionsModal({ role, allPermissions, onClose, onSave, saving })
       crm: { name: "crm", label: "CRM Module", description: "Access to CRM dashboards and leads list", children: [] },
       hrms: { name: "hrms", label: "HRMS Module", description: "Access to employee attendance, leaves, and salary", children: [] },
       expenses: { name: "expenses", label: "Expenses Module", description: "Access to employee and company expenses", children: [] },
-      newsletter: { name: "newsletter", label: "Newsletter Module", description: "Access to manage newsletter subscribers", children: [] },
       history: { name: "history", label: "History Log Module", description: "Access to activity logs and history data", children: [] },
       referrals: { name: "referrals", label: "Referrals Module", description: "Access to viewing and searching user referrals", children: [] },
       support_tickets: { name: "support_tickets", label: "Customer Support", description: "Access to customer support ticket queue and management", children: [] },
@@ -216,7 +215,7 @@ function RolePermissionsModal({ role, allPermissions, onClose, onSave, saving })
         modulesMap[mod.name].id = p.id;
         modulesMap[mod.name].description = p.description || modulesMap[mod.name].description;
       } else {
-        if (mod.name === "expenses" || mod.name === "newsletter" || mod.name === "referrals") {
+        if (mod.name === "expenses" || mod.name === "referrals") {
           return;
         }
         modulesMap[mod.name].children.push({
@@ -377,7 +376,6 @@ function RolePermissionsViewModal({ role, allPermissions, onClose }) {
       crm: { name: "crm", label: "CRM Module", description: "Access to CRM dashboards and leads list", children: [] },
       hrms: { name: "hrms", label: "HRMS Module", description: "Access to employee attendance, leaves, and salary", children: [] },
       expenses: { name: "expenses", label: "Expenses Module", description: "Access to employee and company expenses", children: [] },
-      newsletter: { name: "newsletter", label: "Newsletter Module", description: "Access to manage newsletter subscribers", children: [] },
       history: { name: "history", label: "History Log Module", description: "Access to activity logs and history data", children: [] },
       support_tickets: { name: "support_tickets", label: "Customer Support", description: "Access to customer support ticket queue and management", children: [] },
       setting: { name: "setting", label: "Settings Module", description: "Access to core Settings (credits, lookups, projects)", children: [] },

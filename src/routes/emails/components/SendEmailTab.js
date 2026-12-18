@@ -632,7 +632,7 @@ export default function SendEmailTab({
                 </label>
                 <input
                   type="text"
-                  placeholder="e.g. Welcome to ChronosX, {first_name}!"
+                  placeholder="e.g. Welcome to Lunar Wolf, {first_name}!"
                   value={subject}
                   onChange={(e) => {
                     setSubject(e.target.value);

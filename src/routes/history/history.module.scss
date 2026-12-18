@@ -92,49 +92,72 @@
 
 /* ── Tabs ── */
 .tabs {
-    display: flex;
-    border-bottom: 1px solid var(--border-light);
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    gap: 6px;
+    padding: 5px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-light);
+    border-radius: var(--panel-radius);
+    box-shadow: var(--panel-shadow);
     flex-shrink: 0;
+    flex-wrap: wrap;
+    max-width: 100%;
 }
 
 .tab {
-    padding: 11px 16px;
-    background: none;
-    border: none;
-    border-bottom: 2px solid transparent;
+    padding: 8px 14px;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: var(--control-radius);
     font-size: 13px;
-    font-weight: 500;
+    font-weight: 600;
     color: var(--text-muted);
     cursor: pointer;
     white-space: nowrap;
-    transition: all 0.2s;
-    display: flex;
+    transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+    display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
 
-    &:hover {
-        color: var(--primary);
+    &:hover:not(.activeTab) {
+        color: var(--text-main);
+        background: var(--bg-elevated);
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--primary);
+        outline-offset: 1px;
     }
 }
 
 .activeTab {
-    color: var(--primary);
-    border-bottom-color: var(--primary);
-    font-weight: 800;
+    @include actions.selected;
+    font-weight: 700;
 }
 
 .tabBadge {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    background: var(--accent-gradient);
-    color: var(--primary-btn-text);
-    font-size: 10px;
-    font-weight: 800;
-    min-width: 18px;
-    height: 18px;
-    border-radius: 9px;
-    padding: 0 5px;
+    background: var(--bg-hover);
+    color: var(--text-secondary);
+    border: 1px solid var(--border-light);
+    font-size: 11px;
+    font-weight: 700;
+    min-width: 20px;
+    height: 20px;
+    border-radius: 999px;
+    padding: 0 6px;
+    font-variant-numeric: tabular-nums;
+    transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+
+    .activeTab & {
+        background: var(--primary);
+        border-color: var(--primary);
+        color: var(--primary-btn-text);
+    }
 }
 
 /* ── Table area ── */
@@ -439,37 +462,86 @@
 /* ── Credit Filter Bar ── */
 .creditFilterBar {
     display: flex;
-    align-items: center;
-    gap: 16px;
-    background: var(--bg-surface);
+    align-items: flex-end;
+    gap: 14px;
+    background: var(--panel-background);
     border: 1px solid var(--border-light);
-    border-radius: 10px;
-    padding: 12px 16px;
-    margin-bottom: 14px;
+    border-radius: var(--panel-radius);
+    padding: 14px 16px;
+    margin-bottom: 16px;
+    box-shadow: var(--panel-shadow);
     flex-wrap: wrap;
 }
 
 .filterGroup {
     display: flex;
-    align-items: center;
-    gap: 8px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
 }
 
 .filterLabel {
-    font-size: 12px;
-    font-weight: 600;
+    font-size: 11px;
+    font-weight: 700;
     color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
     white-space: nowrap;
+}
+
+.filterSelectUser {
+    min-width: 240px;
+
+    @media (max-width: 640px) {
+        min-width: 0;
+        width: 100%;
+    }
+}
+
+.filterSelectType {
+    min-width: 170px;
+
+    @media (max-width: 640px) {
+        min-width: 0;
+        width: 100%;
+    }
+}
+
+.clearFilterBtn {
+    @include actions.secondary;
+    height: 38px;
+    padding: 0 14px;
+    font-size: 12.5px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
 }
 
 .filterStats {
     margin-left: auto;
+    height: 38px;
+    padding: 0 12px;
+    border-radius: var(--control-radius);
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-subtle);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
     font-size: 12px;
+    font-weight: 500;
     color: var(--text-muted);
+    white-space: nowrap;
 
     strong {
         color: var(--primary);
         font-weight: 700;
+        font-size: 13px;
+        font-variant-numeric: tabular-nums;
+    }
+
+    @media (max-width: 640px) {
+        margin-left: 0;
     }
 }
 

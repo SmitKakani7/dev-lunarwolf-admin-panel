@@ -14,7 +14,7 @@ export default function MaintenanceSetting() {
   const [updating, setUpdating] = useState(false);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
 
-  const webappUrl = process.env.NEXT_PUBLIC_WEBAPP_URL || "https://chronosx.io";
+  const webappUrl = process.env.NEXT_PUBLIC_WEBAPP_URL || "https://lunarwolf.ai";
 
   // 1. Fetch current status ('true' or 'false')
   useEffect(() => {
@@ -252,7 +252,7 @@ export default function MaintenanceSetting() {
               <p style={{ color: "#cbd5e1", fontSize: "0.88rem", lineHeight: "1.55", margin: 0 }}>
                 {isEnabled ? (
                   <>
-                    Are you sure you want to disable maintenance mode? The <strong style={{ color: "var(--primary)" }}>ChronosX</strong> platform and all trading terminals will immediately resume full operations for visitors and users worldwide.
+                    Are you sure you want to disable maintenance mode? The <strong style={{ color: "var(--primary)" }}>Lunar Wolf</strong> platform and all trading terminals will immediately resume full operations for visitors and users worldwide.
                   </>
                 ) : (
                   <>
@@ -296,7 +296,7 @@ export default function MaintenanceSetting() {
                     Connected Platform
                   </span>
                   <span style={{ fontSize: "0.85rem", color: "var(--text-main)", fontWeight: "600" }}>
-                    ChronosX Web Application
+                    Lunar Wolf Web Application
                   </span>
                 </div>
               </div>

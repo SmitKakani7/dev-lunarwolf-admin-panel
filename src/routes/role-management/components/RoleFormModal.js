@@ -65,7 +65,7 @@ export default function RoleFormModal({ role, onClose, onSubmit, isLoading }) {
         modulesMap[mod.name].id = p.id;
         modulesMap[mod.name].description = p.description || modulesMap[mod.name].description;
       } else {
-        if (mod.name === "expenses" || mod.name === "newsletter" || mod.name === "referrals") {
+        if (mod.name === "expenses" || mod.name === "referrals") {
           return;
         }
         modulesMap[mod.name].children.push({

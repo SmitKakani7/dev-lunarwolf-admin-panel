@@ -786,7 +786,7 @@ export default function UsersPage() {
               type="text"
               className={styles.filterInput}
               style={{ minWidth: "120px", maxWidth: "150px" }}
-              placeholder="e.g. chronosx"
+              placeholder="e.g. lunarwolf"
               value={utmId}
               onChange={(e) => setUtmId(e.target.value)}
             />

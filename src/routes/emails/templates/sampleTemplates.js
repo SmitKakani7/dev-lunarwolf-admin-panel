@@ -310,7 +310,7 @@ export const SAMPLE_EMAIL_TEMPLATES = [
       <a href="#" class="btn">Start Exploring Now</a>
     </div>
     <div class="footer">
-      © 2026 ChronosX Community. All rights reserved.
+      © 2026 Lunar Wolf Community. All rights reserved.
     </div>
   </div>
 </body>

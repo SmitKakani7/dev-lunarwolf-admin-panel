@@ -195,12 +195,21 @@ function RolePermissionsModal({ role, allPermissions, onClose, onSave, saving })
       newsletter: { name: "newsletter", label: "Newsletter Module", description: "Access to manage newsletter subscribers", children: [] },
       history: { name: "history", label: "History Log Module", description: "Access to activity logs and history data", children: [] },
       referrals: { name: "referrals", label: "Referrals Module", description: "Access to viewing and searching user referrals", children: [] },
+      support_tickets: { name: "support_tickets", label: "Customer Support", description: "Access to customer support ticket queue and management", children: [] },
       setting: { name: "setting", label: "Settings Module", description: "Access to core Settings (credits, lookups, projects)", children: [] },
       other: { name: "other", label: "Other Permissions", description: "Custom and platform-specific permissions", children: [] },
     };
 
     allPermissions.forEach((p) => {
       const mod = getPermissionModule(p.name);
+      if (!modulesMap[mod.name]) {
+        modulesMap[mod.name] = {
+          name: mod.name,
+          label: mod.label || mod.name,
+          description: mod.description || "",
+          children: [],
+        };
+      }
       const isParent = p.name.toLowerCase().trim() === mod.name;
       
       if (isParent) {
@@ -370,6 +379,7 @@ function RolePermissionsViewModal({ role, allPermissions, onClose }) {
       expenses: { name: "expenses", label: "Expenses Module", description: "Access to employee and company expenses", children: [] },
       newsletter: { name: "newsletter", label: "Newsletter Module", description: "Access to manage newsletter subscribers", children: [] },
       history: { name: "history", label: "History Log Module", description: "Access to activity logs and history data", children: [] },
+      support_tickets: { name: "support_tickets", label: "Customer Support", description: "Access to customer support ticket queue and management", children: [] },
       setting: { name: "setting", label: "Settings Module", description: "Access to core Settings (credits, lookups, projects)", children: [] },
       other: { name: "other", label: "Other Permissions", description: "Custom and platform-specific permissions", children: [] },
     };
@@ -382,6 +392,14 @@ function RolePermissionsViewModal({ role, allPermissions, onClose }) {
       if (!assignedIds.has(p.id)) return;
 
       const mod = getPermissionModule(p.name);
+      if (!modulesMap[mod.name]) {
+        modulesMap[mod.name] = {
+          name: mod.name,
+          label: mod.label || mod.name,
+          description: mod.description || "",
+          children: [],
+        };
+      }
       const isParent = p.name.toLowerCase().trim() === mod.name;
       
       if (isParent) {

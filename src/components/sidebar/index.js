@@ -12,7 +12,7 @@ import UsersIcon from "@/icons/usersIcon";
 import UtilityIcon from "@/icons/utilityIcon";
 import CourseCategoriesIcon from "@/icons/courseCategoriesIcon";
 import LogoutIcon from "@/icons/logoutIcon";
-import { Settings, CreditCard, FolderOpen, Radio, Tag, ShieldCheck, Briefcase, Clock, Calendar, DollarSign, ListFilter, KeyRound, Link2, Share2, Receipt, Mail, Globe, Building2, MessageSquareText, Coins, Send, LayoutTemplate, WalletCards, Users, Layers, Activity, Megaphone, Gift } from "lucide-react";
+import { Settings, CreditCard, FolderOpen, Radio, Tag, ShieldCheck, Briefcase, Clock, Calendar, DollarSign, ListFilter, KeyRound, Link2, Share2, Receipt, Mail, Globe, Building2, MessageSquareText, Coins, Send, LayoutTemplate, WalletCards, Users, Layers, Activity, Megaphone, Gift, Headphones } from "lucide-react";
 import { useSelector, useDispatch } from "react-redux";
 import { logoutUser } from "@/store/slices/authSlice";
 import { SYSTEM_PERMISSIONS } from "@/config/permissions";
@@ -75,7 +75,15 @@ const NAV_ITEMS = [
   { path: "/newsletter", label: "Newsletter", icon: Mail },
   { path: "/contact-inquiries", label: "Contact Inquiries", icon: MessageSquareText },
   { path: "/white-label-inquiries", label: "White Label Inquiries", icon: Layers },
+  { path: "/customer-support", label: "Customer Support", icon: Headphones },
   { path: "/settings", label: "Settings", icon: Settings },
+];
+
+const SUPPORT_PERMISSIONS = [
+  "support_tickets",
+  "assign_ticket",
+  "assigned_support_tickets",
+  "all_support_tickets",
 ];
 
 const ROUTE_PERMISSIONS = {
@@ -134,6 +142,9 @@ function SidebarInner() {
   const visibleNavItems = permissionsReady
     ? NAV_ITEMS.filter(({ path }) => {
       if (hasNoRestrictions) return true;
+      if (path === "/customer-support") {
+        return SUPPORT_PERMISSIONS.some((p) => permissions.includes(p));
+      }
       const requiredPerm = ROUTE_PERMISSIONS[path.toLowerCase().trim()];
       if (!requiredPerm) return true; // public path
       return (

@@ -85,6 +85,17 @@ export const SYSTEM_PERMISSIONS = [
     path: "/white-label-inquiries"
   },
   {
+    name: "support_tickets",
+    label: "Customer Support",
+    description: "Access to customer support ticket queue and management",
+    path: "/customer-support",
+    children: [
+      { name: "assign_ticket", label: "Assign Ticket", description: "Ability to assign tickets to agents" },
+      { name: "assigned_support_tickets", label: "Assigned Customer Support", description: "Ability to view and handle support tickets assigned to the current employee" },
+      { name: "all_support_tickets", label: "All Customer Support", description: "Access to view all support tickets, assign employees, and delete tickets" }
+    ]
+  },
+  {
     name: "history",
     label: "History Log Module",
     description: "Access to activity logs and history data",
@@ -213,6 +224,17 @@ export function getPermissionModule(name) {
   if (n === "white_label_inquiries" || n.startsWith("white_label_") || n.includes("white_label") || n.includes("whitelabel")) {
     return { name: "white_label_inquiries", label: "White Label Inquiries Module", description: "Access to view and manage institutional white-label inquiries" };
   }
+  // Customer Support Module
+  if (
+    n === "support_tickets" ||
+    n === "assign_ticket" ||
+    n === "assigned_support_tickets" ||
+    n === "all_support_tickets" ||
+    n.includes("ticket") ||
+    n.includes("support")
+  ) {
+    return { name: "support_tickets", label: "Customer Support", description: "Access to customer support ticket queue and management" };
+  }
   // Contact Inquiries Module
   if (n === "contact_inquiries" || n.startsWith("contact_inquiries_") || n.includes("contact_inquir") || n.includes("inquiry")) {
     return { name: "contact_inquiries", label: "Contact Inquiries Module", description: "Access to view and manage contact form inquiries" };
@@ -237,6 +259,11 @@ export function getPermissionModule(name) {
 // Convert a database permission name into a beautiful Title Case label (First capital letter, others lowercase)
 export function getPermissionLabel(name) {
   if (!name) return "";
+  const n = name.toLowerCase().trim();
+  if (n === "support_tickets") return "Customer Support";
+  if (n === "assign_ticket") return "Assign Ticket";
+  if (n === "assigned_support_tickets") return "Assigned Customer Support";
+  if (n === "all_support_tickets") return "All Customer Support";
   const clean = name.replace(/[_-]+/g, " ").trim();
   return clean.charAt(0).toUpperCase() + clean.slice(1).toLowerCase();
 }

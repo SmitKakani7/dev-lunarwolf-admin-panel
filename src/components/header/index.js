@@ -25,6 +25,7 @@ const ROUTE_TITLES = {
   "/newsletter": "Newsletter Subscribers",
   "/contact-inquiries": "Contact Inquiries",
   "/white-label-inquiries": "White Label Inquiries",
+  "/customer-support": "Customer Support",
   "/emails": "Email Marketing",
   "/email-templates": "Email Templates",
   "/send-email": "Send Email",

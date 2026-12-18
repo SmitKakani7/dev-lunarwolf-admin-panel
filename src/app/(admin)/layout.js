@@ -456,12 +456,23 @@ export default function AdminLayout({ children }) {
       "/newsletter",
       "/contact-inquiries",
       "/white-label-inquiries",
+      "/customer-support",
       "/settings"
+    ];
+
+    const SUPPORT_PERMISSIONS = [
+      "support_tickets",
+      "assign_ticket",
+      "assigned_support_tickets",
+      "all_support_tickets",
     ];
 
     // Find the first allowed path
     let fallbackPath = "/dashboard";
     const allowedPath = DEFAULT_MENU_ORDER.find((path) => {
+      if (path === "/customer-support") {
+        return SUPPORT_PERMISSIONS.some((p) => permissions.includes(p));
+      }
       const requiredPerm = ROUTE_PERMISSIONS[path];
       return !requiredPerm || permissions.includes(requiredPerm);
     });
@@ -477,6 +488,14 @@ export default function AdminLayout({ children }) {
 
     for (const [prefix, perm] of Object.entries(ROUTE_PERMISSIONS)) {
       if (prefix === "/dashboard") continue; // Avoid self-redirect loop
+      if (prefix === "/customer-support") {
+        const hasSupportPerm = SUPPORT_PERMISSIONS.some((p) => permissions.includes(p));
+        if (pathname.toLowerCase().startsWith(prefix) && !hasSupportPerm) {
+          router.replace(fallbackPath);
+          break;
+        }
+        continue;
+      }
       if (pathname.toLowerCase().startsWith(prefix) && !permissions.includes(perm)) {
         router.replace(fallbackPath);
         break;

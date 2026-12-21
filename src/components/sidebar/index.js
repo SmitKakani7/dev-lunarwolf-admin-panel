@@ -12,7 +12,7 @@ import UsersIcon from "@/icons/usersIcon";
 import UtilityIcon from "@/icons/utilityIcon";
 import CourseCategoriesIcon from "@/icons/courseCategoriesIcon";
 import LogoutIcon from "@/icons/logoutIcon";
-import { Settings, CreditCard, FolderOpen, Radio, Tag, ShieldCheck, Briefcase, Clock, Calendar, DollarSign, ListFilter, KeyRound, Link2, Share2, Receipt, Mail, Globe, Building2, MessageSquareText, Coins, Send, LayoutTemplate, WalletCards, Users, Layers, Activity, Megaphone, Gift, Headphones } from "lucide-react";
+import { Settings, CreditCard, FolderOpen, Radio, Tag, ShieldCheck, Briefcase, Clock, Calendar, DollarSign, ListFilter, KeyRound, Link2, Share2, Receipt, Mail, Globe, Building2, MessageSquareText, Coins, Send, LayoutTemplate, WalletCards, Users, Layers, Activity, Megaphone, Gift, Headphones, GraduationCap, Video } from "lucide-react";
 import { useSelector, useDispatch } from "react-redux";
 import { logoutUser } from "@/store/slices/authSlice";
 import { SYSTEM_PERMISSIONS } from "@/config/permissions";
@@ -41,6 +41,11 @@ const SETTINGS_SUBMENUS = [
   { key: "website-updates", label: "Website Updates", icon: Megaphone, permission: "credits_management" },
 ];
 
+const EDUCATION_SUBMENUS = [
+  { key: "classes", label: "Recorded Classes", icon: Video, path: "/recorded-classes" },
+  { key: "categories", label: "Categories", icon: FolderOpen, path: "/recorded-classes/categories" },
+];
+
 const CRM_SUBMENUS = [
   { key: "dashboard", label: "Dashboard", icon: DashboardIcon, path: "/crm?tab=dashboard", permission: "crm_dashboard" },
   { key: "leads", label: "Leads", icon: ListFilter, path: "/crm?tab=leads", permission: "crm_leads" },
@@ -67,6 +72,7 @@ const NAV_ITEMS = [
   { path: "/brokers", label: "Brokers", icon: Building2 },
   { path: "/broker-credits", label: "Broker Credits Request", icon: ShieldCheck },
   { path: "/telegram-community", label: "Telegram Community", icon: Send },
+  { path: "/recorded-classes", label: "Education", icon: GraduationCap },
   { path: "/history", label: "History", icon: CourseCategoriesIcon },
   // { path: "/crm", label: "CRM", icon: UtilityIcon },
   // { path: "/hrms", label: "HRMS", icon: Briefcase },
@@ -160,6 +166,8 @@ function SidebarInner() {
   const isCrmActive = pathname.startsWith("/crm");
   const isEmailActive = pathname.startsWith("/emails") || pathname.startsWith("/email-templates") || pathname.startsWith("/send-email");
   const emailActiveKey = searchParams.get("tab") || (pathname.startsWith("/send-email") ? "send" : "templates");
+  const isEducationActive = pathname.startsWith("/recorded-classes");
+  const educationActiveKey = pathname.startsWith("/recorded-classes/categories") ? "categories" : "classes";
   const isReferralsActive = pathname.startsWith("/referrals") || pathname.startsWith("/affiliate");
   const referralsActiveKey = searchParams.get("tab") || "referrals";
 
@@ -287,6 +295,29 @@ function SidebarInner() {
                     {EMAIL_SUBMENUS.map((sub) => {
                       const SubIcon = sub.icon;
                       const isSubActive = emailActiveKey === sub.key;
+                      return (
+                        <div
+                          key={sub.key}
+                          className={classNames(styles.subMenuItem, {
+                            [styles.subMenuItemActive]: isSubActive,
+                          })}
+                          data-active={isSubActive ? "true" : undefined}
+                          onClick={() => router.push(sub.path)}
+                        >
+                          <div className={styles.iconWrap}><SubIcon size={18} /></div>
+                          <span>{sub.label}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {/* Education submenus */}
+                {path === "/recorded-classes" && isEducationActive && (
+                  <div className={styles.subMenu}>
+                    {EDUCATION_SUBMENUS.map((sub) => {
+                      const SubIcon = sub.icon;
+                      const isSubActive = educationActiveKey === sub.key;
                       return (
                         <div
                           key={sub.key}

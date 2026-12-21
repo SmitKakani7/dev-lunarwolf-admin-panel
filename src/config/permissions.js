@@ -90,6 +90,12 @@ export const SYSTEM_PERMISSIONS = [
     ]
   },
   {
+    name: "recorded_classes",
+    label: "Education Module",
+    description: "Access to create, publish and manage recorded classes, categories and students",
+    path: "/recorded-classes"
+  },
+  {
     name: "history",
     label: "History Log Module",
     description: "Access to activity logs and history data",
@@ -164,6 +170,11 @@ export function getFlatSystemPermissions() {
 export function getPermissionModule(name) {
   const n = name.toLowerCase().trim();
   
+  // Education Module
+  if (n === "recorded_classes" || n.startsWith("recorded_classes_")) {
+    return { name: "recorded_classes", label: "Education Module", description: "Access to create, publish and manage recorded classes, categories and students" };
+  }
+
   // Deposits & Payments Module
   if (n === "deposits" || n.startsWith("deposits_") || n.includes("deposit") || n.includes("payment")) {
     return { name: "deposits", label: "Crypto Deposits & Payments", description: "Access to view crypto deposits and payment transactions" };

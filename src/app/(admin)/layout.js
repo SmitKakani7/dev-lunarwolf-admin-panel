@@ -448,6 +448,7 @@ export default function AdminLayout({ children }) {
       "/deposits",
       "/indicators",
       "/referrals",
+      "/recorded-classes",
       "/history",
       "/brokers",
       "/crm",

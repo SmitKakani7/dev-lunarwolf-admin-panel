@@ -18,6 +18,7 @@ const ROUTE_TITLES = {
   "/brokers": "Brokers",
   "/broker-credits": "Broker Credit Requests",
   "/telegram-community": "Telegram Community",
+  "/recorded-classes": "Education",
   "/history": "History",
   "/crm": "CRM",
   "/hrms": "HRMS",

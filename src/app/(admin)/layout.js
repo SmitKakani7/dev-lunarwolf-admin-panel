@@ -447,6 +447,7 @@ export default function AdminLayout({ children }) {
       "/subscription-plans",
       "/deposits",
       "/indicators",
+      "/lunar-arena",
       "/referrals",
       "/history",
       "/brokers",

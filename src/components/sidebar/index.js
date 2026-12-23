@@ -12,7 +12,7 @@ import UsersIcon from "@/icons/usersIcon";
 import UtilityIcon from "@/icons/utilityIcon";
 import CourseCategoriesIcon from "@/icons/courseCategoriesIcon";
 import LogoutIcon from "@/icons/logoutIcon";
-import { Settings, CreditCard, FolderOpen, Radio, Tag, ShieldCheck, Briefcase, Clock, Calendar, DollarSign, ListFilter, KeyRound, Link2, Share2, Receipt, Mail, Globe, Building2, MessageSquareText, Coins, Send, LayoutTemplate, WalletCards, Users, Layers, Activity, Megaphone, Gift, Headphones } from "lucide-react";
+import { Settings, CreditCard, FolderOpen, Radio, Tag, ShieldCheck, Briefcase, Clock, Calendar, DollarSign, ListFilter, KeyRound, Link2, Share2, Receipt, Mail, Globe, Building2, MessageSquareText, Coins, Send, LayoutTemplate, WalletCards, Users, Layers, Activity, Megaphone, Gift, Trophy, Headphones } from "lucide-react";
 import { useSelector, useDispatch } from "react-redux";
 import { logoutUser } from "@/store/slices/authSlice";
 import { SYSTEM_PERMISSIONS } from "@/config/permissions";
@@ -62,6 +62,7 @@ const NAV_ITEMS = [
   { path: "/subscription-plans", label: "Subscription Plans", icon: CreditCard },
   { path: "/deposits", label: "Crypto Deposits", icon: Coins },
   { path: "/indicators", label: "Bot Indicators", icon: Activity },
+  { path: "/lunar-arena", label: "Lunar Arena", icon: Trophy },
   { path: "/referrals", label: "Affiliate & Referrals", icon: CoursesIcon },
   { path: "/admin/referral-plan-addons", label: "Referral Plan Addons", icon: Gift },
   { path: "/brokers", label: "Brokers", icon: Building2 },
@@ -73,7 +74,7 @@ const NAV_ITEMS = [
   // { path: "/expenses", label: "Expenses", icon: Receipt },
   { path: "/emails", label: "Email Marketing", icon: Mail },
   { path: "/contact-inquiries", label: "Contact Inquiries", icon: MessageSquareText },
-  { path: "/white-label-inquiries", label: "White Label Inquiries", icon: Layers },
+  // { path: "/white-label-inquiries", label: "White Label Inquiries", icon: Layers },
   { path: "/customer-support", label: "Customer Support", icon: Headphones },
   { path: "/settings", label: "Settings", icon: Settings },
 ];

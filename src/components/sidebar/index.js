@@ -12,12 +12,17 @@ import UsersIcon from "@/icons/usersIcon";
 import UtilityIcon from "@/icons/utilityIcon";
 import CourseCategoriesIcon from "@/icons/courseCategoriesIcon";
 import LogoutIcon from "@/icons/logoutIcon";
-import { Settings, CreditCard, FolderOpen, Radio, Tag, ShieldCheck, Briefcase, Clock, Calendar, DollarSign, ListFilter, KeyRound, Link2, Share2, Receipt, Mail, Globe, Building2, MessageSquareText, Coins, Send, LayoutTemplate, WalletCards, Users, Layers, Activity, Megaphone, Gift, Trophy, Headphones } from "lucide-react";
+import { Settings, CreditCard, FolderOpen, Radio, Tag, ShieldCheck, Briefcase, Clock, Calendar, DollarSign, List, ListFilter, KeyRound, Link2, Share2, Receipt, Mail, Globe, Building2, MessageSquareText, Coins, Send, LayoutTemplate, WalletCards, Users, Layers, Activity, Megaphone, Gift, Trophy, Headphones } from "lucide-react";
 import { useSelector, useDispatch } from "react-redux";
 import { logoutUser } from "@/store/slices/authSlice";
 import { SYSTEM_PERMISSIONS } from "@/config/permissions";
 
 const Logo = "/assets/logo/logo.png";
+
+const LUNAR_ARENA_SUBMENUS = [
+  { key: "tournaments", label: "All tournaments", icon: List, path: "/lunar-arena" },
+  { key: "withdrawals", label: "Withdrawals", icon: WalletCards, path: "/lunar-arena/withdrawals" },
+];
 
 const AFFILIATE_SUBMENUS = [
   { key: "referrals", label: "User Referrals", icon: Users, path: "/referrals?tab=referrals" },
@@ -163,6 +168,39 @@ function SidebarInner() {
   const emailActiveKey = searchParams.get("tab") || (pathname.startsWith("/send-email") ? "send" : "templates");
   const isReferralsActive = pathname.startsWith("/referrals") || pathname.startsWith("/affiliate");
   const referralsActiveKey = searchParams.get("tab") || "referrals";
+  const isLunarArenaActive = pathname.startsWith("/lunar-arena");
+  const lunarArenaActiveKey = pathname.startsWith("/lunar-arena/withdrawals") ? "withdrawals" : "tournaments";
+  const [pendingWithdrawals, setPendingWithdrawals] = useState(0);
+
+  // Sync pending withdrawal badge for the Lunar Arena sidebar group
+  useEffect(() => {
+    const readPendingCount = () => {
+      if (typeof window === "undefined") return;
+      try {
+        const storedUser = reduxUser || JSON.parse(localStorage.getItem("user") || "null");
+        const identity = storedUser?.id || storedUser?.email || "admin";
+        const saved = JSON.parse(sessionStorage.getItem("lunar-arena-preview-v1:" + identity) || "null");
+        if (Array.isArray(saved?.withdrawals)) {
+          setPendingWithdrawals(saved.withdrawals.filter((item) => item.status === "PENDING").length);
+        } else {
+          setPendingWithdrawals(3);
+        }
+      } catch {
+        setPendingWithdrawals(0);
+      }
+    };
+
+    readPendingCount();
+    const handleUpdate = (event) => {
+      if (typeof event?.detail?.pendingWithdrawals === "number") {
+        setPendingWithdrawals(event.detail.pendingWithdrawals);
+      } else {
+        readPendingCount();
+      }
+    };
+    window.addEventListener("lunar_arena:updated", handleUpdate);
+    return () => window.removeEventListener("lunar_arena:updated", handleUpdate);
+  }, [reduxUser, pathname]);
 
   // active key for CRM: tab param or "report" if on /crm/report
   const crmActiveKey = pathname.startsWith("/crm/report") ? "report" : (searchParams.get("tab") || "dashboard");
@@ -258,6 +296,37 @@ function SidebarInner() {
                   </div>
                   <span className={styles.menuLabel}>{label}</span>
                 </div>
+
+                {/* Lunar Arena submenus */}
+                {path === "/lunar-arena" && isLunarArenaActive && (
+                  <div className={styles.subMenu}>
+                    {LUNAR_ARENA_SUBMENUS.map((sub) => {
+                      const SubIcon = sub.icon;
+                      const isSubActive = lunarArenaActiveKey === sub.key;
+                      return (
+                        <div
+                          key={sub.key}
+                          className={classNames(styles.subMenuItem, {
+                            [styles.subMenuItemActive]: isSubActive,
+                          })}
+                          data-active={isSubActive ? "true" : undefined}
+                          onClick={() => router.push(sub.path)}
+                        >
+                          <div className={styles.iconWrap}><SubIcon size={18} /></div>
+                          <span>{sub.label}</span>
+                          {sub.key === "withdrawals" && pendingWithdrawals > 0 && (
+                            <span
+                              className={styles.subMenuBadge}
+                              aria-label={`${pendingWithdrawals} pending`}
+                            >
+                              {pendingWithdrawals}
+                            </span>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
 
                 {/* Affiliate & Referrals submenus */}
                 {path === "/referrals" && isReferralsActive && (

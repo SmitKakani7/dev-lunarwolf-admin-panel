@@ -63,7 +63,10 @@ export function formatScheduleEnd(end) {
 }
 
 export function prizeTotal(settings) {
-  return settings.prizes.reduce((total, prize) => total + Math.round(Number(prize) * 100), 0) / 100;
+  return settings.prizes.reduce((total, prize) => {
+    const value = Number(prize);
+    return total + (Number.isFinite(value) ? Math.round(value * 100) : 0);
+  }, 0) / 100;
 }
 
 export function entryTotals(tournament) {
@@ -77,8 +80,10 @@ export function entryTotals(tournament) {
 
 export function tournamentLabel(tournament, now) {
   if (tournament.status === "OPEN") {
-    if (Date.parse(tournament.settings.entryCloses + "Z") <= now) return "Starting soon";
-    if (Date.parse(tournament.settings.entryOpens + "Z") > now) return "Entries scheduled";
+    if (now !== null && now !== undefined) {
+      if (Date.parse(tournament.settings.entryCloses + "Z") <= now) return "Starting soon";
+      if (Date.parse(tournament.settings.entryOpens + "Z") > now) return "Entries scheduled";
+    }
     return "Open for entry";
   }
   return {
@@ -105,7 +110,7 @@ export function validateSettings(settings, publishing) {
   }
   if (settings.start && !errors.start) {
     const day = settings.start.slice(0, 10);
-    const weekday = new Date(day).getUTCDay();
+    const weekday = new Date(day + "T00:00:00Z").getUTCDay();
     if (weekday === 0 || weekday === 6 || settings.holidays.includes(day)) {
       errors.start = "Start on a market-open day.";
     } else if (settings.dailyEnd && settings.start.slice(11, 16) >= settings.dailyEnd) {

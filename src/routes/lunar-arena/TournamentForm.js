@@ -32,7 +32,9 @@ function SchedulePreview({ settings }) {
       <dl className={styles.summaryList}>
         <div><dt>Trading days</dt><dd>{days.length ? <ul>{days.map(day => <li key={day}>{formatTradingDay(day)}</li>)}</ul> : "—"}</dd></div>
         <div><dt>Ends</dt><dd>{end ? formatScheduleEnd(end).map(date => <span key={date}>{date}</span>) : "—"}</dd></div>
-        <div><dt>Account blocks at</dt><dd>{thresholds.length ? thresholds.join(" → ") : "—"}</dd></div>
+        <div><dt>Account blocks at</dt><dd className={styles.thresholdChain}>{thresholds.length ? thresholds.map((amount, index) => (
+          <span key={index} className={styles.thresholdStep}>{index > 0 && <span className={styles.thresholdArrow} aria-hidden="true">→</span>}<span>{amount}</span></span>
+        )) : "—"}</dd></div>
         <div className={styles.prizeTotal}><dt>Total prizes</dt><dd>{money(prizeTotal(settings))}</dd></div>
       </dl>
     </aside>
@@ -116,7 +118,20 @@ function TournamentEditor({ tournament }) {
               <button type="button" className={styles.iconButton} aria-label={removeLabel} disabled={disabled || (name === "prizes" && settings.prizes.length === 1)}
                 onClick={() => {
                   change(name, settings[name].filter((_, itemIndex) => index !== itemIndex));
-                  setErrors(current => Object.fromEntries(Object.entries(current).filter(([key]) => !key.startsWith(singular + "-"))));
+                  setErrors(current => {
+                    const next = {};
+                    const prefix = singular + "-";
+                    for (const [key, message] of Object.entries(current)) {
+                      if (!key.startsWith(prefix)) {
+                        next[key] = message;
+                        continue;
+                      }
+                      const errIndex = Number(key.slice(prefix.length));
+                      if (errIndex < index) next[key] = message;
+                      else if (errIndex > index) next[prefix + (errIndex - 1)] = message;
+                    }
+                    return next;
+                  });
                 }}><X size={17} aria-hidden="true" /></button>
             </div>
           );
@@ -131,19 +146,24 @@ function TournamentEditor({ tournament }) {
   return (
     <>
       <BackLink href={destination}>{tournament ? "Back to tournament" : "All tournaments"}</BackLink>
-      <PageHeading icon={Trophy} title={tournament ? "Edit tournament" : "Create tournament"} />
+      <PageHeading
+        icon={Trophy}
+        title={tournament ? "Edit tournament" : "Create tournament"}
+        subtitle="Configure schedule, entry rules, risk blocks, and prize payouts."
+        preview
+      />
       <div className={styles.formLayout}>
         <form id="lunar-arena-editor" className={styles.form} noValidate onSubmit={event => { event.preventDefault(); submit(true); }}>
           {locked && <p className={styles.notice}><LockKeyhole size={17} aria-hidden="true" /> Locked because users have already joined. Entry fee, demo balance, block rules and prizes are read-only.</p>}
           <section className={styles.formSection}>
-            <h2>Basics</h2>
+            <div className={styles.sectionTitle}><span className={styles.stepBadge}>1</span><h2>Basics</h2></div>
             <div className={styles.formGrid}>
               {input("title", "Title", "text", { wide: true })}
               {input("description", "Description", "textarea", { wide: true })}
             </div>
           </section>
           <section className={styles.formSection}>
-            <h2>Schedule (UTC)</h2>
+            <div className={styles.sectionTitle}><span className={styles.stepBadge}>2</span><h2>Schedule (UTC)</h2></div>
             <div className={styles.formGrid}>
               {input("entryOpens", "Entries open", "datetime-local")}
               {input("entryCloses", "Entries close", "datetime-local")}
@@ -154,7 +174,10 @@ function TournamentEditor({ tournament }) {
             <div className={styles.formSubsection}><h3>Holidays</h3>{listEditor("holidays", "date", index => "Holiday " + (index + 1), "holiday")}</div>
           </section>
           <section className={styles.formSection}>
-            <h2>Entry</h2>
+            <div className={styles.sectionTitle}>
+              <span className={styles.stepBadge}>3</span><h2>Entry</h2>
+              {locked && <span className={styles.lockedTag}><LockKeyhole size={12} aria-hidden="true" /> Partially locked</span>}
+            </div>
             <div className={styles.formGrid}>
               {input("entryFee", "Entry fee (USD)", "number", { disabled: locked, step: ".01" })}
               {input("demoBalance", "Demo balance (USD)", "number", { disabled: locked, step: ".01" })}
@@ -164,7 +187,10 @@ function TournamentEditor({ tournament }) {
             </div>
           </section>
           <section className={styles.formSection}>
-            <h2>Block rules</h2>
+            <div className={styles.sectionTitle}>
+              <span className={styles.stepBadge}>4</span><h2>Block rules</h2>
+              {locked && <span className={styles.lockedTag}><LockKeyhole size={12} aria-hidden="true" /> Locked</span>}
+            </div>
             <div className={styles.formGrid}>
               {input("blockPercent", "Block at loss of (%)", "number", { disabled: locked, step: ".01" })}
               {input("unblockFee", "Unblock fee (USD)", "number", { disabled: locked, step: ".01" })}
@@ -172,7 +198,10 @@ function TournamentEditor({ tournament }) {
             </div>
           </section>
           <section className={styles.formSection}>
-            <h2>Prizes (USD)</h2>
+            <div className={styles.sectionTitle}>
+              <span className={styles.stepBadge}>5</span><h2>Prizes (USD)</h2>
+              {locked && <span className={styles.lockedTag}><LockKeyhole size={12} aria-hidden="true" /> Locked</span>}
+            </div>
             <p className={styles.muted}>You pay these amounts no matter how many people join.</p>
             {listEditor("prizes", "number", index => ordinal(index + 1) + " place", "prize", locked)}
           </section>
@@ -185,7 +214,7 @@ function TournamentEditor({ tournament }) {
         <SchedulePreview settings={settings} />
       </div>
       {confirming && (
-        <ConfirmDialog title={"Publish " + settings.title.trim() + "?"} description="In the live workflow, users will be able to see this tournament." onClose={() => setConfirming(false)}
+        <ConfirmDialog title={"Publish " + settings.title.trim() + "?"} description="Users will be able to see this tournament. (Preview mode saves to this browser tab only.)" onClose={() => setConfirming(false)}
           onConfirm={() => save("OPEN")} confirmLabel="Publish tournament">
           <dl className={styles.review}>
             <div><dt>Entries open (IST)</dt><dd>{formatDate(settings.entryOpens + "Z")}</dd></div>

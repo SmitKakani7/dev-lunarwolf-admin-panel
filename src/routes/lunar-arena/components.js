@@ -3,13 +3,14 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import * as Dialog from "@radix-ui/react-dialog";
-import { ArrowLeft, Inbox, X } from "lucide-react";
+import { ArrowLeft, Inbox, Info, X } from "lucide-react";
 import { arenaPath, entryLabels, tournamentLabel } from "./model";
 import styles from "./arena.module.scss";
 
 export function useClock(interval = 15000) {
-  const [now, setNow] = useState(Date.now);
+  const [now, setNow] = useState(null);
   useEffect(() => {
+    setNow(Date.now());
     const timer = setInterval(() => setNow(Date.now()), interval);
     return () => clearInterval(timer);
   }, [interval]);
@@ -25,53 +26,98 @@ export function StatusBadge({ status, tournament, now }) {
     Live: "danger", "Calculating results": "warning", "Creating account": "info",
     Active: "success", Blocked: "danger", Pending: "warning", Approved: "success", Rejected: "danger"
   }[label] || "neutral";
-  return <span className={styles.badge} data-tone={tone}><span aria-hidden="true" />{label}</span>;
+  const isLive = label === "Live";
+  return <span className={styles.badge} data-tone={tone} data-pulse={isLive ? "true" : undefined}><span aria-hidden="true" />{label}</span>;
 }
 
 export function BackLink({ href = arenaPath, children = "All tournaments" }) {
   return <Link className={styles.back} href={href}><ArrowLeft size={16} aria-hidden="true" />{children}</Link>;
 }
 
-export function PageHeading({ icon: Icon, title, children, actions }) {
+export function PageHeading({ icon: Icon, title, subtitle, preview, children, actions }) {
   return (
     <header className={styles.heading}>
       <div className={styles.headingBody}>
         {Icon && <span className={styles.headingIcon}><Icon size={22} aria-hidden="true" /></span>}
-        <div><h1>{title}</h1>{children && <div className={styles.headingDetail}>{children}</div>}</div>
+        <div className={styles.headingText}>
+          <div className={styles.headingTitleRow}>
+            <h1>{title}</h1>
+            {preview && (
+              <span className={styles.previewBadge} title="Sample data is stored in this browser tab only.">
+                <Info size={12} aria-hidden="true" /> Preview data
+              </span>
+            )}
+          </div>
+          {subtitle && <p className={styles.headingSubtitle}>{subtitle}</p>}
+          {children && <div className={styles.headingDetail}>{children}</div>}
+        </div>
       </div>
       {actions && <div className={styles.actions}>{actions}</div>}
     </header>
   );
 }
 
-export function Filters({ label, items, value, onChange }) {
+export function Filters({ label, items, value, onChange, hideZeroCount = false }) {
   return (
     <div className={styles.filters} role="group" aria-label={label}>
-      {items.map(item => (
-        <button key={item.value} type="button" aria-pressed={value === item.value} onClick={() => onChange(item.value)}>
-          {item.label}
-          {item.count !== undefined && <span className={styles.count}>{item.count}</span>}
-        </button>
-      ))}
+      {items.map(item => {
+        const isActive = value === item.value;
+        const showCount = item.count !== undefined && (!hideZeroCount || isActive || item.count > 0);
+        return (
+          <button
+            key={item.value}
+            type="button"
+            aria-pressed={isActive}
+            data-dot={item.dot || undefined}
+            onClick={() => onChange(item.value)}
+          >
+            {item.dot && <span className={styles.filterDot} aria-hidden="true" />}
+            <span className={styles.filterText}>{item.label}</span>
+            {showCount && <span className={styles.count}>{item.count}</span>}
+          </button>
+        );
+      })}
     </div>
   );
 }
 
-export function EmptyState({ title, children }) {
-  return <div className={styles.empty}><Inbox size={24} aria-hidden="true" /><strong>{title}</strong>{children && <p>{children}</p>}</div>;
+export function EmptyState({ title, action, children }) {
+  return (
+    <div className={styles.empty}>
+      <Inbox size={26} aria-hidden="true" />
+      <strong>{title}</strong>
+      {children && <p>{children}</p>}
+      {action && <div className={styles.emptyAction}>{action}</div>}
+    </div>
+  );
 }
 
-export function DataTable({ columns, rows, rowKey = row => row.id, label, empty }) {
-  if (!rows.length) return <EmptyState title={empty} />;
+export function DataTable({ columns, rows, rowKey = row => row.id, label, empty, emptyAction }) {
+  if (!rows.length) return <EmptyState title={empty} action={emptyAction} />;
   return (
     <div className={styles.tableWrap}>
       <table className={styles.table} aria-label={label} role="table">
-        <thead role="rowgroup"><tr role="row">{columns.map(column => <th role="columnheader" scope="col" key={column.key}>{column.label}</th>)}</tr></thead>
+        <thead role="rowgroup"><tr role="row">{columns.map(column => (
+          <th
+            role="columnheader"
+            scope="col"
+            key={column.key}
+            data-align={column.align}
+            className={column.nowrap ? styles.nowrap : undefined}
+          >
+            {column.label}
+          </th>
+        ))}</tr></thead>
         <tbody role="rowgroup">
           {rows.map(row => (
             <tr role="row" key={rowKey(row)}>
               {columns.map(column => (
-                <td role="cell" key={column.key}>
+                <td
+                  role="cell"
+                  key={column.key}
+                  data-align={column.align}
+                  className={column.nowrap ? styles.nowrap : undefined}
+                >
                   <span className={styles.mobileLabel} aria-hidden="true">{column.label}</span>
                   <div>{column.render ? column.render(row) : row[column.key]}</div>
                 </td>

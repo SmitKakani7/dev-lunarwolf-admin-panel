@@ -648,3 +648,8 @@
   color: var(--text-main);
   overflow-wrap: anywhere;
 }
+
+.muted {
+  color: var(--text-secondary, #8a93a6);
+  font-weight: 400;
+}

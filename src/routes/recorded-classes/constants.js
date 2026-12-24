@@ -17,6 +17,9 @@ export const MAX_RESOURCES = 5;
 export const MAX_ACCESS_DAYS = 36500;
 export const RESERVED_SLUGS = ["categories", "payment"];
 
+/** The subjects the website's education page is built around. */
+export const DEFAULT_CATEGORIES = ["Forex Trading", "Algo Trading", "Arbitrage", "AI Trading"];
+
 export const ROUTES = {
   list: "/recorded-classes",
   categories: "/recorded-classes/categories",

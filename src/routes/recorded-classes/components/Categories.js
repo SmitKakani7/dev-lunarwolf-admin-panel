@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { adminClassesApi } from "@/services/recordedClasses/adminApi";
 import { ROUTES } from "../constants";
 import { useApiData } from "../hooks/useApiData";
+import { isDefaultCategory, useDefaultCategories } from "../hooks/useDefaultCategories";
 import { Toggle } from "../shared/fields";
 import { EditIcon, PlusIcon, TrashIcon } from "../shared/icons";
 import { ErrorState, PageHeader, ActionButton, StateMessage, TableSkeleton } from "../shared/ui";
@@ -20,6 +21,7 @@ export default function Categories() {
   const [editing, setEditing] = useState(null);
   const [deleting, setDeleting] = useState(null);
   const [busyId, setBusyId] = useState(null);
+  useDefaultCategories(data, refresh);
 
   const setActive = async (category, isActive) => {
     setBusyId(category.id);
@@ -96,34 +98,44 @@ export default function Categories() {
               </tr>
             </thead>
             <tbody>
-              {data.map((category) => (
-                <tr key={category.id}>
-                  <td>
-                    <strong>{category.name}</strong>
-                  </td>
-                  <td>
-                    <Toggle
-                      isLabelHidden
-                      label={`${category.name} is active`}
-                      checked={category.is_active}
-                      disabled={busyId === category.id}
-                      onChange={(isActive) => setActive(category, isActive)}
-                    />
-                  </td>
-                  <td>
-                    <div className={styles.rowActions}>
-                      <ActionButton variant="secondary" size="small" onClick={() => setEditing({ category })}>
-                        <EditIcon size={14} />
-                        Edit
-                      </ActionButton>
-                      <ActionButton variant="danger" size="small" onClick={() => setDeleting({ category })}>
-                        <TrashIcon size={14} />
-                        Delete
-                      </ActionButton>
-                    </div>
-                  </td>
-                </tr>
-              ))}
+              {data.map((category) => {
+                const isLocked = isDefaultCategory(category);
+                return (
+                  <tr key={category.id}>
+                    <td>
+                      <strong>{category.name}</strong>
+                      {isLocked && <small className={styles.muted}> · Default</small>}
+                    </td>
+                    <td>
+                      <Toggle
+                        isLabelHidden
+                        label={`${category.name} is active`}
+                        checked={category.is_active}
+                        disabled={isLocked || busyId === category.id}
+                        onChange={(isActive) => setActive(category, isActive)}
+                      />
+                    </td>
+                    <td>
+                      {isLocked ? (
+                        <div className={styles.rowActions}>
+                          <small className={styles.muted}>Always kept</small>
+                        </div>
+                      ) : (
+                        <div className={styles.rowActions}>
+                          <ActionButton variant="secondary" size="small" onClick={() => setEditing({ category })}>
+                            <EditIcon size={14} />
+                            Edit
+                          </ActionButton>
+                          <ActionButton variant="danger" size="small" onClick={() => setDeleting({ category })}>
+                            <TrashIcon size={14} />
+                            Delete
+                          </ActionButton>
+                        </div>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>

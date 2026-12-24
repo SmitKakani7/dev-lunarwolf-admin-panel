@@ -1,4 +1,12 @@
+const tournamentPermission = {
+  name: "tournament",
+  label: "Lunar Arena",
+  description: "Access to tournament administration and withdrawal reviews",
+  path: "/lunar-arena"
+};
+
 export const SYSTEM_PERMISSIONS = [
+  tournamentPermission,
   {
     name: "dashboard",
     label: "Dashboard Module",
@@ -169,6 +177,8 @@ export function getFlatSystemPermissions() {
 // Dynamically categorize permission name into module structures
 export function getPermissionModule(name) {
   const n = name.toLowerCase().trim();
+
+  if (n === tournamentPermission.name) return tournamentPermission;
   
   // Education Module
   if (n === "recorded_classes" || n.startsWith("recorded_classes_")) {

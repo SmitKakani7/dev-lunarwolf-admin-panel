@@ -1,0 +1,22 @@
+export const POPULAR_COUNTRIES = [
+  { name: "India", code: "IN", dialCode: "+91", label: "India (+91)" },
+  { name: "Pakistan", code: "PK", dialCode: "+92", label: "Pakistan (+92)" },
+  { name: "United Arab Emirates", code: "AE", dialCode: "+971", label: "United Arab Emirates (+971)" },
+  { name: "United States / Canada", code: "US", dialCode: "+1", label: "United States / Canada (+1)" },
+  { name: "Bangladesh", code: "BD", dialCode: "+880", label: "Bangladesh (+880)" },
+  { name: "United Kingdom", code: "GB", dialCode: "+44", label: "United Kingdom (+44)" },
+  { name: "Saudi Arabia", code: "SA", dialCode: "+966", label: "Saudi Arabia (+966)" },
+  { name: "Nepal", code: "NP", dialCode: "+977", label: "Nepal (+977)" },
+  { name: "Australia", code: "AU", dialCode: "+61", label: "Australia (+61)" },
+  { name: "Qatar", code: "QA", dialCode: "+974", label: "Qatar (+974)" },
+  { name: "Kazakhstan", code: "KZ", dialCode: "+7", label: "Kazakhstan (+7)" },
+  { name: "Oman", code: "OM", dialCode: "+968", label: "Oman (+968)" },
+  { name: "Italy", code: "IT", dialCode: "+39", label: "Italy (+39)" },
+  { name: "Malaysia", code: "MY", dialCode: "+60", label: "Malaysia (+60)" },
+  { name: "Bahrain", code: "BH", dialCode: "+973", label: "Bahrain (+973)" },
+  { name: "Philippines", code: "PH", dialCode: "+63", label: "Philippines (+63)" },
+  { name: "Germany", code: "DE", dialCode: "+49", label: "Germany (+49)" },
+  { name: "Kuwait", code: "KW", dialCode: "+965", label: "Kuwait (+965)" },
+  { name: "Portugal", code: "PT", dialCode: "+351", label: "Portugal (+351)" },
+];
+

@@ -1,0 +1,52 @@
+@use "../../scss/actions";
+
+.button {
+    &.blackbutton {
+        button {
+            @include actions.secondary;
+        }
+    }
+
+    &.danger button {
+        @include actions.danger;
+    }
+
+    &.widthfull {
+        button {
+            width: 100%;
+            justify-content: center;
+        }
+    }
+
+    &.disabled {
+        button {
+            pointer-events: none;
+        }
+    }
+
+    button {
+        @include actions.primary;
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 22px;
+        font-size: 14px;
+        justify-content: center;
+        font-family: inherit;
+        font-style: normal;
+        cursor: pointer;
+        line-height: normal;
+
+        span,
+        img {
+            display: block;
+            z-index: 9;
+            position: relative;
+        }
+
+        img {
+            filter: brightness(0) invert(1);
+        }
+    }
+}

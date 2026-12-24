@@ -1,0 +1,47 @@
+@mixin appearance($background, $border, $hover, $hover-border: $border) {
+  background: $background;
+  border: 1px solid $border;
+  border-radius: var(--control-radius);
+  color: var(--action-text);
+  box-shadow: none;
+  font-weight: 600;
+  transition: background 150ms ease, border-color 150ms ease, color 150ms ease;
+
+  &:hover:not(:disabled):not([aria-disabled="true"]) {
+    background: $hover;
+    border-color: $hover-border;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+  &:is(:disabled, [aria-disabled="true"]) {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
+
+@mixin primary {
+  @include appearance(var(--action-bg), var(--action-border), var(--action-hover));
+}
+
+@mixin secondary {
+  @include appearance(var(--control-background), var(--border-light), var(--bg-hover), var(--border-strong));
+}
+
+@mixin danger {
+  @include appearance(var(--action-danger-bg), var(--action-danger-bg), var(--action-danger-hover));
+}
+
+@mixin success {
+  @include appearance(var(--action-success-bg), var(--action-success-bg), var(--action-success-hover));
+}
+
+@mixin selected {
+  background: var(--primary-light);
+  border-color: var(--primary-border);
+  color: var(--chart-accent);
+  box-shadow: none;
+}

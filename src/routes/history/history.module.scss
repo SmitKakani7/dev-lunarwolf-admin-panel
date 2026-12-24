@@ -1,0 +1,547 @@
+@use "../../scss/actions";
+
+.historyPage {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    overflow: hidden;
+    background: transparent;
+    padding: 20px 24px 0;
+}
+
+/* ── User selector row ── */
+.selectorRow {
+    flex-shrink: 0;
+    margin-bottom: 20px;
+}
+
+.selectorWrap {
+    max-width: 480px;
+}
+
+.selectorLabel {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 6px;
+}
+
+/* ── User option in dropdown ── */
+.userOption {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.userOptionAvatar {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--accent-gradient);
+    color: var(--primary-btn-text);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 800;
+    flex-shrink: 0;
+}
+
+.userOptionName {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-main);
+}
+
+.userOptionEmail {
+    font-size: 11px;
+    color: var(--text-muted);
+}
+
+/* ── Empty state ── */
+.emptyState {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    color: var(--text-muted);
+
+    p {
+        font-size: 14px;
+        margin: 0;
+    }
+}
+
+.emptyIcon {
+    font-size: 48px;
+    opacity: 0.4;
+}
+
+/* ── Content area ── */
+.content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+/* ── Tabs ── */
+.tabs {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    gap: 6px;
+    padding: 5px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-light);
+    border-radius: var(--panel-radius);
+    box-shadow: var(--panel-shadow);
+    flex-shrink: 0;
+    flex-wrap: wrap;
+    max-width: 100%;
+}
+
+.tab {
+    padding: 8px 14px;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: var(--control-radius);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-muted);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+
+    &:hover:not(.activeTab) {
+        color: var(--text-main);
+        background: var(--bg-elevated);
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--primary);
+        outline-offset: 1px;
+    }
+}
+
+.activeTab {
+    @include actions.selected;
+    font-weight: 700;
+}
+
+.tabBadge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg-hover);
+    color: var(--text-secondary);
+    border: 1px solid var(--border-light);
+    font-size: 11px;
+    font-weight: 700;
+    min-width: 20px;
+    height: 20px;
+    border-radius: 999px;
+    padding: 0 6px;
+    font-variant-numeric: tabular-nums;
+    transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+
+    .activeTab & {
+        background: var(--primary);
+        border-color: var(--primary);
+        color: var(--primary-btn-text);
+    }
+}
+
+/* ── Table area ── */
+.tableArea {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    margin-top: 16px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) transparent;
+
+    &::-webkit-scrollbar {
+        width: 5px;
+    }
+    &::-webkit-scrollbar-track {
+        background: transparent;
+    }
+    &::-webkit-scrollbar-thumb {
+        background: var(--bg-pressed);
+        border-radius: 4px;
+    }
+}
+
+/* ── Pagination ── */
+.paginationWrapper {
+    flex-shrink: 0;
+    padding: 14px 0;
+    background: var(--bg-page);
+    min-height: 56px;
+}
+
+/* ── Cell styles ── */
+.questionCell {
+    font-size: 13px;
+    color: var(--text-main);
+    font-weight: 500;
+}
+
+.answerCell,
+.contentCell {
+    font-size: 12px;
+    color: var(--text-muted);
+    line-height: 1.5;
+}
+
+.titleCell {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-main);
+}
+
+/* ── Credit summary strip ── */
+.creditStrip {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-light);
+    border-radius: 12px;
+    padding: 14px 20px;
+    margin-bottom: 16px;
+    flex-shrink: 0;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+}
+
+.creditItem {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex: 1;
+    align-items: center;
+}
+
+.creditLabel {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.creditValue {
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--primary);
+}
+
+.creditUsed {
+    color: #f87171;
+}
+
+.creditDivider {
+    width: 1px;
+    height: 36px;
+    background: var(--bg-hover);
+    flex-shrink: 0;
+}
+
+/* ── Credits badge in table ── */
+.creditBadge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(var(--primary-rgb), 0.16);
+    color: var(--primary);
+    border: 1px solid rgba(var(--primary-rgb), 0.3);
+    font-size: 12px;
+    font-weight: 800;
+    padding: 3px 10px;
+    border-radius: 20px;
+    min-width: 32px;
+}
+
+/* ── View action button ── */
+.viewBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 12px;
+    border-radius: 6px;
+    border: 1px solid var(--border-light);
+    background: var(--bg-elevated);
+    color: var(--primary);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
+    white-space: nowrap;
+
+    &:hover {
+        @include actions.selected;
+    }
+}
+
+/* ── Trade call badges (analysis tab) ── */
+.tradeCallBadge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+
+    &.bullish {
+        background: rgba(16, 185, 129, 0.15);
+        color: #34d399;
+    }
+
+    &.bearish {
+        background: rgba(239, 68, 68, 0.15);
+        color: #f87171;
+    }
+
+    &.neutralBadge {
+        background: var(--bg-hover);
+        color: var(--text-muted);
+    }
+}
+
+/* ── Credit History Styles ── */
+.amountAdd {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--primary);
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.amountDeduct {
+    font-size: 13px;
+    font-weight: 700;
+    color: #f87171;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.transactionBadge {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+
+    &.badgeAdd {
+        background: rgba(var(--success-rgb), 0.15);
+        color: var(--success);
+        border: 1px solid rgba(var(--success-rgb), 0.3);
+    }
+
+    &.badgeDeduct {
+        background: rgba(239, 68, 68, 0.15);
+        color: #f87171;
+        border: 1px solid rgba(239, 68, 68, 0.3);
+    }
+}
+
+.descriptionCell {
+    font-size: 13px;
+    color: var(--text-main);
+    line-height: 1.4;
+    max-width: 280px;
+    display: inline-block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.addedByCell {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-muted);
+}
+
+/* ── User & Admin Cell styles ── */
+.userCell,
+.adminCell {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 160px;
+}
+
+.userAvatar {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--accent-gradient);
+    color: var(--primary-btn-text);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 800;
+    flex-shrink: 0;
+}
+
+.adminAvatar {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+    color: var(--text-main);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 800;
+    flex-shrink: 0;
+}
+
+.userInfo,
+.adminInfo {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    overflow: hidden;
+}
+
+.userName,
+.adminName {
+    font-size: 13px;
+    font-weight: 600;
+    color: #f1f5f9;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.userEmail,
+.adminEmail {
+    font-size: 11px;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.systemBadge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 6px;
+    background: var(--bg-hover);
+    border: 1px solid var(--border-strong);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+}
+
+/* ── Credit Filter Bar ── */
+.creditFilterBar {
+    display: flex;
+    align-items: flex-end;
+    gap: 14px;
+    background: var(--panel-background);
+    border: 1px solid var(--border-light);
+    border-radius: var(--panel-radius);
+    padding: 14px 16px;
+    margin-bottom: 16px;
+    box-shadow: var(--panel-shadow);
+    flex-wrap: wrap;
+}
+
+.filterGroup {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+}
+
+.filterLabel {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    white-space: nowrap;
+}
+
+.filterSelectUser {
+    min-width: 240px;
+
+    @media (max-width: 640px) {
+        min-width: 0;
+        width: 100%;
+    }
+}
+
+.filterSelectType {
+    min-width: 170px;
+
+    @media (max-width: 640px) {
+        min-width: 0;
+        width: 100%;
+    }
+}
+
+.clearFilterBtn {
+    @include actions.secondary;
+    height: 38px;
+    padding: 0 14px;
+    font-size: 12.5px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.filterStats {
+    margin-left: auto;
+    height: 38px;
+    padding: 0 12px;
+    border-radius: var(--control-radius);
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-subtle);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-muted);
+    white-space: nowrap;
+
+    strong {
+        color: var(--primary);
+        font-weight: 700;
+        font-size: 13px;
+        font-variant-numeric: tabular-nums;
+    }
+
+    @media (max-width: 640px) {
+        margin-left: 0;
+    }
+}
+

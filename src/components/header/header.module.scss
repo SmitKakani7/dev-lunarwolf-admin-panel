@@ -1,0 +1,45 @@
+.userheader {
+    border-bottom: 1px solid var(--border-subtle);
+    padding: 10px clamp(16px, 2vw, 30px);
+    display: flex;
+    min-height: var(--shell-bar-height);
+    flex: 0 0 auto;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--bg-shell);
+    position: sticky;
+    top: 0;
+    z-index: 99;
+    gap: 16px;
+
+    .title {
+        min-width: 0;
+
+        h2 {
+            color: var(--text-main);
+            font-size: 18px;
+            font-weight: 650;
+            line-height: 1.25;
+        }
+    }
+
+    .headerActions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+    }
+
+    @media (max-width: 520px) {
+        flex-wrap: wrap;
+        gap: 8px 12px;
+        min-height: 54px;
+        padding: 8px 12px;
+
+        .title h2 {
+            font-size: 16px;
+        }
+    }
+}

@@ -1,0 +1,40 @@
+@use "../../scss/actions";
+
+.outlineButton {
+    &.disabled {
+        button {
+            pointer-events: none;
+        }
+    }
+
+    &.buttonIconAlignment {
+        button {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            justify-content: center;
+        }
+    }
+
+    button {
+        @include actions.secondary;
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 20px;
+        font-size: 14px;
+        justify-content: center;
+        font-family: inherit;
+        font-style: normal;
+        cursor: pointer;
+        line-height: normal;
+
+        span,
+        img {
+            display: block;
+            z-index: 9;
+            position: relative;
+        }
+    }
+}

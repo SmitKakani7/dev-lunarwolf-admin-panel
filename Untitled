@@ -1,0 +1,971 @@
+# Tournament and wallet APIs for the frontend
+
+Every API the app and the admin panel need for trading tournaments: the user side, the tournament wallet, the admin console and the MT5 test console. As of 24 December 2026, branch `dev`.
+
+Field names, paths and error codes are exact. The values in the examples are only examples.
+
+## Contents
+
+1. [Basics](#1-basics)
+2. [Status values](#2-status-values)
+3. [All endpoints](#3-all-endpoints)
+4. [User: tournaments](#4-user-tournaments)
+5. [User: wallet, deposits and withdrawals](#5-user-wallet-deposits-and-withdrawals)
+6. [Admin: create and manage a tournament](#6-admin-create-and-manage-a-tournament)
+7. [Admin: schedule and manual controls](#7-admin-schedule-and-manual-controls)
+8. [Admin: accounts, trades, lock and disqualify](#8-admin-accounts-trades-lock-and-disqualify)
+9. [Admin: withdrawals](#9-admin-withdrawals)
+10. [MT5 test console (QA only)](#10-mt5-test-console-qa-only)
+11. [Error codes](#11-error-codes)
+12. [Notifications the user receives](#12-notifications-the-user-receives)
+13. [How the screens use the APIs](#13-how-the-screens-use-the-apis)
+
+## 1. Basics
+
+- **Base URL:** `<host>/api/v1`. Locally that is `http://localhost:8989/api/v1`. Don't add a slash at the end of a path.
+- **Login:** every call sends `Authorization: Bearer <access_token>`.
+- **Admin access:** the tournament admin routes need the `TOURNAMENT` permission. The withdrawal desk needs the `SETTINGS` permission. Without it the answer is 403 with `error_code` `FORBIDDEN`.
+- **Times:** ISO 8601 in UTC, for example `2026-12-28T08:00:00+00:00`. When you send a time, include the zone: `2026-12-28T08:00:00Z` or `2026-12-28T13:30:00+05:30`. Admin answers also carry the same moments in Indian time in fields that end with `_ist`.
+- **Money:** JSON numbers. Fees, prizes and the wallet are in USDT. Demo balance, equity and profit are in USD.
+
+The curls below use these shell variables:
+
+```bash
+BASE=http://localhost:8989/api/v1
+TOKEN=<ACCESS_TOKEN>              # a signed-in user
+ADMIN_TOKEN=<ADMIN_ACCESS_TOKEN>  # an admin with the TOURNAMENT permission
+```
+
+### Answer format
+
+A success:
+
+```json
+{ "status": "success", "success": true, "message": "Operation successful", "data": { } }
+```
+
+A refusal. Act on `error_code` and show `message`:
+
+```json
+{ "success": false, "message": "Entries are closed for this tournament.", "error_code": "ENTRY_CLOSED", "details": {} }
+```
+
+There are two kinds of HTTP 422:
+
+| Kind | Body | When |
+|---|---|---|
+| Wrong request shape | `{"detail": [{"loc": ["body", "end_at"], "msg": "Field required", "type": "missing"}]}` | A field is missing, has the wrong type or is out of range |
+| A rule was broken | `{"success": false, "message": "...", "error_code": "VALIDATION_ERROR", "details": {"field": "end_at"}}` | For example an end time while the market is closed. `details.field` names the input to mark |
+
+### Lists
+
+Every list answers with the same page object. `page` starts at 1.
+
+```json
+{ "items": [ ], "total": 42, "page": 1, "limit": 20 }
+```
+
+## 2. Status values
+
+**Tournament `status`**
+
+| Value | Meaning |
+|---|---|
+| `DRAFT` | Only admins see it |
+| `OPEN` | Published. Users can join while `entry_open` is true |
+| `LIVE` | Trading is on |
+| `SETTLING` | Trading has ended; accounts are being closed and prizes are about to be paid |
+| `COMPLETED` | Prizes are paid; results are final |
+| `CANCELLED` | Cancelled; every fee went back to the wallets. `cancel_reason` says why |
+
+**Entry `status`**
+
+| Value | Meaning |
+|---|---|
+| `PROVISIONING` | Paid; the demo account is being created |
+| `ACTIVE` | The account exists and counts for the ranking |
+| `BLOCKING` | Hit the loss limit; open trades are being closed |
+| `BLOCKED` | Blocked. The user can buy a new account while `can_unblock` is true |
+| `DISQUALIFIED` | Removed by an admin; no rank, no prize |
+| `CANCELLED` | The tournament was cancelled; the fee was returned |
+| `FAILED` | The tournament ended before the account could be created |
+
+**Entry `trading_state`** (admin list only): `OFF`, `TURNING_ON` or `ON`.
+
+## 3. All endpoints
+
+| # | Method | Path | Who | Used for |
+|---|---|---|---|---|
+| 4.1 | GET | `/tournament` | User | Tournament list |
+| 4.2 | GET | `/tournament/{id}` | User | Tournament detail and my entry |
+| 4.3 | POST | `/tournament/{id}/enter` | User | Pay the fee and join |
+| 4.4 | GET | `/tournament/{id}/leaderboard` | User | Ranking |
+| 4.5 | GET | `/tournament/my-entries` | User | My entries |
+| 4.6 | GET | `/tournament/my-entries/{entry_id}` | User | One of my entries |
+| 4.7 | GET | `/tournament/my-entries/{entry_id}/credentials` | User | MT5 login and password |
+| 4.8 | GET | `/tournament/my-entries/{entry_id}/trades` | User | My trades |
+| 4.9 | POST | `/tournament/my-entries/{entry_id}/unblock` | User | Pay for a new account after a block |
+| 5.1 | GET | `/wallet` | User | Wallet balance |
+| 5.2 | GET | `/wallet/transactions` | User | Wallet ledger |
+| 5.3 | GET | `/wallet/deposits` | User | Wallet deposits |
+| 5.4 | POST | `/deposit/create` | User | Start a deposit into the wallet |
+| 5.5 | POST | `/affiliate/withdraw` | User | Ask to withdraw wallet money |
+| 5.6 | GET | `/affiliate/withdrawals` | User | My withdrawals |
+| 6.1 | GET | `/admin/tournament` | Admin | All tournaments, drafts included |
+| 6.2 | POST | `/admin/tournament/preview-schedule` | Admin | Check the dates before saving |
+| 6.3 | POST | `/admin/tournament` | Admin | Create a draft |
+| 6.4 | GET | `/admin/tournament/{id}` | Admin | Detail |
+| 6.5 | PUT | `/admin/tournament/{id}` | Admin | Edit |
+| 6.6 | POST | `/admin/tournament/{id}/publish` | Admin | Draft to open |
+| 6.7 | POST | `/admin/tournament/{id}/cancel` | Admin | Cancel and refund |
+| 6.8 | GET | `/admin/tournament/{id}/summary` | Admin | Entries, fees and prizes |
+| 6.9 | GET | `/admin/tournament/{id}/audit-log` | Admin | History |
+| 7.1 | POST | `/admin/tournament/{id}/registration/pause` | Admin | Stop new entries for now |
+| 7.2 | POST | `/admin/tournament/{id}/registration/resume` | Admin | Allow new entries again |
+| 7.3 | POST | `/admin/tournament/{id}/auto-schedule` | Admin | Follow the schedule, or run it by hand |
+| 7.4 | POST | `/admin/tournament/{id}/start-now` | Admin | Start now |
+| 7.5 | POST | `/admin/tournament/{id}/end-and-settle-now` | Admin | End now and settle |
+| 8.1 | GET | `/admin/tournament/{id}/entries` | Admin | Accounts of a tournament |
+| 8.2 | GET | `/admin/tournament/{id}/entries/export` | Admin | The same as a CSV file |
+| 8.3 | GET | `/admin/tournament/{id}/entries/{entry_id}/trades` | Admin | Trades of one account |
+| 8.4 | POST | `/admin/tournament/{id}/entries/{entry_id}/trading-lock` | Admin | Hold or release an account |
+| 8.5 | POST | `/admin/tournament/{id}/entries/{entry_id}/disqualify` | Admin | Disqualify an account |
+| 9 | GET, POST | `/admin/affiliate/withdrawals...` | Admin (SETTINGS) | Approve or reject withdrawals |
+| 10 | GET, POST, DELETE | `/admin/tournament/test-console/accounts...` | QA | MT5 test accounts |
+
+The routes under `/admin/tournament/demo/*` are for server-to-server calls. The frontend does not use them.
+
+## 4. User: tournaments
+
+### The tournament object
+
+`GET /tournament` and `GET /tournament/{id}` return this object.
+
+```json
+{
+  "id": "5f0c1c8e-3b0a-4a51-9d0b-0a4f4c1f7d11",
+  "title": "December Cup",
+  "description": "3-day forex tournament",
+  "status": "OPEN",
+  "cancel_reason": null,
+  "server_time": "2026-12-24T10:15:00.123456+00:00",
+  "reg_start_at": "2026-12-24T00:00:00+00:00",
+  "reg_end_at": "2026-12-28T07:30:00+00:00",
+  "start_at": "2026-12-28T08:00:00+00:00",
+  "end_at": "2026-12-30T20:00:00+00:00",
+  "trading_days": 3,
+  "market_open": true,
+  "entry_open": true,
+  "entry_fee": 10.0,
+  "demo_balance": 1000.0,
+  "leverage": 100,
+  "prizes": [1000.0, 750.0, 500.0],
+  "prizes_total": 2250.0,
+  "block_percent": 20.0,
+  "unblock_fee": 5.0,
+  "max_unblocks": 2,
+  "min_entries": 1,
+  "max_entries": 100,
+  "entries_count": 37,
+  "my_entry": null
+}
+```
+
+| Field | Use |
+|---|---|
+| `server_time` | The server's clock. Use it for countdowns instead of the device clock |
+| `entry_open` | Show the Join button only when true. It is false outside the entry window, when the tournament is full, when it is not `OPEN`, and while an admin has paused registration |
+| `market_open` | Whether the market is open right now |
+| `prizes` | Amount per rank: the first is for rank 1 |
+| `block_percent` | The loss that blocks an account. 20 with a balance of 1,000 blocks at 800 |
+| `max_entries` | `null` means no limit |
+| `my_entry` | The caller's entry (below), or `null` if they have not joined |
+
+### The `my_entry` object
+
+```json
+{
+  "id": "0b6f6f0a-9d0e-4f4e-8a55-6f0c0d1b2a33",
+  "status": "ACTIVE",
+  "rank": 4,
+  "equity": 1042.5,
+  "equity_at": "2026-12-28T09:12:30+00:00",
+  "pnl": 42.5,
+  "prize": 0.0,
+  "block_level": 800.0,
+  "blocked_at": null,
+  "unblocks_used": 0,
+  "unblocks_left": 2,
+  "unblock_pending": false,
+  "trading_locked": false,
+  "can_unblock": false
+}
+```
+
+| Field | Use |
+|---|---|
+| `rank` | `null` while the entry has no rank (still being created, disqualified, cancelled, failed) |
+| `equity`, `equity_at` | Last value read from MT5 and when. Read every 15 seconds while live |
+| `pnl` | `equity` minus the demo balance |
+| `prize` | While live: what this rank would win now. Once completed: what was paid |
+| `block_level` | Equity at or below this blocks the account |
+| `unblock_pending` | The unblock fee is paid and the new account is still being created |
+| `trading_locked` | An admin put the account on hold: trading is off until the hold is removed. Show a notice; the reason is not sent to the user |
+| `can_unblock` | Show the "new account" button only when true |
+
+### 4.1 List tournaments
+
+```bash
+curl "$BASE/tournament?status=OPEN&page=1&limit=20" -H "Authorization: Bearer $TOKEN"
+```
+
+| Query | Values |
+|---|---|
+| `status` | `OPEN`, `LIVE`, `SETTLING`, `COMPLETED` or `CANCELLED`. Leave it out for all of them. Drafts are never listed |
+| `page`, `limit` | `limit` is 20 by default, at most 100 |
+
+`data` is a page of tournament objects. Each item also has `winner`, filled once the tournament is completed:
+
+```json
+"winner": { "trader": "Ra***l K.", "pnl": 250.0, "prize": 1000.0 }
+```
+
+### 4.2 Tournament detail
+
+```bash
+curl "$BASE/tournament/$TOURNAMENT_ID" -H "Authorization: Bearer $TOKEN"
+```
+
+`data` is the tournament object with `my_entry`. Errors: `TOURNAMENT_NOT_FOUND` (also for a draft).
+
+### 4.3 Join
+
+```bash
+curl -X POST "$BASE/tournament/$TOURNAMENT_ID/enter" -H "Authorization: Bearer $TOKEN"
+```
+
+No body. The entry fee leaves the wallet at once and the answer comes back straight away:
+
+```json
+{
+  "status": "success", "success": true, "message": "Creating your demo account",
+  "data": { "entry_id": "0b6f6f0a-9d0e-4f4e-8a55-6f0c0d1b2a33", "status": "PROVISIONING", "fee_charged": 10.0, "wallet_available": 40.0 }
+}
+```
+
+Then poll `GET /tournament/{id}` until `my_entry.status` is `ACTIVE`, and read the login with 4.7. It usually takes a few seconds. If the broker is down it can take minutes: the account is created automatically once the broker answers, and the fee is kept.
+
+Errors: `ENTRY_CLOSED`, `REGISTRATION_PAUSED`, `ALREADY_JOINED`, `TOURNAMENT_FULL`, `INSUFFICIENT_BALANCE` (400), `BROKER_UNAVAILABLE` (503), `TOURNAMENT_NOT_FOUND`. No money moves on a refusal.
+
+### 4.4 Leaderboard
+
+```bash
+curl "$BASE/tournament/$TOURNAMENT_ID/leaderboard?page=1&limit=50&search=rahul" -H "Authorization: Bearer $TOKEN"
+```
+
+| Query | Values |
+|---|---|
+| `search` | Part of a trader's name, at most 100 characters |
+| `page`, `limit` | `limit` is 50 by default, at most 100 |
+
+```json
+{
+  "items": [
+    { "rank": 1, "trader": "Al***a T.", "equity": 1250.0, "pnl": 250.0, "status": "ACTIVE", "prize": 1000.0, "is_me": false },
+    { "rank": 2, "trader": "Ra***l K.", "equity": 1180.0, "pnl": 180.0, "status": "ACTIVE", "prize": 750.0, "is_me": true }
+  ],
+  "total": 37, "page": 1, "limit": 50,
+  "updated_at": "2026-12-28T09:12:30+00:00"
+}
+```
+
+Names are masked. `is_me` marks the caller's row. `updated_at` is the time of the last equity reading. Blocked accounts are listed too and always rank below the active ones.
+
+### 4.5 My entries
+
+```bash
+curl "$BASE/tournament/my-entries?page=1&limit=20" -H "Authorization: Bearer $TOKEN"
+```
+
+A page, newest first. Each item is a `my_entry` object plus a short `tournament` object:
+
+```json
+"tournament": {
+  "id": "5f0c1c8e-3b0a-4a51-9d0b-0a4f4c1f7d11", "title": "December Cup", "status": "LIVE",
+  "start_at": "2026-12-28T08:00:00+00:00", "end_at": "2026-12-30T20:00:00+00:00",
+  "entries_count": 37, "demo_balance": 1000.0, "unblock_fee": 5.0, "max_unblocks": 2
+}
+```
+
+### 4.6 One of my entries
+
+```bash
+curl "$BASE/tournament/my-entries/$ENTRY_ID" -H "Authorization: Bearer $TOKEN"
+```
+
+The same item as in 4.5. Errors: `ENTRY_NOT_FOUND` (also for another user's entry).
+
+### 4.7 MT5 login and password
+
+```bash
+curl "$BASE/tournament/my-entries/$ENTRY_ID/credentials" -H "Authorization: Bearer $TOKEN"
+```
+
+```json
+{ "login": "70001234", "password": "Xk7#mQ2pLw9t", "server": "FIFOMarkets-Server", "platform": "MT5" }
+```
+
+Don't cache or store it: the answer is sent with `Cache-Control: no-store`. After an unblock, call it again, because the login and password have changed. Errors: `CREDENTIALS_NOT_READY` (the account is still being created), `ENTRY_NOT_FOUND`.
+
+### 4.8 My trades
+
+```bash
+curl "$BASE/tournament/my-entries/$ENTRY_ID/trades?status=ALL&page=1&page_size=100" -H "Authorization: Bearer $TOKEN"
+```
+
+| Query | Values |
+|---|---|
+| `status` | `ALL` (default), `OPEN` or `CLOSED` |
+| `from_time`, `to_time` | ISO 8601, read as UTC when there is no zone. Default: from when the account was made until now. At most 365 days apart |
+| `page`, `page_size` | `page_size` is 100 by default, at most 500 |
+
+```json
+{
+  "page": 1, "page_size": 100, "total_count": 1,
+  "trades": [{
+    "position_id": "123456", "symbol": "EURUSD", "side": "BUY", "volume": 0.5,
+    "open_time": "2026-12-28T08:05:00Z", "open_price": 1.0842, "stop_loss": 1.08, "take_profit": 1.09,
+    "status": "CLOSED", "closed_volume": 0.5, "close_time": "2026-12-28T09:10:00Z", "close_price": 1.0861,
+    "current_price": null, "commission": -1.5, "swap": 0.0, "profit": 95.0, "net_profit": 93.5,
+    "close_reason": "CLIENT",
+    "closes": [{ "deal_id": "998877", "time": "2026-12-28T09:10:00Z", "volume": 0.5, "price": 1.0861, "profit": 95.0, "reason": "CLIENT" }]
+  }]
+}
+```
+
+Newest first. A trade is listed if it was open at any moment in the range. `closes` has one item per partial close. After an unblock it shows the new account only. This list uses `page_size` and `total_count`, not `limit` and `total`.
+
+Errors: `ACCOUNT_NOT_READY`, `ENTRY_NOT_FOUND`, `BROKER_UNAVAILABLE` (503), and 422 `VALIDATION_ERROR` for a backwards or too long time range.
+
+### 4.9 Unblock: pay for a new account
+
+```bash
+curl -X POST "$BASE/tournament/my-entries/$ENTRY_ID/unblock" -H "Authorization: Bearer $TOKEN"
+```
+
+No body. The unblock fee leaves the wallet and the user gets a new account with the full demo balance. From then on only the new account counts.
+
+```json
+{
+  "entry_id": "0b6f6f0a-9d0e-4f4e-8a55-6f0c0d1b2a33", "status": "ACTIVE", "unblock_pending": false,
+  "fee_charged": 5.0, "equity": 1000.0, "block_level": 800.0,
+  "unblocks_used": 1, "unblocks_left": 1, "wallet_available": 35.0
+}
+```
+
+| `message` | What happened |
+|---|---|
+| "Your new account is ready" | `status` is `ACTIVE`. Fetch the credentials again |
+| "Payment received. Your new account will be ready shortly" | `unblock_pending` is true: the broker did not answer. Poll 4.6 until it is false |
+| "The tournament ended before your new account could be created" | The fee is kept and no new account is used |
+
+Errors: `NOT_BLOCKED` (not blocked yet, or still closing trades, or an unblock is already running), `UNBLOCK_LIMIT_REACHED`, `TOURNAMENT_NOT_LIVE`, `ENTRY_TRADING_LOCKED` (an admin's hold), `INSUFFICIENT_BALANCE` (400), `BROKER_UNAVAILABLE` (503), `ENTRY_NOT_FOUND`.
+
+## 5. User: wallet, deposits and withdrawals
+
+The tournament wallet is separate from AI credits and affiliate commission. Entry and unblock fees can only be paid from it.
+
+### 5.1 Wallet balance
+
+```bash
+curl "$BASE/wallet" -H "Authorization: Bearer $TOKEN"
+```
+
+```json
+{ "available": 40.0, "pending_withdrawal": 0.0, "currency": "USDT", "min_withdrawal": 10 }
+```
+
+### 5.2 Wallet ledger
+
+```bash
+curl "$BASE/wallet/transactions?type=PRIZE&page=1&limit=20" -H "Authorization: Bearer $TOKEN"
+```
+
+`type` is optional: `DEPOSIT`, `ENTRY_FEE`, `UNBLOCK_FEE`, `PRIZE`, `REFUND`, `WITHDRAWAL` or `WITHDRAWAL_REFUND`. A page, newest first:
+
+```json
+{ "id": "…", "type": "ENTRY_FEE", "amount": -10.0, "balance_after": 40.0, "reference_id": "0b6f6f0a-…", "description": "…", "created_at": "2026-12-24T10:20:00+00:00" }
+```
+
+`amount` is signed: negative for money that left the wallet.
+
+### 5.3 Wallet deposits
+
+```bash
+curl "$BASE/wallet/deposits?page=1&limit=20" -H "Authorization: Bearer $TOKEN"
+```
+
+A page, newest first. The money is in the wallet once `status` is `COMPLETED`.
+
+```json
+{ "id": "…", "order_id": "…", "amount": 50.0, "currency": "USDT", "chain": "TRON", "status": "PENDING", "tx_hash": null, "created_at": "…", "completed_at": null, "checkout_url": "https://…" }
+```
+
+### 5.4 Start a deposit
+
+```bash
+curl -X POST "$BASE/deposit/create" \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{ "amount": 50, "currency": "USDT", "chain": "TRON", "purpose": "wallet" }'
+```
+
+`"purpose": "wallet"` is what sends the money to the tournament wallet; without it the deposit buys credits. The amount can have at most 2 decimals. Don't send `plan_id`.
+
+`data` has `deposit_id`, `order_id`, `deposit_address`, `checkout_url`, `amount`, `currency`, `chain`, `status`, `purpose` and `payment_info`. Open `checkout_url` for the payment. After it, Cregis returns the user to the frontend page `/wallet?payment_status=success&order_id=…` or `/wallet?payment_status=failed&order_id=…&reason=…`. Then refresh 5.1 and 5.3.
+
+A refusal here is HTTP 400 with `{"detail": "<message>"}`, without an `error_code`.
+
+### 5.5 Ask to withdraw
+
+```bash
+curl -X POST "$BASE/affiliate/withdraw" \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{ "amount": 25, "crypto_currency": "USDT", "network": "TRC20", "wallet_address": "TXyz1234567890abcdef", "source": "tournament" }'
+```
+
+| Field | Rules |
+|---|---|
+| `amount` | Above 0, at least `min_withdrawal` from 5.1, at most `available` |
+| `crypto_currency` | `USDT` or `USDC` |
+| `network` | `TRC20`, `ERC20`, `BEP20` or `SOLANA` |
+| `wallet_address` | At least 10 characters |
+| `source` | Must be `"tournament"`. The default, `"commission"`, withdraws affiliate commission instead |
+
+The amount moves from `available` to `pending_withdrawal` at once. `data` has `id`, `source`, `amount`, `crypto_currency`, `network`, `wallet_address`, `status` (`PENDING`) and `created_at`.
+
+A refusal here is HTTP 400 with `{"detail": "<message>"}`, for example "Insufficient withdrawable balance. Available: 30, Requested: 40".
+
+### 5.6 My withdrawals
+
+```bash
+curl "$BASE/affiliate/withdrawals?source=tournament&page=1&limit=20" -H "Authorization: Bearer $TOKEN"
+```
+
+```json
+{ "withdrawals": [ { "id": "…", "source": "tournament", "amount": 25.0, "crypto_currency": "USDT", "network": "TRC20", "wallet_address": "…", "status": "PENDING", "tx_hash": null, "rejection_reason": null, "processed_at": null, "created_at": "…" } ], "page": 1, "limit": 20, "total": 1 }
+```
+
+This list is in `withdrawals`, not `items`. When an admin rejects a withdrawal, the amount goes back to `available`.
+
+## 6. Admin: create and manage a tournament
+
+### The admin tournament object
+
+Every admin route that returns a tournament returns the user's tournament object (without `my_entry`) plus these fields:
+
+```json
+{
+  "holidays": ["2026-12-25"],
+  "money_fields_locked": false,
+  "created_at": "2026-12-24T10:00:00+00:00",
+  "auto_schedule": true,
+  "reg_paused": false,
+  "locked_count": 0,
+  "settle_buffer_minutes": 1,
+  "settle_after": null,
+  "reg_start_at_ist": "2026-12-24T05:30:00+05:30",
+  "reg_end_at_ist": "2026-12-28T13:00:00+05:30",
+  "start_at_ist": "2026-12-28T13:30:00+05:30",
+  "end_at_ist": "2026-12-31T01:30:00+05:30",
+  "settle_after_ist": null
+}
+```
+
+| Field | Use |
+|---|---|
+| `money_fields_locked` | True once a user has joined. Then disable the inputs for `entry_fee`, `demo_balance`, `leverage`, `prizes`, `block_percent`, `unblock_fee` and `max_unblocks` |
+| `auto_schedule` | True: the server starts and ends the tournament at the scheduled times. False: an admin does it by hand |
+| `reg_paused` | An admin paused new entries |
+| `locked_count` | Accounts on hold that still have a rank |
+| `settle_after` | When the prizes will be paid. `null` until the tournament has ended |
+| `*_ist` | The same times in Indian time (UTC+05:30), for display |
+
+### 6.1 List tournaments
+
+```bash
+curl "$BASE/admin/tournament?status=DRAFT&page=1&limit=20" -H "Authorization: Bearer $ADMIN_TOKEN"
+```
+
+`status` is optional and can be any tournament status, `DRAFT` included. `limit` is 20 by default, at most 100. A page of admin tournament objects.
+
+### 6.2 Check the dates
+
+```bash
+curl -X POST "$BASE/admin/tournament/preview-schedule" \
+  -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
+  -d '{ "start_at": "2026-12-28T08:00:00Z", "end_at": "2026-12-30T20:00:00Z", "holidays": [] }'
+```
+
+Call it while the admin fills in the form. It saves nothing.
+
+```json
+{
+  "trading_dates": ["2026-12-28", "2026-12-29", "2026-12-30"],
+  "trading_days": 3,
+  "start_at_ist": "2026-12-28T13:30:00+05:30",
+  "end_at_ist": "2026-12-31T01:30:00+05:30"
+}
+```
+
+A start or an end on a weekend, on a holiday or while the market is closed answers 422 `VALIDATION_ERROR` with `details.field` = `start_at` or `end_at`.
+
+### 6.3 Create a draft
+
+```bash
+curl -X POST "$BASE/admin/tournament" \
+  -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
+  -d '{
+    "title": "December Cup",
+    "description": "3-day forex tournament",
+    "reg_start_at": "2026-12-24T00:00:00Z",
+    "reg_end_at": "2026-12-28T07:30:00Z",
+    "start_at": "2026-12-28T08:00:00Z",
+    "end_at": "2026-12-30T20:00:00Z",
+    "holidays": [],
+    "entry_fee": 10,
+    "demo_balance": 1000,
+    "leverage": 100,
+    "min_entries": 1,
+    "max_entries": 100,
+    "block_percent": 20,
+    "unblock_fee": 5,
+    "max_unblocks": 2,
+    "prizes": [1000, 750, 500],
+    "auto_schedule": true,
+    "settle_buffer_minutes": 1
+  }'
+```
+
+Answers 201 with message "Draft created" and the admin tournament object (`status` `DRAFT`).
+
+| Field | Required | Rules |
+|---|---|---|
+| `title` | Yes | 3 to 150 characters |
+| `description` | No | Up to 5,000 characters |
+| `reg_start_at`, `reg_end_at` | Yes | Entries open before they close, and close at or before `start_at` |
+| `start_at` | Yes | On a trading day (Monday to Friday, not a holiday) while the market is open |
+| `end_at` | Yes | After `start_at`, on a trading day while the market is open. At most 60 trading days from the start day to the end day |
+| `holidays` | No | Up to 60 dates as `YYYY-MM-DD` |
+| `entry_fee` | Yes | 0 to 10,000,000 with at most 2 decimals. 0 = free |
+| `demo_balance` | Yes | Above 0 |
+| `leverage` | No | 1 to 2,000. Default 100 |
+| `min_entries` | No | At least 1. Default 1. Fewer players at the start cancels the tournament |
+| `max_entries` | No | Leave it out for no limit; otherwise at least `min_entries` |
+| `block_percent` | Yes | 1 to 99 |
+| `unblock_fee` | No | 0 or more. Default 0 |
+| `max_unblocks` | No | 0 to 100. Default 0 = a blocked account can't continue |
+| `prizes` | Yes | 1 to 100 amounts above 0, highest first |
+| `auto_schedule` | No | Default true |
+| `settle_buffer_minutes` | No | 0 to 1,440. Default 1. Minutes between the end of trading and the payout |
+
+`trading_days` is not sent: the backend works it out from `start_at`, `end_at` and `holidays`. The old fields `trading_days` and `daily_end_time` are no longer accepted as input: a request without `end_at` answers 422.
+
+### 6.4 Detail
+
+```bash
+curl "$BASE/admin/tournament/$TOURNAMENT_ID" -H "Authorization: Bearer $ADMIN_TOKEN"
+```
+
+### 6.5 Edit
+
+```bash
+curl -X PUT "$BASE/admin/tournament/$TOURNAMENT_ID" \
+  -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
+  -d '{ "title": "December Cup 2026", "end_at": "2026-12-31T20:00:00Z" }'
+```
+
+Send only the fields that change. The answer is the admin tournament object.
+
+| Tournament status | What can change |
+|---|---|
+| `DRAFT`, `OPEN` | Every field of the create request except `auto_schedule` (use 7.3 for that) |
+| `OPEN` with at least one entry | The same, but not the money fields: `TOURNAMENT_LOCKED` |
+| `LIVE` | Only `title`, `description` and `settle_buffer_minutes` |
+| `SETTLING`, `COMPLETED`, `CANCELLED` | Nothing: `TOURNAMENT_NOT_EDITABLE` |
+
+A broken rule answers 422 `VALIDATION_ERROR` with `details.field`.
+
+### 6.6 Publish
+
+```bash
+curl -X POST "$BASE/admin/tournament/$TOURNAMENT_ID/publish" -H "Authorization: Bearer $ADMIN_TOKEN"
+```
+
+`DRAFT` to `OPEN`: users can now see it. Errors: `TOURNAMENT_NOT_EDITABLE` (not a draft), 422 `VALIDATION_ERROR` with `details.field` = `reg_end_at` (the entry window is already over), `BROKER_UNAVAILABLE` (503: the server can't deliver demo accounts yet).
+
+### 6.7 Cancel
+
+```bash
+curl -X POST "$BASE/admin/tournament/$TOURNAMENT_ID/cancel" \
+  -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
+  -d '{ "reason": "Not enough interest this week" }'
+```
+
+`reason` has 3 to 500 characters and is shown to the users. Every entry and unblock fee goes back to the wallets. It can't be undone, so ask the admin to confirm first.
+
+```json
+{ "status": "CANCELLED", "refunded_users": 37, "refund_total": 395.0 }
+```
+
+Allowed for `DRAFT`, `OPEN` and `LIVE`. Otherwise `TOURNAMENT_NOT_CANCELLABLE`.
+
+### 6.8 Summary
+
+```bash
+curl "$BASE/admin/tournament/$TOURNAMENT_ID/summary" -H "Authorization: Bearer $ADMIN_TOKEN"
+```
+
+```json
+{
+  "status": "LIVE", "entries": 37, "entry_fees": 370.0, "unblock_fees": 25.0, "refund_if_cancelled": 395.0,
+  "prizes_total": 2250.0, "prizes_paid": 0.0, "active": 30, "blocked": 6, "disqualified": 1,
+  "accounts_being_created": 0, "last_equity_at": "2026-12-28T09:12:30+00:00", "mock_broker": false
+}
+```
+
+### 6.9 History
+
+```bash
+curl "$BASE/admin/tournament/$TOURNAMENT_ID/audit-log?page=1&limit=50" -H "Authorization: Bearer $ADMIN_TOKEN"
+```
+
+Add `&entry_id=<entry id>` for the history of one account. `limit` is 50 by default, at most 100. A page, newest first:
+
+```json
+{ "id": "…", "tournament_id": "…", "entry_id": null, "actor_id": "…", "action": "tournament_started_manual", "details": { "reason": "All players are ready" }, "created_at": "…" }
+```
+
+An empty `actor_id` means the system did it. Actions include `tournament_created`, `tournament_updated`, `tournament_published`, `registration_paused`, `registration_resumed`, `auto_schedule_updated`, `tournament_started_manual`, `tournament_ended_manual`, `settle_buffer_skipped`, `entry_trading_locked` and `entry_trading_unlocked`.
+
+## 7. Admin: schedule and manual controls
+
+A control only records the decision. The server carries out the broker work (trading on or off, closing trades, payout) within about 15 seconds, so refresh the detail after a control.
+
+### 7.1 and 7.2 Pause and resume registration
+
+```bash
+curl -X POST "$BASE/admin/tournament/$TOURNAMENT_ID/registration/pause"  -H "Authorization: Bearer $ADMIN_TOKEN"
+curl -X POST "$BASE/admin/tournament/$TOURNAMENT_ID/registration/resume" -H "Authorization: Bearer $ADMIN_TOKEN"
+```
+
+No body. Only for an `OPEN` tournament; otherwise `TOURNAMENT_NOT_OPEN`. The answer is the admin tournament object with `reg_paused` true or false. While paused, users get `REGISTRATION_PAUSED` when they try to join and `entry_open` is false. Entries already made are not touched.
+
+### 7.3 Follow the schedule, or run it by hand
+
+```bash
+curl -X POST "$BASE/admin/tournament/$TOURNAMENT_ID/auto-schedule" \
+  -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
+  -d '{ "enabled": false }'
+```
+
+- **`false`:** the server neither starts, ends nor cancels the tournament. It stays `OPEN` past `start_at` and `LIVE` past `end_at` until an admin uses 7.4 and 7.5.
+- **`true`:** the server follows `start_at` and `end_at` again.
+
+Allowed for `DRAFT`, `OPEN` and `LIVE`; otherwise `TOURNAMENT_NOT_EDITABLE`. The answer is the admin tournament object plus `next_step`:
+
+| `next_step` | Meaning |
+|---|---|
+| `"starts_on_next_tick"` | The start time has passed: it starts within about 15 seconds |
+| `"ends_on_next_tick"` | The end time has passed: it ends within about 15 seconds |
+| `null` | Nothing happens right now |
+
+Turning it on is refused when that would cancel the tournament at once: `TOURNAMENT_END_PASSED` (open and past `end_at`) and `MIN_ENTRIES_NOT_MET` (open, past `start_at`, too few entries).
+
+### 7.4 Start now
+
+```bash
+curl -X POST "$BASE/admin/tournament/$TOURNAMENT_ID/start-now" \
+  -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
+  -d '{ "reason": "All players are ready" }'
+```
+
+`OPEN` to `LIVE`, before or after `start_at`. `reason` has 3 to 500 characters. The answer is the admin tournament object. Players get the "has started" notification and trading is on within about 15 seconds.
+
+Tell the admin before they confirm: entries close at once, even if `reg_end_at` has not passed.
+
+Errors: `TOURNAMENT_NOT_OPEN`, `MIN_ENTRIES_NOT_MET`, `TOURNAMENT_END_PASSED`, `BROKER_UNAVAILABLE` (503). A refusal changes nothing and never cancels the tournament.
+
+### 7.5 End and settle now
+
+```bash
+curl -X POST "$BASE/admin/tournament/$TOURNAMENT_ID/end-and-settle-now" \
+  -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
+  -d '{ "reason": "Broker maintenance tonight", "settle_now": false }'
+```
+
+`LIVE` to `SETTLING`. The server stops every account, reads the final equity and pays the prizes after the settle buffer. It can't be undone, so ask the admin to confirm first. Ranked users get a notice that the tournament was ended early.
+
+| Field | Rules |
+|---|---|
+| `reason` | Required, 3 to 500 characters |
+| `settle_now` | Optional, default false. True skips the settle buffer. It also works on a tournament that is already `SETTLING` |
+
+```json
+{ "status": "SETTLING", "changed": true, "buffer_skipped": false, "settle_after": "2026-12-29T15:01:00+00:00", "settle_after_ist": "2026-12-29T20:31:00+05:30" }
+```
+
+`changed` is true only when this call moved the tournament from `LIVE` to `SETTLING`. On a tournament that is already settling it is false, and `buffer_skipped` says whether the call skipped the buffer. The message is "Tournament ended" or "Tournament is settling".
+
+Errors: `TOURNAMENT_NOT_LIVE` (neither live nor settling).
+
+## 8. Admin: accounts, trades, lock and disqualify
+
+### 8.1 Accounts of a tournament
+
+```bash
+curl "$BASE/admin/tournament/$TOURNAMENT_ID/entries?status=ACTIVE&trading_locked=false&search=rahul&sort_by=equity&sort_dir=desc&page=1&limit=50" \
+  -H "Authorization: Bearer $ADMIN_TOKEN"
+```
+
+| Query | Values |
+|---|---|
+| `status` | Any entry status |
+| `trading_state` | `OFF`, `TURNING_ON` or `ON` |
+| `trading_locked` | `true` or `false` |
+| `search` | Part of the name or email, or the whole MT5 login. At most 100 characters |
+| `sort_by` | `rank` (default), `equity`, `pnl`, `created_at` or `trading_state` |
+| `sort_dir` | `asc` (default) or `desc`. Rows with no value in the sorted column come last |
+| `page`, `limit` | `limit` is 50 by default, at most 100 |
+
+The answer is a page plus `summary`. Each item has every `my_entry` field plus the admin fields below:
+
+```json
+{
+  "items": [{
+    "id": "0b6f6f0a-…", "status": "ACTIVE", "rank": 2, "equity": 1180.0, "equity_at": "…", "pnl": 180.0, "prize": 750.0,
+    "block_level": 800.0, "blocked_at": null, "unblocks_used": 1, "unblocks_left": 1, "unblock_pending": false,
+    "trading_locked": false, "can_unblock": false,
+    "user_id": "…", "name": "Rahul Kumar", "email": "rahul@example.com", "login": "70001234",
+    "trading_state": "ON", "trading_lock_reason": null, "trading_locked_at": null, "joined_at": "2026-12-24T10:20:00+00:00"
+  }],
+  "total": 37, "page": 1, "limit": 50,
+  "summary": { "active": 30, "blocked": 6, "locked": 0, "disqualified": 1, "last_equity_at": "2026-12-28T09:12:30+00:00" }
+}
+```
+
+`summary` counts the whole tournament, whatever the filters. Sorting only changes the order: `rank` is always the real rank.
+
+### 8.2 Export as CSV
+
+```bash
+curl -OJ "$BASE/admin/tournament/$TOURNAMENT_ID/entries/export" -H "Authorization: Bearer $ADMIN_TOKEN"
+```
+
+A file download (`text/csv`, file name `tournament-<id>-entries.csv`), not JSON. It always holds every entry in ranking order: the filters, sorting and pages of 8.1 do not apply. Because the call needs the `Authorization` header, fetch it in code and save the blob; a plain link will not work.
+
+Columns: `rank`, `name`, `email`, `mt5_login`, `status`, `trading_state`, `trading_locked` (`yes` or `no`), `trading_lock_reason`, `equity`, `pnl`, `prize`, `unblocks_used`, `joined_at`.
+
+### 8.3 Trades of one account
+
+```bash
+curl "$BASE/admin/tournament/$TOURNAMENT_ID/entries/$ENTRY_ID/trades?status=ALL&page=1&page_size=100" -H "Authorization: Bearer $ADMIN_TOKEN"
+```
+
+The same query parameters and the same answer as 4.8, plus:
+
+- **`login` (query):** an earlier account of the entry. Without it the current account is read. The trades that led to a block are on the account the unblock replaced.
+- **`login` and `logins` (answer):** the account that was read, and every account the entry has had. Use `logins` to build an account switcher.
+
+```json
+{ "page": 1, "page_size": 100, "total_count": 0, "trades": [], "login": "70001234", "logins": ["70001200", "70001234"] }
+```
+
+Errors: `ENTRY_NOT_FOUND`, `ACCOUNT_NOT_READY`, `BROKER_UNAVAILABLE` (503), and 422 `VALIDATION_ERROR` with `details.field` = `login` for a login that was never an account of this entry.
+
+### 8.4 Hold or release an account (trading lock)
+
+```bash
+curl -X POST "$BASE/admin/tournament/$TOURNAMENT_ID/entries/$ENTRY_ID/trading-lock" \
+  -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
+  -d '{ "locked": true, "reason": "Reviewing unusual trades" }'
+```
+
+A hold while an admin reviews an account. Trading is turned off and open trades are closed within about 15 seconds. The entry keeps its rank and can still win a prize. To take an entry out of the prizes, use 8.5 instead. Send `"locked": false` to remove the hold; `reason` (3 to 500 characters) is required both times.
+
+```json
+{ "entry_id": "0b6f6f0a-…", "trading_locked": true, "changed": true }
+```
+
+`changed` is false when the entry was already in that state. The user gets a notification at the lock and at the unlock, without the reason. While locked, the user can't buy a new account.
+
+Allowed for an `ACTIVE`, `BLOCKING` or `BLOCKED` entry of an `OPEN` or `LIVE` tournament. Errors: `ENTRY_NOT_LOCKABLE`, `ENTRY_NOT_FOUND`.
+
+### 8.5 Disqualify
+
+```bash
+curl -X POST "$BASE/admin/tournament/$TOURNAMENT_ID/entries/$ENTRY_ID/disqualify" \
+  -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
+  -d '{ "reason": "Copy trading between two accounts" }'
+```
+
+The entry loses its rank and any prize; the fee is kept. Possible until the results are final. It can't be undone.
+
+```json
+{ "entry_id": "0b6f6f0a-…", "status": "DISQUALIFIED" }
+```
+
+Errors: `ENTRY_NOT_DISQUALIFIABLE`, `ENTRY_NOT_FOUND`.
+
+## 9. Admin: withdrawals
+
+These need the `SETTINGS` permission. The admin sends the crypto by hand, then approves with the transaction hash.
+
+```bash
+# List
+curl "$BASE/admin/affiliate/withdrawals?source=tournament&status_filter=PENDING&page=1&limit=20" -H "Authorization: Bearer $ADMIN_TOKEN"
+
+# Approve
+curl -X POST "$BASE/admin/affiliate/withdrawals/$WITHDRAWAL_ID/approve" \
+  -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
+  -d '{ "tx_hash": "0xabc1234567890" }'
+
+# Reject: the amount goes back to the user's wallet
+curl -X POST "$BASE/admin/affiliate/withdrawals/$WITHDRAWAL_ID/reject" \
+  -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
+  -d '{ "reason": "The address is not valid" }'
+```
+
+The list answers `{ "withdrawals": [...], "page", "limit", "total" }`. `source=tournament` shows only wallet withdrawals. `tx_hash` has at least 5 characters and `reason` at least 3. A second approve or reject of the same withdrawal is refused with HTTP 400.
+
+## 10. MT5 test console (QA only)
+
+An internal tool to try the MT5 steps (create, trading on, trading off and close) on test accounts, with no tournament and no money. It is off by default: every route answers 404 until the server sets `ENABLE_MT5_TEST_CONSOLE=true`. Don't build it into the production admin panel.
+
+**Login:** an admin Bearer token, or the two headers `ClientId` and `SecretKey` (ask the backend team for the values; never put them in frontend code).
+
+```bash
+T=$BASE/admin/tournament/test-console
+
+# 1. Create (trading off). The password is shown only in this answer
+curl -X POST "$T/accounts" -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
+  -d '{ "balance": 1000, "leverage": 100, "label": "qa", "email": "qa@example.com" }'
+
+# List
+curl "$T/accounts?include_retired=false&limit=100" -H "Authorization: Bearer $ADMIN_TOKEN"
+
+# What MT5 says about one account
+curl "$T/accounts/$ACCOUNT_NUMBER/status" -H "Authorization: Bearer $ADMIN_TOKEN"
+
+# 2. Start: trading on
+curl -X POST "$T/accounts/$ACCOUNT_NUMBER/start" -H "Authorization: Bearer $ADMIN_TOKEN"
+
+# 3. End: trading off, then close everything
+curl -X POST "$T/accounts/$ACCOUNT_NUMBER/end" -H "Authorization: Bearer $ADMIN_TOKEN"
+
+# 4. Remove from the console (the MT5 account itself is not deleted)
+curl -X DELETE "$T/accounts/$ACCOUNT_NUMBER" -H "Authorization: Bearer $ADMIN_TOKEN"
+```
+
+| Step | Body or query | `data` |
+|---|---|---|
+| Create (201) | `balance` (default 1,000, at most 100,000), `leverage` (default 100, at most 2,000), `label` (1 to 14 letters or digits, default `qa`), `email` (required) | `account_number`, `reference`, `status` (`CREATED`), `server`, `group`, `balance`, `leverage`, `created_by`, `created_at`, `last_action_at`, `retired_at`, `login`, `password` |
+| List | `include_retired` (default false), `limit` (default 100, at most 500) | `accounts`: the same rows without `login` and `password` |
+| Status | – | The row plus `exists`, `trading_enabled`, `balance`, `equity`, `open_positions`, `pending_orders`, `updated_at`. If MT5 has no such account: `exists: false` and `error_key` |
+| Start | – | `account_number`, `status` (`STARTED`), `trading_enabled: true` |
+| End | – | `account_number`, `status`, `trading_enabled: false`, `closed`, `closed_positions`, `cancelled_orders`, `remaining_positions`, `remaining_orders`, `equity`, `error_key`. `status` is `ENDED` only when `closed` is true |
+| Remove | – | `account_number`, `status` (`RETIRED`), `exists_on_mt5` |
+
+- Every successful answer also has `mock_mode` (true when the server uses its fake broker).
+- The account number in the path has no leading zero.
+- Errors here have their own shape: `{"detail": {"message": "...", "error_key": "ERR_NOT_A_TEST_ACCOUNT"}}`.
+
+| HTTP | `error_key` | Meaning |
+|---|---|---|
+| 404 | `ERR_NOT_A_TEST_ACCOUNT` | The number is not an account of this console |
+| 409 | `ERR_TEST_ACCOUNT_MISMATCH` | MT5 has no account with this number under the test reference; nothing was done |
+| 409 | `ERR_TEST_ACCOUNT_NOT_ENDED` | Remove before End: trading must be off first |
+| 400 | `GROUP_REQUIRED` | The server has no MT5 group set |
+| 502 | varies | MT5 did not do what was asked |
+| 500 | `ERR_NOT_RECORDED` | The account was made on MT5 but could not be saved; the answer has `reference` and `account_number` |
+
+## 11. Error codes
+
+All of these come in the refusal format from section 1.
+
+| `error_code` | HTTP | Meaning |
+|---|---|---|
+| `INSUFFICIENT_BALANCE` | 400 | The wallet balance is too low |
+| `FORBIDDEN` | 403 | The admin lacks the permission |
+| `TOURNAMENT_NOT_FOUND` | 404 | Not there, or a draft seen by a user |
+| `ENTRY_NOT_FOUND` | 404 | Not there, not the caller's, or not in this tournament |
+| `ENTRY_CLOSED` | 409 | Outside the entry window, or the tournament is not open |
+| `REGISTRATION_PAUSED` | 409 | An admin paused new entries |
+| `ALREADY_JOINED` | 409 | One entry per user per tournament |
+| `TOURNAMENT_FULL` | 409 | `max_entries` reached |
+| `NOT_BLOCKED` | 409 | Not blocked, still closing trades, or an unblock is already running |
+| `UNBLOCK_LIMIT_REACHED` | 409 | No unblocks left |
+| `ENTRY_TRADING_LOCKED` | 409 | The account is on hold, so it can't be unblocked now |
+| `TOURNAMENT_NOT_LIVE` | 409 | Unblock outside the live period, or end now on a tournament that is neither live nor settling |
+| `CREDENTIALS_NOT_READY` | 409 | The account is still being created |
+| `ACCOUNT_NOT_READY` | 409 | Trades asked for before the account exists |
+| `TOURNAMENT_LOCKED` | 409 | Money fields can't change after the first entry |
+| `TOURNAMENT_NOT_EDITABLE` | 409 | The status doesn't allow the edit, the publish or the schedule switch |
+| `TOURNAMENT_NOT_CANCELLABLE` | 409 | Already settling, completed or cancelled |
+| `TOURNAMENT_NOT_OPEN` | 409 | Pause, resume or start now on a tournament that is not open |
+| `MIN_ENTRIES_NOT_MET` | 409 | Too few entries to start |
+| `TOURNAMENT_END_PASSED` | 409 | The end time has passed: change the dates or cancel |
+| `ENTRY_NOT_LOCKABLE` | 409 | Lock or unlock on an entry without a rank, or once the tournament is settling |
+| `ENTRY_NOT_DISQUALIFIABLE` | 409 | The entry is not active or blocked, or the results are final |
+| `VALIDATION_ERROR` | 422 | A rule was broken; see `details.field` |
+| `BROKER_UNAVAILABLE` | 503 | The broker is not responding, or the server is not set up for entries yet |
+
+Deposits (5.4), withdrawals (5.5, 9) and the test console (10) do not use this format; their sections say what they return.
+
+## 12. Notifications the user receives
+
+They arrive through the existing in-app notifications. Refresh the tournament and the entry when one arrives.
+
+| Type | Title | When |
+|---|---|---|
+| `entry_confirmed` | You're in | The demo account is ready (also by email, with the login) |
+| `entry_failed` | Your account wasn't created | The tournament ended before the account could be created |
+| `tournament_started` | December Cup has started | Trading is open |
+| `account_blocked` | Your account is blocked | The loss limit was reached (also by email) |
+| `account_unblocked` | Your new account is ready | After a paid unblock (also by email, with the new login) |
+| `unblock_failed` | Your account wasn't unblocked | The tournament ended before the new account was ready |
+| `trading_locked` | Trading is paused on your account | An admin put the account on hold |
+| `trading_unlocked` | The hold on your account is removed | The admin removed the hold |
+| `tournament_ended_early` | December Cup has ended | An admin ended it by hand |
+| `tournament_completed` | December Cup has finished | Results are final, with the user's rank and profit |
+| `prize_credited` | You won a prize | The prize is in the wallet (also by email) |
+| `tournament_cancelled` | Tournament cancelled | With the reason; fees are back in the wallet |
+
+## 13. How the screens use the APIs
+
+**User app**
+
+1. **Tournament list and detail:** 4.1 and 4.2. Show Join only when `entry_open` is true. Use `server_time` for countdowns.
+2. **Join:** check 5.1 for the balance, then 4.3. Show "Creating your demo account" and poll 4.2 every few seconds until `my_entry.status` is `ACTIVE`. Then show the login from 4.7.
+3. **Live:** poll 4.2 or 4.6 and 4.4. Equity is read every 15 seconds on the server, so polling faster than that shows nothing new.
+4. **On hold:** when `my_entry.trading_locked` is true, show that trading is paused for a review.
+5. **Blocked:** when `can_unblock` is true, show the unblock button with `unblock_fee` and `unblocks_left`, then call 4.9 and fetch 4.7 again.
+6. **Finished:** `rank`, `pnl` and `prize` in `my_entry` are final once the tournament is `COMPLETED`.
+7. **Wallet:** 5.1 to 5.6.
+
+**Admin panel**
+
+1. **Create:** call 6.2 while the admin picks the dates, then 6.3, then 6.6 to publish.
+2. **Edit:** 6.5. Disable the money inputs when `money_fields_locked` is true.
+3. **Control bar on the detail page:** 7.1 to 7.5, enabled by `status`:
+
+| Control | Enable when |
+|---|---|
+| Pause or resume registration | `status` is `OPEN` (the label follows `reg_paused`) |
+| Auto-schedule switch | `status` is `DRAFT`, `OPEN` or `LIVE` |
+| Start now | `status` is `OPEN` |
+| End and settle now | `status` is `LIVE`; with "skip the buffer" also when `SETTLING` |
+| Cancel | `status` is `DRAFT`, `OPEN` or `LIVE` |
+
+4. **Accounts table:** 8.1 with its filters and sorting, 8.2 for the download, 8.3 for the trades drawer, 8.4 and 8.5 as row actions. Show the counts from `summary` above the table.
+5. **Confirm first:** start now, end and settle now, cancel and disqualify can't be undone. Each needs a `reason` of 3 to 500 characters.
+

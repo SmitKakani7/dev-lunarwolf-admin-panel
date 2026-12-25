@@ -3,103 +3,522 @@ export const arenaPath = "/lunar-arena";
 export const entryLabels = {
   PROVISIONING: "Creating account",
   ACTIVE: "Active",
-  BLOCKING: "Blocked",
+  BLOCKING: "Closing trades",
   BLOCKED: "Blocked",
   DISQUALIFIED: "Disqualified",
-  REFUNDED: "Refunded"
+  CANCELLED: "Cancelled",
+  FAILED: "Failed",
 };
+
+export const tradingStateLabels = {
+  OFF: "Off",
+  TURNING_ON: "Turning on",
+  ON: "On",
+};
+
+export const ERROR_MESSAGES = {
+  INSUFFICIENT_BALANCE: "The wallet balance is too low.",
+  FORBIDDEN: "You don't have permission for this action.",
+  TOURNAMENT_NOT_FOUND: "Tournament not found.",
+  ENTRY_NOT_FOUND: "Entry not found.",
+  ENTRY_CLOSED: "Entries are closed for this tournament.",
+  REGISTRATION_PAUSED: "Registration is currently paused.",
+  ALREADY_JOINED: "This user has already joined this tournament.",
+  TOURNAMENT_FULL: "This tournament is full.",
+  NOT_BLOCKED: "This account is not blocked.",
+  UNBLOCK_LIMIT_REACHED: "You have used all your unblocks.",
+  ENTRY_TRADING_LOCKED: "This account is currently on hold.",
+  TOURNAMENT_NOT_LIVE: "The tournament is not live.",
+  CREDENTIALS_NOT_READY: "The account is still being created.",
+  ACCOUNT_NOT_READY: "Trades are not available before the account is created.",
+  TOURNAMENT_LOCKED: "Money fields can't change after the first entry.",
+  TOURNAMENT_NOT_EDITABLE: "This tournament can't be edited in its current status.",
+  TOURNAMENT_NOT_CANCELLABLE: "This tournament can no longer be cancelled.",
+  TOURNAMENT_NOT_OPEN: "This action is only allowed while the tournament is open.",
+  MIN_ENTRIES_NOT_MET: "Not enough entries to start this tournament.",
+  TOURNAMENT_END_PASSED: "The end time has already passed. Update the dates or cancel.",
+  ENTRY_NOT_LOCKABLE: "This account can't be locked or unlocked in its current state.",
+  ENTRY_NOT_DISQUALIFIABLE: "This account can't be disqualified in its current state.",
+  VALIDATION_ERROR: "Please check the highlighted fields.",
+  BROKER_UNAVAILABLE: "The broker isn't responding. Please try again later.",
+};
+
+export function getErrorMessage(error, fallback = "Something went wrong. Please try again.") {
+  if (error?.message && typeof error.message === "string") {
+    return error.message;
+  }
+  if (error?.error_code && ERROR_MESSAGES[error.error_code]) {
+    return ERROR_MESSAGES[error.error_code];
+  }
+  return fallback;
+}
 
 export const defaultSettings = {
-  title: "", description: "", entryOpens: "", entryCloses: "", start: "",
-  tradingDays: "3", dailyEnd: "20:00", holidays: [],
-  entryFee: "10", demoBalance: "1000", leverage: "100",
-  minEntries: "10", maxEntries: "", blockPercent: "20",
-  unblockFee: "5", maxUnblocks: "2", prizes: ["1000", "750", "500", "250", "100"]
+  title: "",
+  description: "",
+  entryOpens: "",
+  entryCloses: "",
+  start: "",
+  end: "",
+  holidays: [],
+  entryFee: "10",
+  demoBalance: "1000",
+  leverage: "100",
+  minEntries: "1",
+  maxEntries: "",
+  blockPercent: "20",
+  unblockFee: "5",
+  maxUnblocks: "2",
+  prizes: ["1000", "750", "500", "250", "100"],
+  autoSchedule: true,
+  settleBufferMinutes: "1",
 };
 
-const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 0, maximumFractionDigits: 2 });
-const preciseDollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
-const scheduleDay = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
-const dateTime = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" });
-const utcTime = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
-const istTime = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" });
+const dollars = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 2,
+});
+const preciseDollars = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+});
+const scheduleDay = new Intl.DateTimeFormat("en-GB", {
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+  timeZone: "UTC",
+});
+const utcDateTime = new Intl.DateTimeFormat("en-GB", {
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: "UTC",
+});
 const ordinals = new Intl.PluralRules("en", { type: "ordinal" });
 
+let cachedLocalFormatter = null;
+let cachedLocalShortFormatter = null;
+
+function getLocalFormatter(withWeekday = false) {
+  const options = {
+    ...(withWeekday ? { weekday: "short" } : { year: "numeric" }),
+    day: "numeric",
+    month: "short",
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+    ...(withWeekday ? { timeZoneName: "short" } : {}),
+  };
+  if (withWeekday) {
+    if (!cachedLocalShortFormatter) {
+      cachedLocalShortFormatter = new Intl.DateTimeFormat(undefined, options);
+    }
+    return cachedLocalShortFormatter;
+  }
+  if (!cachedLocalFormatter) {
+    cachedLocalFormatter = new Intl.DateTimeFormat(undefined, options);
+  }
+  return cachedLocalFormatter;
+}
+
+export function getLocalTimeZoneLabel() {
+  try {
+    const parts = new Intl.DateTimeFormat(undefined, { timeZoneName: "short" }).formatToParts(
+      new Date()
+    );
+    return parts.find((p) => p.type === "timeZoneName")?.value || "Local";
+  } catch {
+    return "Local";
+  }
+}
+
 export function money(value, precise = false) {
-  return (precise ? preciseDollars : dollars).format(Number(value));
+  if (value === null || value === undefined || value === "") return "—";
+  const num = Number(value);
+  if (!Number.isFinite(num)) return "—";
+  return (precise ? preciseDollars : dollars).format(num);
 }
 
 export function formatDate(date) {
-  return date ? dateTime.format(new Date(date)) : "—";
+  if (!date) return "—";
+  const parsed = new Date(date);
+  if (Number.isNaN(parsed.getTime())) return "—";
+  return getLocalFormatter(false).format(parsed);
+}
+
+export function formatUtcDate(date) {
+  if (!date) return "—";
+  const parsed = new Date(date);
+  if (Number.isNaN(parsed.getTime())) return "—";
+  return `${utcDateTime.format(parsed)} UTC`;
+}
+
+export function formatTradingDay(date) {
+  if (!date) return "—";
+  const raw = date.length === 10 ? `${date}T00:00:00Z` : date;
+  const parsed = new Date(raw);
+  if (Number.isNaN(parsed.getTime())) return String(date);
+  return scheduleDay.format(parsed);
+}
+
+const istDateTime = new Intl.DateTimeFormat("en-GB", {
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+  hour: "numeric",
+  minute: "2-digit",
+  hour12: true,
+  timeZone: "Asia/Kolkata",
+});
+
+export function formatSchedulePair(iso) {
+  if (!iso) return [];
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) return [];
+  return [
+    `${istDateTime.format(parsed)} IST`,
+    `${utcDateTime.format(parsed)} UTC`,
+  ];
 }
 
 export function ordinal(rank) {
   return rank + ({ one: "st", two: "nd", few: "rd" }[ordinals.select(rank)] || "th");
 }
 
-export function getSchedule(settings) {
-  const { start, dailyEnd, tradingDays, holidays } = settings;
-  const count = Number(tradingDays);
-  if (!start || !dailyEnd || !Number.isInteger(count) || count < 1 || count > 365) return { days: [], end: null };
-  const day = new Date(start.slice(0, 10) + "T00:00:00Z");
-  if (Number.isNaN(day.getTime())) return { days: [], end: null };
+export function computeServerOffset(serverTime) {
+  if (!serverTime) return 0;
+  const ms = Date.parse(serverTime);
+  if (!Number.isFinite(ms)) return 0;
+  return ms - Date.now();
+}
 
-  const days = [];
-  const excluded = new Set(holidays);
-  while (days.length < count) {
-    const date = day.toISOString().slice(0, 10);
-    if (day.getUTCDay() !== 0 && day.getUTCDay() !== 6 && !excluded.has(date)) days.push(date);
-    day.setUTCDate(day.getUTCDate() + 1);
+const IST_OFFSET_MS = 330 * 60 * 1000; // UTC+05:30 (no DST)
+
+export function toIstInput(isoString) {
+  if (!isoString) return "";
+  const parsed = new Date(isoString);
+  if (Number.isNaN(parsed.getTime())) return "";
+  return new Date(parsed.getTime() + IST_OFFSET_MS).toISOString().slice(0, 16);
+}
+
+export function fromIstInput(value) {
+  if (!value) return null;
+  const trimmed = String(value).trim();
+  if (!trimmed) return null;
+  if (/(Z|[+-]\d{2}:\d{2})$/i.test(trimmed)) {
+    const parsed = new Date(trimmed);
+    return Number.isNaN(parsed.getTime()) ? null : trimmed;
   }
-  return { days, end: days.at(-1) + "T" + dailyEnd + ":00Z" };
+  const withSeconds = trimmed.length === 16 ? `${trimmed}:00` : trimmed;
+  const iso = `${withSeconds}+05:30`;
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) return null;
+  return iso;
 }
 
-export function formatTradingDay(date) {
-  return scheduleDay.format(new Date(date + "T00:00:00Z"));
+export function toUtcInput(isoString) {
+  if (!isoString) return "";
+  const parsed = new Date(isoString);
+  if (Number.isNaN(parsed.getTime())) return "";
+  return parsed.toISOString().slice(0, 16);
 }
 
-export function formatScheduleEnd(end) {
-  return [utcTime.format(new Date(end)) + " UTC", istTime.format(new Date(end)) + " IST"];
+export function fromUtcInput(value) {
+  if (!value) return null;
+  const raw =
+    value.length === 16
+      ? `${value}:00Z`
+      : /(Z|[+-]\d{2}:\d{2})$/i.test(value)
+        ? value
+        : `${value}Z`;
+  const parsed = new Date(raw);
+  if (Number.isNaN(parsed.getTime())) return null;
+  return parsed.toISOString();
 }
 
-export function prizeTotal(settings) {
-  return settings.prizes.reduce((total, prize) => {
-    const value = Number(prize);
-    return total + (Number.isFinite(value) ? Math.round(value * 100) : 0);
-  }, 0) / 100;
-}
-
-export function entryTotals(tournament) {
-  return {
-    entries: tournament.accounts.length,
-    entryFees: tournament.accounts.length * Number(tournament.settings.entryFee),
-    unblockFees: tournament.accounts.reduce((total, entry) => total + (entry.unblocks || 0), 0) * Number(tournament.settings.unblockFee),
-    blocked: tournament.accounts.filter(({ status }) => status === "BLOCKED" || status === "BLOCKING").length
-  };
+export function prizeTotal(prizesOrTournament) {
+  if (
+    prizesOrTournament &&
+    !Array.isArray(prizesOrTournament) &&
+    typeof prizesOrTournament.prizes_total === "number"
+  ) {
+    return prizesOrTournament.prizes_total;
+  }
+  const list = Array.isArray(prizesOrTournament)
+    ? prizesOrTournament
+    : Array.isArray(prizesOrTournament?.prizes)
+      ? prizesOrTournament.prizes
+      : [];
+  return (
+    list.reduce((total, prize) => {
+      const value = Number(prize);
+      return total + (Number.isFinite(value) ? Math.round(value * 100) : 0);
+    }, 0) / 100
+  );
 }
 
 export function tournamentLabel(tournament, now) {
+  if (!tournament) return "—";
   if (tournament.status === "OPEN") {
+    if (tournament.reg_paused) return "Registration paused";
+    const regStart = tournament.reg_start_at ? Date.parse(tournament.reg_start_at) : NaN;
+    if (now !== null && now !== undefined && Number.isFinite(regStart) && regStart > now) {
+      return "Entries scheduled";
+    }
+    if (typeof tournament.entry_open === "boolean") {
+      return tournament.entry_open ? "Open for entry" : "Starting soon";
+    }
     if (now !== null && now !== undefined) {
-      if (Date.parse(tournament.settings.entryCloses + "Z") <= now) return "Starting soon";
-      if (Date.parse(tournament.settings.entryOpens + "Z") > now) return "Entries scheduled";
+      const regEnd = tournament.reg_end_at ? Date.parse(tournament.reg_end_at) : NaN;
+      if (Number.isFinite(regEnd) && regEnd <= now) return "Starting soon";
     }
     return "Open for entry";
   }
-  return {
-    DRAFT: "Draft", LIVE: "Live", SETTLING: "Calculating results",
-    COMPLETED: "Completed", CANCELLED: "Cancelled"
-  }[tournament.status];
+  return (
+    {
+      DRAFT: "Draft",
+      LIVE: "Live",
+      SETTLING: "Calculating results",
+      COMPLETED: "Completed",
+      CANCELLED: "Cancelled",
+    }[tournament.status] || String(tournament.status || "—")
+  );
 }
 
-export function validateSettings(settings, publishing) {
-  const errors = {};
-  if (!settings.title.trim()) errors.title = "Enter a tournament title.";
+export function mapTournamentToForm(apiTournament) {
+  if (!apiTournament) return { ...defaultSettings };
+  return {
+    title: apiTournament.title ?? "",
+    description: apiTournament.description ?? "",
+    entryOpens: toIstInput(apiTournament.reg_start_at_ist || apiTournament.reg_start_at),
+    entryCloses: toIstInput(apiTournament.reg_end_at_ist || apiTournament.reg_end_at),
+    start: toIstInput(apiTournament.start_at_ist || apiTournament.start_at),
+    end: toIstInput(apiTournament.end_at_ist || apiTournament.end_at),
+    holidays: Array.isArray(apiTournament.holidays)
+      ? apiTournament.holidays.map((d) => String(d).slice(0, 10))
+      : [],
+    entryFee:
+      apiTournament.entry_fee !== undefined && apiTournament.entry_fee !== null
+        ? String(apiTournament.entry_fee)
+        : "10",
+    demoBalance:
+      apiTournament.demo_balance !== undefined && apiTournament.demo_balance !== null
+        ? String(apiTournament.demo_balance)
+        : "1000",
+    leverage:
+      apiTournament.leverage !== undefined && apiTournament.leverage !== null
+        ? String(apiTournament.leverage)
+        : "100",
+    minEntries:
+      apiTournament.min_entries !== undefined && apiTournament.min_entries !== null
+        ? String(apiTournament.min_entries)
+        : "1",
+    maxEntries:
+      apiTournament.max_entries !== undefined && apiTournament.max_entries !== null
+        ? String(apiTournament.max_entries)
+        : "",
+    blockPercent:
+      apiTournament.block_percent !== undefined && apiTournament.block_percent !== null
+        ? String(apiTournament.block_percent)
+        : "20",
+    unblockFee:
+      apiTournament.unblock_fee !== undefined && apiTournament.unblock_fee !== null
+        ? String(apiTournament.unblock_fee)
+        : "0",
+    maxUnblocks:
+      apiTournament.max_unblocks !== undefined && apiTournament.max_unblocks !== null
+        ? String(apiTournament.max_unblocks)
+        : "0",
+    prizes:
+      Array.isArray(apiTournament.prizes) && apiTournament.prizes.length > 0
+        ? apiTournament.prizes.map((p) => String(p))
+        : ["1000"],
+    autoSchedule:
+      typeof apiTournament.auto_schedule === "boolean" ? apiTournament.auto_schedule : true,
+    settleBufferMinutes:
+      apiTournament.settle_buffer_minutes !== undefined &&
+      apiTournament.settle_buffer_minutes !== null
+        ? String(apiTournament.settle_buffer_minutes)
+        : "1",
+  };
+}
 
-  const dates = [["entryOpens", "an opening date and time"], ["entryCloses", "a closing date and time"], ["start", "a start date and time"]];
+export function mapFormToCreatePayload(settings) {
+  const payload = {
+    title: settings.title.trim(),
+    description: settings.description.trim() || undefined,
+    reg_start_at: fromIstInput(settings.entryOpens),
+    reg_end_at: fromIstInput(settings.entryCloses),
+    start_at: fromIstInput(settings.start),
+    end_at: fromIstInput(settings.end),
+    holidays: (settings.holidays || []).filter(Boolean),
+    entry_fee: Number(settings.entryFee),
+    demo_balance: Number(settings.demoBalance),
+    leverage: Number(settings.leverage),
+    min_entries: Number(settings.minEntries),
+    block_percent: Number(settings.blockPercent),
+    unblock_fee: Number(settings.unblockFee),
+    max_unblocks: Number(settings.maxUnblocks),
+    prizes: settings.prizes.map((p) => Number(p)),
+    auto_schedule: Boolean(settings.autoSchedule),
+    settle_buffer_minutes: Number(settings.settleBufferMinutes),
+  };
+  if (settings.maxEntries !== "" && settings.maxEntries !== null && settings.maxEntries !== undefined) {
+    payload.max_entries = Number(settings.maxEntries);
+  }
+  return payload;
+}
+
+/**
+ * Per API spec 6.5:
+ * - Send only fields that changed.
+ * - Never send `auto_schedule` (use POST /auto-schedule instead).
+ * - On LIVE: only `title`, `description`, and `settle_buffer_minutes`.
+ * - When `money_fields_locked` is true: omit money fields.
+ */
+export function mapFormToUpdatePayload(settings, initialSettings, tournament) {
+  const isLive = tournament?.status === "LIVE";
+  const moneyLocked = Boolean(tournament?.money_fields_locked || (tournament?.entries_count ?? 0) > 0);
+
+  const full = mapFormToCreatePayload(settings);
+  delete full.auto_schedule;
+  const baseline = mapFormToCreatePayload(initialSettings);
+  delete baseline.auto_schedule;
+
+  // Handle cleared maxEntries explicitly
+  if (settings.maxEntries === "" && initialSettings.maxEntries !== "") {
+    full.max_entries = null;
+  }
+
+  const MONEY_KEYS = new Set([
+    "entry_fee",
+    "demo_balance",
+    "leverage",
+    "prizes",
+    "block_percent",
+    "unblock_fee",
+    "max_unblocks",
+  ]);
+  const LIVE_ALLOWED = new Set(["title", "description", "settle_buffer_minutes"]);
+
+  const diff = {};
+  for (const key of new Set([...Object.keys(full), ...Object.keys(baseline)])) {
+    if (isLive && !LIVE_ALLOWED.has(key)) continue;
+    if (moneyLocked && MONEY_KEYS.has(key)) continue;
+    const nextVal = full[key];
+    const prevVal = baseline[key];
+    if (JSON.stringify(nextVal) !== JSON.stringify(prevVal)) {
+      diff[key] = nextVal === undefined ? null : nextVal;
+    }
+  }
+  return diff;
+}
+
+export function mapSchedulePreviewPayload(settings) {
+  return {
+    start_at: fromIstInput(settings.start),
+    end_at: fromIstInput(settings.end),
+    holidays: (settings.holidays || []).filter(Boolean),
+  };
+}
+
+export const API_FIELD_TO_FORM = {
+  title: "title",
+  description: "description",
+  reg_start_at: "entryOpens",
+  reg_end_at: "entryCloses",
+  start_at: "start",
+  end_at: "end",
+  holidays: "holidays",
+  entry_fee: "entryFee",
+  demo_balance: "demoBalance",
+  leverage: "leverage",
+  min_entries: "minEntries",
+  max_entries: "maxEntries",
+  block_percent: "blockPercent",
+  unblock_fee: "unblockFee",
+  max_unblocks: "maxUnblocks",
+  prizes: "prizes",
+  settle_buffer_minutes: "settleBufferMinutes",
+};
+
+export function mapApiFieldErrors(fieldErrors) {
+  if (!fieldErrors || typeof fieldErrors !== "object") return {};
+  const next = {};
+  for (const [key, msg] of Object.entries(fieldErrors)) {
+    const mapped = API_FIELD_TO_FORM[key] || key;
+    next[mapped] = Array.isArray(msg) ? msg.join(" ") : String(msg);
+  }
+  return next;
+}
+
+export function extractListData(data) {
+  if (Array.isArray(data)) {
+    return { items: data, total: data.length, summary: null, raw: data };
+  }
+  const items = Array.isArray(data?.items)
+    ? data.items
+    : Array.isArray(data?.withdrawals)
+      ? data.withdrawals
+      : Array.isArray(data?.results)
+        ? data.results
+        : Array.isArray(data?.tournaments)
+          ? data.tournaments
+          : Array.isArray(data?.entries)
+            ? data.entries
+            : Array.isArray(data?.logs)
+              ? data.logs
+              : [];
+  const total =
+    typeof data?.total === "number"
+      ? data.total
+      : typeof data?.count === "number"
+        ? data.count
+        : items.length;
+  return {
+    items,
+    total,
+    page: typeof data?.page === "number" ? data.page : undefined,
+    limit: typeof data?.limit === "number" ? data.limit : undefined,
+    summary: data?.summary && typeof data.summary === "object" ? data.summary : null,
+    counts: data?.counts || data?.status_counts || null,
+    serverTime: data?.server_time || data?.updated_at || null,
+    raw: data,
+  };
+}
+
+export function validateSettings(settings, { isLive = false, moneyLocked = false } = {}) {
+  const errors = {};
+  const titleTrim = settings.title.trim();
+  if (!titleTrim || titleTrim.length < 3) {
+    errors.title = "Enter a title of 3 to 150 characters.";
+  } else if (titleTrim.length > 150) {
+    errors.title = "Title must be 150 characters or fewer.";
+  }
+  if (settings.description.length > 5000) {
+    errors.description = "Description must be 5,000 characters or fewer.";
+  }
+
+  const bufferRaw = String(settings.settleBufferMinutes ?? "").trim();
+  if (!/^\d+$/.test(bufferRaw) || Number(bufferRaw) < 0 || Number(bufferRaw) > 1440) {
+    errors.settleBufferMinutes = "Enter a whole number from 0 to 1,440.";
+  }
+
+  if (isLive) return errors;
+
+  const dates = [
+    ["entryOpens", "an opening date and time"],
+    ["entryCloses", "a closing date and time"],
+    ["start", "a start date and time"],
+    ["end", "an end date and time"],
+  ];
   for (const [key, label] of dates) {
-    if ((!settings[key] && publishing) || (settings[key] && Number.isNaN(Date.parse(settings[key] + "Z")))) {
-      errors[key] = "Enter " + label + ".";
+    if (!settings[key] || !fromIstInput(settings[key])) {
+      errors[key] = `Enter ${label}.`;
     }
   }
   if (settings.entryOpens && settings.entryCloses && settings.entryOpens >= settings.entryCloses) {
@@ -108,95 +527,108 @@ export function validateSettings(settings, publishing) {
   if (settings.entryCloses && settings.start && settings.entryCloses > settings.start) {
     errors.start = "Start at or after entries close.";
   }
+  if (settings.start && settings.end && settings.end <= settings.start) {
+    errors.end = "End time must be after the start time.";
+  }
+
   if (settings.start && !errors.start) {
-    const day = settings.start.slice(0, 10);
-    const weekday = new Date(day + "T00:00:00Z").getUTCDay();
-    if (weekday === 0 || weekday === 6 || settings.holidays.includes(day)) {
-      errors.start = "Start on a market-open day.";
-    } else if (settings.dailyEnd && settings.start.slice(11, 16) >= settings.dailyEnd) {
-      errors.dailyEnd = "Choose a daily end time after the start time.";
+    const iso = fromIstInput(settings.start);
+    const utcDate = new Date(iso);
+    const utcDayStr = utcDate.toISOString().slice(0, 10);
+    const weekday = utcDate.getUTCDay();
+    if (weekday === 0 || weekday === 6 || settings.holidays.includes(utcDayStr)) {
+      errors.start = "Start on a trading day (Mon–Fri UTC, not a holiday).";
     }
   }
-  if (!settings.dailyEnd) errors.dailyEnd = "Enter the daily end time.";
+  if (settings.end && !errors.end) {
+    const iso = fromIstInput(settings.end);
+    const utcDate = new Date(iso);
+    const utcDayStr = utcDate.toISOString().slice(0, 10);
+    const weekday = utcDate.getUTCDay();
+    if (weekday === 0 || weekday === 6 || settings.holidays.includes(utcDayStr)) {
+      errors.end = "End on a trading day (Mon–Fri UTC, not a holiday).";
+    }
+  }
 
-  const limits = [
-    ["tradingDays", 1, 365, true], ["entryFee", 0, Infinity, false],
-    ["demoBalance", 0.01, Infinity, false], ["leverage", 1, Infinity, true],
-    ["minEntries", 1, Infinity, true], ["maxEntries", 1, Infinity, true],
-    ["blockPercent", 0.01, 100, false], ["unblockFee", 0, Infinity, false],
-    ["maxUnblocks", 0, 100, true]
+  if (settings.holidays.length > 60) {
+    errors["holiday-0"] = "At most 60 holidays are allowed.";
+  }
+  settings.holidays.forEach((day, index) => {
+    if (!day) errors[`holiday-${index}`] = "Select a holiday date.";
+    else if (settings.holidays.indexOf(day) < index)
+      errors[`holiday-${index}`] = "This holiday is already listed.";
+  });
+
+  const nonMoneyLimits = [
+    ["minEntries", 1, Infinity, true],
+    ["maxEntries", 1, Infinity, true],
   ];
+  const moneyLimits = [
+    ["entryFee", 0, 10000000, false],
+    ["demoBalance", 0.01, Infinity, false],
+    ["leverage", 1, 2000, true],
+    ["blockPercent", 1, 99, false],
+    ["unblockFee", 0, Infinity, false],
+    ["maxUnblocks", 0, 100, true],
+  ];
+  const limits = moneyLocked ? nonMoneyLimits : [...nonMoneyLimits, ...moneyLimits];
+
   for (const [key, min, max, whole] of limits) {
-    const raw = settings[key];
+    const raw = String(settings[key] ?? "").trim();
     if (key === "maxEntries" && raw === "") continue;
     const pattern = whole ? /^\d+$/ : /^\d+(\.\d{1,2})?$/;
     const value = Number(raw);
     if (!pattern.test(raw) || !Number.isFinite(value) || value < min || value > max) {
-      errors[key] = "Enter " + (whole ? "a whole number" : "a number with up to two decimals") +
-        (max === Infinity ? " of " + min + " or more." : " from " + min + " to " + max + ".");
+      errors[key] =
+        "Enter " +
+        (whole ? "a whole number" : "a number with up to two decimals") +
+        (max === Infinity ? ` of ${min} or more.` : ` from ${min} to ${max}.`);
     }
   }
-  if (!errors.maxEntries && settings.maxEntries && Number(settings.maxEntries) < Number(settings.minEntries)) {
+  if (
+    !errors.maxEntries &&
+    settings.maxEntries &&
+    Number(settings.maxEntries) < Number(settings.minEntries)
+  ) {
     errors.maxEntries = "Maximum entries must be at least the minimum.";
   }
-  settings.holidays.forEach((day, index) => {
-    if (!day) errors["holiday-" + index] = "Select a holiday date.";
-    else if (settings.holidays.indexOf(day) < index) errors["holiday-" + index] = "This holiday is already listed.";
-  });
-  settings.prizes.forEach((prize, index) => {
-    if (!/^\d+(\.\d{1,2})?$/.test(prize) || !Number.isFinite(Number(prize)) || Number(prize) <= 0) {
-      errors["prize-" + index] = "Enter a prize greater than zero with up to two decimals.";
+
+  if (!moneyLocked) {
+    if (!settings.prizes.length || settings.prizes.length > 100) {
+      errors["prize-0"] = "Add between 1 and 100 prizes.";
     }
-  });
+    let prev = Infinity;
+    settings.prizes.forEach((prize, index) => {
+      const raw = String(prize ?? "").trim();
+      const num = Number(raw);
+      if (!/^\d+(\.\d{1,2})?$/.test(raw) || !Number.isFinite(num) || num <= 0) {
+        errors[`prize-${index}`] = "Enter a prize greater than zero with up to two decimals.";
+      } else if (num > prev) {
+        errors[`prize-${index}`] = "Prizes must be listed highest first.";
+      } else {
+        prev = num;
+      }
+    });
+  }
+
   return errors;
 }
 
-const decemberSettings = {
-  ...defaultSettings,
-  title: "December Cup", description: "Three market-open days of demo trading.",
-  entryOpens: "2026-12-16T06:00", entryCloses: "2026-12-17T07:30", start: "2026-12-17T08:00"
-};
+export function formatAuditDetails(details) {
+  if (!details) return "—";
+  if (typeof details === "string") return details;
+  if (typeof details === "object") {
+    if (details.reason) return String(details.reason);
+    const parts = Object.entries(details)
+      .filter(([, v]) => v !== null && v !== undefined && v !== "")
+      .map(([k, v]) => `${k.replace(/_/g, " ")}: ${typeof v === "object" ? JSON.stringify(v) : v}`);
+    return parts.length ? parts.join(" · ") : "—";
+  }
+  return String(details);
+}
 
-const accounts = Array.from({ length: 54 }, (_, index) => {
-  const rank = index + 1;
-  const status = rank > 51 ? "PROVISIONING" : rank >= 46 ? "BLOCKED" : "ACTIVE";
-  const activeEquity = ({ 1: 1240.5, 2: 1198 })[rank] ?? 1190 - (rank - 3) * 9.2;
-  const equity = status === "PROVISIONING" ? null : status === "BLOCKED" ? 798.1 - (rank - 48) * .8 : activeEquity;
-  return {
-    id: "entry-" + rank, rank: equity === null ? null : rank,
-    name: ({ 1: "Rahul K.", 2: "Amanda S.", 48: "Vijay P." })[rank] || "Trader " + rank,
-    email: ({ 1: "rahul@example.com", 2: "amanda@example.com", 48: "vijay@example.com" })[rank] || "trader" + rank + "@example.com",
-    login: equity === null ? "" : String(rank === 48 ? 10234581 : 10234590 + rank),
-    equity, pnl: equity === null ? null : equity - 1000, status,
-    unblocks: rank >= 3 && rank <= 9 ? 1 : 0
-  };
-});
-accounts[0].login = "10234567";
-
-export const sampleData = {
-  tournaments: [
-    {
-      id: "december-cup", settings: decemberSettings, status: "LIVE", accounts,
-      history: [
-        { id: "started", time: "2026-12-17T08:00:00Z", by: "System", action: "Tournament started", details: "Trading was enabled." },
-        { id: "published", time: "2026-12-15T09:00:00Z", by: "Backend Admin", action: "Tournament published", details: "December Cup" }
-      ]
-    },
-    { id: "january-cup", settings: { ...defaultSettings, title: "January Cup" }, status: "DRAFT", accounts: [], history: [] },
-    {
-      id: "year-end-challenge", settings: { ...decemberSettings, title: "Year-End Challenge", entryOpens: "2026-12-14T06:00", entryCloses: "2026-12-28T07:30", start: "2026-12-28T08:00" },
-      status: "OPEN", accounts: accounts.slice(0, 2).map(entry => ({ ...entry, rank: null, equity: 1000, pnl: 0 })), history: []
-    },
-    {
-      id: "november-cup", settings: { ...decemberSettings, title: "November Cup", entryOpens: "2026-11-18T06:00", entryCloses: "2026-11-19T07:30", start: "2026-11-19T08:00" },
-      status: "COMPLETED", accounts: accounts.slice(0, 12), history: [
-        { id: "results", time: "2026-11-23T20:00:00Z", by: "System", action: "Results published", details: "Final standings and prizes confirmed." }
-      ]
-    }
-  ],
-  withdrawals: [
-    { id: "w1", time: "2026-12-16T10:50:00Z", email: "rahul@example.com", amount: 250, network: "TRC20", address: "TX9aDemoAddressOnlyLunarArena4kQ2", status: "PENDING" },
-    { id: "w2", time: "2026-12-16T11:20:00Z", email: "amanda@example.com", amount: 125, network: "ERC20", address: "0xDemoAddressOnlyLunarArena53b8", status: "PENDING" },
-    { id: "w3", time: "2026-12-16T11:45:00Z", email: "trader3@example.com", amount: 75, network: "TRC20", address: "TY6sDemoAddressOnlyLunarArena9pL3", status: "PENDING" }
-  ]
-};
+export function formatAuditAction(action) {
+  if (!action) return "—";
+  const text = String(action).replace(/_/g, " ");
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}

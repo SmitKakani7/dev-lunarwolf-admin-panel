@@ -496,6 +496,14 @@ export default function AdminLayout({ children }) {
         }
         continue;
       }
+      if (prefix === "/lunar-arena" && pathname.toLowerCase().startsWith("/lunar-arena/withdrawals")) {
+        const hasSettingsPerm = permissions.includes("setting") || permissions.includes("settings");
+        if (!hasSettingsPerm) {
+          router.replace(fallbackPath);
+          break;
+        }
+        continue;
+      }
       if (pathname.toLowerCase().startsWith(prefix) && !permissions.includes(perm)) {
         router.replace(fallbackPath);
         break;

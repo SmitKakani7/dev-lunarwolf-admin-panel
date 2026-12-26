@@ -5,16 +5,8 @@ const tournamentPermission = {
   path: "/lunar-arena"
 };
 
-const recordedClassesPermission = {
-  name: "recorded_classes",
-  label: "Recorded Classes",
-  description: "Access to recorded classes, their lessons, students and analytics",
-  path: "/recorded-classes"
-};
-
 export const SYSTEM_PERMISSIONS = [
   tournamentPermission,
-  recordedClassesPermission,
   {
     name: "dashboard",
     label: "Dashboard Module",
@@ -187,7 +179,6 @@ export function getPermissionModule(name) {
   const n = name.toLowerCase().trim();
 
   if (n === tournamentPermission.name) return tournamentPermission;
-  if (n === recordedClassesPermission.name) return recordedClassesPermission;
   
   // Education Module
   if (n === "recorded_classes" || n.startsWith("recorded_classes_")) {

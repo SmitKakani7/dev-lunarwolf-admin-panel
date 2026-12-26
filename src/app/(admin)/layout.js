@@ -448,6 +448,7 @@ export default function AdminLayout({ children }) {
       "/deposits",
       "/indicators",
       "/lunar-arena",
+      "/recorded-classes",
       "/referrals",
       "/recorded-classes",
       "/history",

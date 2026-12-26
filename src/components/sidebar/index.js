@@ -12,7 +12,11 @@ import UsersIcon from "@/icons/usersIcon";
 import UtilityIcon from "@/icons/utilityIcon";
 import CourseCategoriesIcon from "@/icons/courseCategoriesIcon";
 import LogoutIcon from "@/icons/logoutIcon";
+<<<<<<< Updated upstream
 import { Settings, CreditCard, FolderOpen, Radio, Tag, ShieldCheck, Briefcase, Clock, Calendar, DollarSign, List, ListFilter, KeyRound, Link2, Share2, Receipt, Mail, Globe, Building2, MessageSquareText, Coins, Send, LayoutTemplate, WalletCards, Users, Layers, Activity, Megaphone, Gift, Trophy, Headphones, GraduationCap, Video } from "lucide-react";
+=======
+import { Settings, CreditCard, FolderOpen, Radio, Tag, ShieldCheck, Briefcase, Clock, Calendar, DollarSign, List, ListFilter, KeyRound, Link2, Share2, Receipt, Mail, Globe, Building2, MessageSquareText, Coins, Send, LayoutTemplate, WalletCards, Users, Layers, Activity, Megaphone, Gift, Trophy, Headphones, Video } from "lucide-react";
+>>>>>>> Stashed changes
 import { useSelector, useDispatch } from "react-redux";
 import { logoutUser } from "@/store/slices/authSlice";
 import { SYSTEM_PERMISSIONS } from "@/config/permissions";
@@ -73,6 +77,7 @@ const NAV_ITEMS = [
   { path: "/deposits", label: "Crypto Deposits", icon: Coins },
   { path: "/indicators", label: "Bot Indicators", icon: Activity },
   { path: "/lunar-arena", label: "Lunar Arena", icon: Trophy },
+  { path: "/recorded-classes", label: "Recorded Classes", icon: Video },
   { path: "/referrals", label: "Affiliate & Referrals", icon: CoursesIcon },
   { path: "/admin/referral-plan-addons", label: "Referral Plan Addons", icon: Gift },
   { path: "/brokers", label: "Brokers", icon: Building2 },

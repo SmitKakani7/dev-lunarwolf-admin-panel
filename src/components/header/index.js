@@ -12,6 +12,7 @@ const ROUTE_TITLES = {
   "/payments": "Payments",
   "/indicators": "Bot Indicators",
   "/lunar-arena": "Lunar Arena",
+  "/recorded-classes": "Recorded Classes",
   "/referrals": "Referrals",
   "/affiliate": "Referrals",
   "/referral-plan-addons": "Referral Plan Addons",

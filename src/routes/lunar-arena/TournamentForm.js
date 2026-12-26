@@ -123,20 +123,6 @@ function SchedulePreview({ settings }) {
         )
       : [];
 
-  const entryFeeText =
-    settings.entryFee !== "" && Number.isFinite(Number(settings.entryFee))
-      ? Number(settings.entryFee) === 0
-        ? "Free"
-        : `${money(settings.entryFee)} USDT`
-      : "—";
-  const demoBalanceText =
-    settings.demoBalance !== "" && Number.isFinite(Number(settings.demoBalance))
-      ? money(settings.demoBalance)
-      : "—";
-  const participantsText = `${settings.minEntries || "—"} – ${
-    settings.maxEntries ? settings.maxEntries : "No limit"
-  }`;
-
   return (
     <aside className={styles.summary} aria-label="Live summary">
       <div className={styles.summaryTitle}>
@@ -155,9 +141,6 @@ function SchedulePreview({ settings }) {
         >
           {settings.title.trim() || "Untitled tournament"}
         </strong>
-        <span className={styles.summaryModeTag}>
-          {settings.autoSchedule ? "Auto-schedule" : "Manual control"}
-        </span>
       </div>
 
       <dl className={styles.summaryList}>
@@ -225,38 +208,6 @@ function SchedulePreview({ settings }) {
             {previewError}
           </div>
         )}
-
-        <div className={styles.summaryItem}>
-          <dt>Details</dt>
-          <dd className={styles.summaryMetaGrid}>
-            <div>
-              <span>Entry fee</span>
-              <strong>{entryFeeText}</strong>
-            </div>
-            <div>
-              <span>Demo balance</span>
-              <strong>{demoBalanceText}</strong>
-            </div>
-            <div>
-              <span>Leverage</span>
-              <strong>{settings.leverage ? `1:${settings.leverage}` : "—"}</strong>
-            </div>
-            <div>
-              <span>Entries</span>
-              <strong>{participantsText}</strong>
-            </div>
-            <div>
-              <span>Settle buffer</span>
-              <strong>{settings.settleBufferMinutes !== "" ? `${settings.settleBufferMinutes} min` : "—"}</strong>
-            </div>
-            <div>
-              <span>Block rule</span>
-              <strong>
-                {settings.blockPercent || "—"}% · {money(settings.unblockFee || 0)} · {settings.maxUnblocks || 0} max
-              </strong>
-            </div>
-          </dd>
-        </div>
 
         <div className={styles.summaryItem}>
           <dt>Account blocks at</dt>

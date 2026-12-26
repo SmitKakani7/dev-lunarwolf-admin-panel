@@ -1342,6 +1342,11 @@ export default function TournamentDetail({ id }) {
         actions={
           <>
             <ReconnectingPill visible={reconnecting} />
+            {editable && (
+              <Link className={styles.secondary} href={`${arenaPath}/${tournament.id}/edit`}>
+                <Pencil size={15} aria-hidden="true" /> Edit
+              </Link>
+            )}
             {tournament.status === "DRAFT" && (
               <button
                 type="button"

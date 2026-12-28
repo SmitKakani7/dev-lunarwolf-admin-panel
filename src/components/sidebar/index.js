@@ -16,6 +16,8 @@ import { Settings, CreditCard, FolderOpen, Radio, Tag, ShieldCheck, Briefcase, C
 import { useSelector, useDispatch } from "react-redux";
 import { logoutUser } from "@/store/slices/authSlice";
 import { SYSTEM_PERMISSIONS } from "@/config/permissions";
+import { getWithdrawals } from "@/api/tournaments";
+import { extractListData } from "@/routes/lunar-arena/model";
 
 const Logo = "/assets/logo/logo.png";
 
@@ -182,35 +184,46 @@ function SidebarInner() {
   const lunarArenaActiveKey = pathname.startsWith("/lunar-arena/withdrawals") ? "withdrawals" : "tournaments";
   const [pendingWithdrawals, setPendingWithdrawals] = useState(0);
 
-  // Sync pending withdrawal badge for the Lunar Arena sidebar group
+  // Sync pending withdrawal badge for the Lunar Arena sidebar group (SETTINGS permission)
+  const canAccessWithdrawals =
+    permissionsReady &&
+    (hasNoRestrictions || permissions.includes("setting") || permissions.includes("settings"));
+
   useEffect(() => {
-    const readPendingCount = () => {
-      if (typeof window === "undefined") return;
+    if (!canAccessWithdrawals) {
+      setPendingWithdrawals(0);
+      return undefined;
+    }
+
+    let active = true;
+    const fetchPendingCount = async () => {
       try {
-        const storedUser = reduxUser || JSON.parse(localStorage.getItem("user") || "null");
-        const identity = storedUser?.id || storedUser?.email || "admin";
-        const saved = JSON.parse(sessionStorage.getItem("lunar-arena-preview-v1:" + identity) || "null");
-        if (Array.isArray(saved?.withdrawals)) {
-          setPendingWithdrawals(saved.withdrawals.filter((item) => item.status === "PENDING").length);
-        } else {
-          setPendingWithdrawals(3);
-        }
+        const data = await getWithdrawals({ status_filter: "PENDING", page: 1, limit: 1 });
+        if (!active) return;
+        const { total } = extractListData(data);
+        setPendingWithdrawals(Math.max(0, Number(total) || 0));
       } catch {
-        setPendingWithdrawals(0);
+        // Leave existing count intact if backend is temporarily unreachable
       }
     };
 
-    readPendingCount();
+    if (!isLunarArenaActive) {
+      fetchPendingCount();
+    }
+
     const handleUpdate = (event) => {
       if (typeof event?.detail?.pendingWithdrawals === "number") {
-        setPendingWithdrawals(event.detail.pendingWithdrawals);
+        setPendingWithdrawals(Math.max(0, event.detail.pendingWithdrawals));
       } else {
-        readPendingCount();
+        fetchPendingCount();
       }
     };
     window.addEventListener("lunar_arena:updated", handleUpdate);
-    return () => window.removeEventListener("lunar_arena:updated", handleUpdate);
-  }, [reduxUser, pathname]);
+    return () => {
+      active = false;
+      window.removeEventListener("lunar_arena:updated", handleUpdate);
+    };
+  }, [canAccessWithdrawals, isLunarArenaActive]);
 
   // active key for CRM: tab param or "report" if on /crm/report
   const crmActiveKey = pathname.startsWith("/crm/report") ? "report" : (searchParams.get("tab") || "dashboard");
@@ -310,7 +323,9 @@ function SidebarInner() {
                 {/* Lunar Arena submenus */}
                 {path === "/lunar-arena" && isLunarArenaActive && (
                   <div className={styles.subMenu}>
-                    {LUNAR_ARENA_SUBMENUS.map((sub) => {
+                    {LUNAR_ARENA_SUBMENUS.filter((sub) =>
+                      sub.key === "withdrawals" ? canAccessWithdrawals : true
+                    ).map((sub) => {
                       const SubIcon = sub.icon;
                       const isSubActive = lunarArenaActiveKey === sub.key;
                       return (

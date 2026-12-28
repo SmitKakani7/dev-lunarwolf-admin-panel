@@ -1,9 +1,11 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useSelector } from "react-redux";
 import { useHasPermission } from "@/hooks/useHasPermission";
-import { sampleData } from "./model";
+import { useTournamentNotifications } from "@/hooks/useTournamentNotifications";
+import { getWithdrawals } from "@/api/tournaments";
+import { extractListData } from "./model";
 import styles from "./arena.module.scss";
 
 const ArenaContext = createContext(null);
@@ -12,89 +14,139 @@ export function useArena() {
   return useContext(ArenaContext);
 }
 
-function ArenaPreview({ children, storageKey, actor }) {
-  const [data, setData] = useState(null);
+function broadcastPendingCount(count) {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(
+    new CustomEvent("lunar_arena:updated", { detail: { pendingWithdrawals: count } })
+  );
+}
+
+function ArenaProvider({ children, actor, canAccessWithdrawals }) {
+  const [pendingWithdrawals, setPendingCountState] = useState(0);
+  const listenersRef = useRef(new Set());
+
+  const setPendingWithdrawals = useCallback((count) => {
+    const safeCount = Math.max(0, Number(count) || 0);
+    setPendingCountState(safeCount);
+    broadcastPendingCount(safeCount);
+  }, []);
+
+  const refreshPendingWithdrawals = useCallback(async () => {
+    if (!canAccessWithdrawals) return null;
+    try {
+      const data = await getWithdrawals({ status_filter: "PENDING", page: 1, limit: 1 });
+      const { total } = extractListData(data);
+      setPendingWithdrawals(total);
+      return total;
+    } catch {
+      // Keep previous badge count when background sync fails
+      return null;
+    }
+  }, [canAccessWithdrawals, setPendingWithdrawals]);
 
   useEffect(() => {
-    try {
-      const saved = JSON.parse(sessionStorage.getItem(storageKey));
-      setData(Array.isArray(saved?.tournaments) && Array.isArray(saved?.withdrawals) ? saved : sampleData);
-    } catch {
-      setData(sampleData);
+    if (canAccessWithdrawals) {
+      refreshPendingWithdrawals();
     }
-  }, [storageKey]);
+  }, [canAccessWithdrawals, refreshPendingWithdrawals]);
 
-  useEffect(() => {
-    if (!data) return;
-    try {
-      sessionStorage.setItem(storageKey, JSON.stringify(data));
-    } catch {
-      // The preview remains usable when browser storage is unavailable.
-    }
-    const pendingCount = data.withdrawals.filter(item => item.status === "PENDING").length;
-    window.dispatchEvent(new CustomEvent("lunar_arena:updated", { detail: { pendingWithdrawals: pendingCount } }));
-  }, [data, storageKey]);
+  const handleWsEvent = useCallback(
+    (eventName, payload) => {
+      if (
+        canAccessWithdrawals &&
+        (eventName === "withdrawal_approved" || eventName === "withdrawal_rejected")
+      ) {
+        refreshPendingWithdrawals();
+      }
+      listenersRef.current.forEach((listener) => {
+        try {
+          listener(eventName, payload);
+        } catch {
+          // Never let a single subscriber break notification dispatch
+        }
+      });
+    },
+    [canAccessWithdrawals, refreshPendingWithdrawals]
+  );
 
-  function updateTournament(id, update) {
-    setData(current => ({
-      ...current,
-      tournaments: current.tournaments.map(tournament => tournament.id === id ? update(tournament) : tournament)
-    }));
-  }
+  const { connected: wsConnected } = useTournamentNotifications({
+    enabled: true,
+    onEvent: handleWsEvent,
+  });
 
-  function addTournament(tournament) {
-    setData(current => ({ ...current, tournaments: [tournament, ...current.tournaments] }));
-  }
+  const subscribe = useCallback((listener) => {
+    listenersRef.current.add(listener);
+    return () => {
+      listenersRef.current.delete(listener);
+    };
+  }, []);
 
-  function reviewWithdrawal(id, review) {
-    setData(current => ({
-      ...current,
-      withdrawals: current.withdrawals.map(item => item.id === id ? { ...item, ...review } : item)
-    }));
-  }
-
-  function audit(action, details, entryId) {
-    return { id: crypto.randomUUID(), time: new Date().toISOString(), by: actor, action, details, entryId };
-  }
+  const value = useMemo(
+    () => ({
+      actor,
+      wsConnected,
+      canAccessWithdrawals,
+      pendingWithdrawals,
+      setPendingWithdrawals,
+      refreshPendingWithdrawals,
+      subscribe,
+    }),
+    [
+      actor,
+      wsConnected,
+      canAccessWithdrawals,
+      pendingWithdrawals,
+      setPendingWithdrawals,
+      refreshPendingWithdrawals,
+      subscribe,
+    ]
+  );
 
   return (
     <main className={styles.arena}>
-      {data ? (
-        <ArenaContext.Provider value={{ ...data, updateTournament, addTournament, reviewWithdrawal, audit }}>
-          {children}
-        </ArenaContext.Provider>
-      ) : (
-        <div className={styles.skeleton} role="status" aria-label="Loading Lunar Arena">
-          <div className={styles.skeletonHeader} />
-          <div className={styles.skeletonCard}>
-            <span /><span /><span /><span />
-          </div>
-        </div>
-      )}
+      <ArenaContext.Provider value={value}>{children}</ArenaContext.Provider>
     </main>
   );
 }
 
 export default function ArenaLayout({ children }) {
-  const allowed = useHasPermission("tournament");
-  const { permissions, user } = useSelector(state => state.auth);
+  const allowedTournament = useHasPermission("tournament");
+  const allowedSetting = useHasPermission("setting");
+  const allowedSettings = useHasPermission("settings");
+  const canAccessWithdrawals = allowedSetting || allowedSettings;
+  const { permissions, user } = useSelector((state) => state.auth);
   const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
-  const identity = user?.id || user?.email || "admin";
-  if (!mounted || permissions === null) return (
-    <div className={styles.arena} role="status" aria-label="Loading Lunar Arena">
-      <div className={styles.skeleton}>
-        <div className={styles.skeletonHeader} />
-        <div className={styles.skeletonCard}>
-          <span /><span /><span /><span />
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  if (!mounted || permissions === null) {
+    return (
+      <div className={styles.arena} role="status" aria-label="Loading Lunar Arena">
+        <div className={styles.skeleton}>
+          <div className={styles.skeletonHeader} />
+          <div className={styles.skeletonCard}>
+            <span />
+            <span />
+            <span />
+            <span />
+          </div>
         </div>
       </div>
-    </div>
-  );
-  if (!allowed) return null;
+    );
+  }
+
+  if (!allowedTournament && !canAccessWithdrawals) return null;
+
+  const actor =
+    user?.first_name && user?.last_name
+      ? `${user.first_name} ${user.last_name}`
+      : user?.name || user?.email || "Admin";
+
   return (
-    <ArenaPreview key={identity} storageKey={"lunar-arena-preview-v1:" + identity} actor={user?.name || user?.email || "Admin"}>
+    <ArenaProvider actor={actor} canAccessWithdrawals={canAccessWithdrawals}>
       {children}
-    </ArenaPreview>
+    </ArenaProvider>
   );
 }

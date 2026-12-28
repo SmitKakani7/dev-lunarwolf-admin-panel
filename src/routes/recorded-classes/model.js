@@ -1,5 +1,6 @@
 // Rules, texts and conversions for recorded classes. No React and no requests here.
 
+import { textQualityError } from "./utils/textQuality";
 export const classesPath = "/recorded-classes";
 
 export const STATUSES = {
@@ -130,6 +131,9 @@ export function validateClass(form) {
   if (!form.category_id) errors.category_id = "Choose a category.";
   if (!text(form.instructor_name)) errors.instructor_name = "Enter the instructor’s name.";
   if (!text(form.language)) errors.language = "Enter the language.";
+  for (const field of ["title", "short_description", "instructor_name"]) {
+    if (!errors[field] && textQualityError(form[field])) errors[field] = textQualityError(form[field]);
+  }
   if (!form.is_free) {
     if (priceError(form.price)) errors.price = priceError(form.price);
     if (text(form.discount_price)) {

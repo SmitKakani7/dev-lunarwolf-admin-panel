@@ -49,6 +49,7 @@ const SETTINGS_SUBMENUS = [
 const EDUCATION_SUBMENUS = [
   { key: "classes", label: "Recorded Classes", icon: Video, path: "/recorded-classes" },
   { key: "categories", label: "Categories", icon: FolderOpen, path: "/recorded-classes/categories" },
+  { key: "purchases", label: "Purchases", icon: Receipt, path: "/recorded-classes/purchases" },
 ];
 
 const CRM_SUBMENUS = [
@@ -173,7 +174,8 @@ function SidebarInner() {
   const isEmailActive = pathname.startsWith("/emails") || pathname.startsWith("/email-templates") || pathname.startsWith("/send-email");
   const emailActiveKey = searchParams.get("tab") || (pathname.startsWith("/send-email") ? "send" : "templates");
   const isEducationActive = pathname.startsWith("/recorded-classes");
-  const educationActiveKey = pathname.startsWith("/recorded-classes/categories") ? "categories" : "classes";
+  const educationActiveKey =
+    ["categories", "purchases"].find((key) => pathname.startsWith(`/recorded-classes/${key}`)) || "classes";
   const isReferralsActive = pathname.startsWith("/referrals") || pathname.startsWith("/affiliate");
   const referralsActiveKey = searchParams.get("tab") || "referrals";
   const isLunarArenaActive = pathname.startsWith("/lunar-arena");

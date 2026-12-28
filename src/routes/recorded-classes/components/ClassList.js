@@ -125,6 +125,9 @@ export default function ClassList() {
         <ActionButton variant="secondary" href={ROUTES.categories}>
           Categories
         </ActionButton>
+        <ActionButton variant="secondary" href={ROUTES.purchases}>
+          Purchases
+        </ActionButton>
         <ActionButton onClick={() => setIsCreating(true)}>
           <PlusIcon size={16} />
           New class

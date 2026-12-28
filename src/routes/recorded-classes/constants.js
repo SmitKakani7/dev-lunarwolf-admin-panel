@@ -12,10 +12,15 @@ export const STATUS_ACTIONS = {
   archived: ["published", "draft"],
 };
 
+export const PURCHASE_STATUS_OPTIONS = [
+  { value: "paid", label: "Paid" },
+  { value: "refunded", label: "Refunded" },
+];
+
 export const MAX_TAGS = 10;
 export const MAX_RESOURCES = 5;
 export const MAX_ACCESS_DAYS = 36500;
-export const RESERVED_SLUGS = ["categories", "payment"];
+export const RESERVED_SLUGS = ["categories", "payment", "purchases"];
 
 /** The subjects the website's education page is built around. */
 export const DEFAULT_CATEGORIES = ["Forex Trading", "Algo Trading", "Arbitrage", "AI Trading"];
@@ -23,5 +28,6 @@ export const DEFAULT_CATEGORIES = ["Forex Trading", "Algo Trading", "Arbitrage",
 export const ROUTES = {
   list: "/recorded-classes",
   categories: "/recorded-classes/categories",
+  purchases: "/recorded-classes/purchases",
   classTab: (classId, tab) => `/recorded-classes/${classId}/${tab}`,
 };

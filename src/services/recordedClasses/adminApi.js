@@ -40,6 +40,8 @@ export const adminClassesApi = {
   reorderLessons: (classId, sectionId, ids) =>
     patch(`${sectionPath(classId, sectionId)}/lessons/reorder`, { ids }),
 
+  purchases: (params) => rcRequest(`${BASE}/purchases`, { params }),
+
   analytics: (classId) => rcRequest(`${BASE}/${id(classId)}/analytics`),
   students: (classId, params) => rcRequest(`${BASE}/${id(classId)}/students`, { params }),
   student: (classId, userId) => rcRequest(`${BASE}/${id(classId)}/students/${id(userId)}`),

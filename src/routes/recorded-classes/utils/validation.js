@@ -1,5 +1,6 @@
 /** Client-side copies of the backend field rules. Each validator returns { field: message }. */
 import { LEVELS, MAX_ACCESS_DAYS, MAX_RESOURCES, MAX_TAGS, RESERVED_SLUGS } from "../constants";
+import { textQualityError } from "./textQuality";
 
 const between = (value, min, max) => {
   const length = String(value || "").trim().length;
@@ -8,6 +9,9 @@ const between = (value, min, max) => {
 };
 const atMost = (value, max) =>
   String(value || "").trim().length <= max ? "" : `Use ${max.toLocaleString("en-US")} characters or fewer.`;
+
+/** Length rule first, then reject form hints and file names typed as content. */
+const real = (error, value) => error || textQualityError(value);
 
 const compact = (errors) => Object.fromEntries(Object.entries(errors).filter(([, message]) => message));
 
@@ -52,12 +56,12 @@ function validatePricing(form) {
 
 export function validateClass(form) {
   return compact({
-    title: between(form.title, 3, 120),
+    title: real(between(form.title, 3, 120), form.title),
     slug: validateSlug(form.slug),
-    short_description: between(form.short_description, 10, 250),
+    short_description: real(between(form.short_description, 10, 250), form.short_description),
     description: between(form.description, 30, 10000),
     category_id: form.category_id ? "" : "Choose a category.",
-    instructor_name: between(form.instructor_name, 2, 80),
+    instructor_name: real(between(form.instructor_name, 2, 80), form.instructor_name),
     language: between(form.language, 2, 40),
     level: LEVELS.includes(form.level) ? "" : "Choose a level.",
     access_duration_days: form.is_lifetime ? "" : validateAccessDays(form.access_duration_days),
@@ -67,7 +71,10 @@ export function validateClass(form) {
 }
 
 export function validateSection(form) {
-  return compact({ title: between(form.title, 2, 100), description: atMost(form.description, 500) });
+  return compact({
+    title: real(between(form.title, 2, 100), form.title),
+    description: real(atMost(form.description, 500), form.description),
+  });
 }
 
 function isVideoLink(value) {
@@ -81,8 +88,8 @@ function isVideoLink(value) {
 
 export function validateLesson(form) {
   const errors = {
-    title: between(form.title, 2, 120),
-    description: atMost(form.description, 2000),
+    title: real(between(form.title, 2, 120), form.title),
+    description: real(atMost(form.description, 2000), form.description),
     duration_seconds: isWholeBetween(form.duration_seconds, 1, 86400)
       ? ""
       : "Enter the length in whole seconds, from 1 to 86,400.",

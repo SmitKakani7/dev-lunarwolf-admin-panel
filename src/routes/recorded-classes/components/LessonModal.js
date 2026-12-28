@@ -10,6 +10,7 @@ import Modal from "../shared/Modal";
 import { ActionButton } from "../shared/ui";
 import { formatDuration } from "../utils/format";
 import { toCreateLessonBody, toLessonChanges, toLessonForm } from "../utils/payloads";
+import { cleanText } from "../utils/textQuality";
 import { validateLesson } from "../utils/validation";
 import FileUpload from "./FileUpload";
 import styles from "../styles/admin.module.scss";
@@ -86,7 +87,8 @@ export default function LessonModal({ classId, sectionId, lesson, onClose, onSav
       ...prev,
       video_path: path,
       duration_seconds: durationSeconds ? String(durationSeconds) : "",
-      title: prev.title || fileName.replace(/\.[^.]+$/, "").slice(0, 120),
+      // Use the file name as a title only when it reads like one (not "7579945-uhd_4096_2160_25fps").
+      title: prev.title || cleanText(fileName.replace(/\.[^.]+$/, "")).slice(0, 120),
     }));
     setErrors((prev) => ({
       ...prev,

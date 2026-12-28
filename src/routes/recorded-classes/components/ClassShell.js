@@ -8,6 +8,7 @@ import { useApiData } from "../hooks/useApiData";
 import { EditIcon } from "../shared/icons";
 import {
   Badge,
+  Breadcrumbs,
   ErrorState,
   getStatusTone,
   PageHeader,
@@ -47,6 +48,7 @@ export default function ClassShell({ classId, children }) {
     ["analytics", "Analytics"],
     ["students", "Students"],
   ];
+  const activeTab = tabs.find(([tab]) => pathname.endsWith(`/${tab}`));
 
   if (error?.status === 404) {
     return (
@@ -63,9 +65,13 @@ export default function ClassShell({ classId, children }) {
       <PageHeader
         title={cls ? cls.title : loading ? <Skeleton width={260} height={28} /> : "Class"}
         back={
-          <Link href={ROUTES.list} className={styles.backLink}>
-            All classes
-          </Link>
+          <Breadcrumbs
+            items={[
+              { label: "Recorded classes", href: ROUTES.list },
+              { label: cls?.title || "Class", href: ROUTES.classTab(classId, "overview") },
+              { label: activeTab ? activeTab[1] : "Overview" },
+            ]}
+          />
         }
       >
         {cls && (

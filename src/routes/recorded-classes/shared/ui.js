@@ -145,3 +145,22 @@ export function PageHeader({ title, subtitle, back, children }) {
     </header>
   );
 }
+
+/** Trail of links back up the page hierarchy; the last item is the current page. */
+export function Breadcrumbs({ items }) {
+  return (
+    <nav aria-label="Breadcrumb" className={styles.breadcrumbs}>
+      <ol>
+        {items.map(({ label, href }, index) => {
+          const isLast = index === items.length - 1;
+          return (
+            <li key={index}>
+              {href && !isLast ? <Link href={href}>{label}</Link> : <span aria-current={isLast ? "page" : undefined}>{label}</span>}
+              {!isLast && <span className={styles.breadcrumbSeparator} aria-hidden="true">/</span>}
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
+  );
+}

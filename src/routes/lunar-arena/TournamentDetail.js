@@ -28,6 +28,7 @@ import { toast } from "sonner";
 import {
   cancelTournament,
   disqualifyEntry,
+  distributePrizes,
   endAndSettleNow,
   exportTournamentEntriesCsv,
   getEntryTrades,
@@ -38,6 +39,7 @@ import {
   pauseRegistration,
   publishTournament,
   resumeRegistration,
+  setAutoDistribute,
   setAutoSchedule,
   setEntryTradingLock,
   startTournamentNow,
@@ -743,6 +745,137 @@ function EntriesTab({
   );
 }
 
+function DistributePrizesDialog({ tournament, returnFocus, onClose, onSuccess }) {
+  const [winners, setWinners] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
+  const [reason, setReason] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState(null);
+  const submitLockRef = useRef(false);
+
+  const loadWinners = useCallback(async () => {
+    setLoading(true);
+    setLoadError(null);
+    try {
+      const data = await getTournamentEntries(tournament.id, {
+        sort_by: "rank",
+        sort_dir: "asc",
+        page: 1,
+        limit: 100,
+      });
+      const parsed = extractListData(data);
+      setWinners(parsed.items.filter((entry) => Number(entry.prize) > 0));
+    } catch (err) {
+      setLoadError(getErrorMessage(err, "Unable to load prize breakdown."));
+    } finally {
+      setLoading(false);
+    }
+  }, [tournament.id]);
+
+  useEffect(() => {
+    loadWinners();
+  }, [loadWinners]);
+
+  const trimmedReason = reason.trim();
+  const reasonInvalid =
+    trimmedReason.length > 0 && (trimmedReason.length < 3 || trimmedReason.length > 500);
+
+  async function handleConfirm() {
+    if (submitLockRef.current || reasonInvalid) return;
+    submitLockRef.current = true;
+    setSubmitting(true);
+    setSubmitError(null);
+    try {
+      const res = await distributePrizes(tournament.id, trimmedReason || undefined);
+      if (res?.paid === true) {
+        toast.success("Prizes paid");
+      } else {
+        toast.success("Prizes approved. They are paid as soon as every account is stopped.");
+      }
+      onSuccess?.();
+    } catch (err) {
+      const msg = getErrorMessage(err, "Unable to distribute prizes.");
+      setSubmitError(msg);
+      toast.error(msg);
+    } finally {
+      submitLockRef.current = false;
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <ConfirmDialog
+      title="Pay prizes now?"
+      description="Final rankings decide who gets paid. Money goes directly to winners' wallets and this action can't be undone."
+      returnFocus={returnFocus}
+      onClose={() => {
+        if (!submitting) onClose();
+      }}
+      onConfirm={handleConfirm}
+      confirmLabel="Confirm & pay prizes"
+      submitting={submitting}
+      error={submitError}
+      disabled={loading || Boolean(loadError) || reasonInvalid}
+      wide
+    >
+      {loading ? (
+        <TableSkeleton rows={3} />
+      ) : loadError ? (
+        <ErrorState title="Couldn't load winners" message={loadError} onRetry={loadWinners} />
+      ) : (
+        <DataTable
+          label="Prize distribution preview"
+          rows={winners}
+          empty="No eligible winners currently have a prize amount."
+          columns={[
+            {
+              key: "rank",
+              label: "Rank",
+              align: "right",
+              nowrap: true,
+              render: (entry) => (entry.rank ? `#${entry.rank}` : "—"),
+            },
+            {
+              key: "trader",
+              label: "Winner",
+              render: (entry) => (
+                <>
+                  <strong>{entry.name || entry.trader || "Trader"}</strong>
+                  {entry.email && <small className={styles.cellSub}>{entry.email}</small>}
+                </>
+              ),
+            },
+            {
+              key: "prize",
+              label: "Prize (USDT)",
+              align: "right",
+              nowrap: true,
+              render: (entry) => <strong>{money(entry.prize, true)}</strong>,
+            },
+          ]}
+        />
+      )}
+      <Field
+        name="distribute-reason"
+        label="Reason (optional)"
+        help="Leave empty or enter 3 to 500 characters for the audit log."
+        error={reasonInvalid ? "Enter 3 to 500 characters, or leave empty." : undefined}
+      >
+        <textarea
+          id="distribute-reason"
+          maxLength={500}
+          disabled={submitting}
+          value={reason}
+          rows={2}
+          placeholder="e.g. Results verified"
+          onChange={(event) => setReason(event.target.value)}
+        />
+      </Field>
+    </ConfirmDialog>
+  );
+}
+
 function TournamentSettings({ tournament, editable }) {
   const prizes = Array.isArray(tournament.prizes) ? tournament.prizes : [];
   const holidays = Array.isArray(tournament.holidays) ? tournament.holidays : [];
@@ -753,6 +886,8 @@ function TournamentSettings({ tournament, editable }) {
         ["Title", tournament.title],
         ["Description", tournament.description],
         ["Auto-schedule", tournament.auto_schedule === false ? "Manual" : "Enabled"],
+        ["Prize payout", tournament.auto_distribute === false ? "Manual approval" : "Automatic"],
+        ["Prizes approved at", tournament.prizes_approved_at ? formatDate(tournament.prizes_approved_at) : "—"],
         ["Settle buffer", `${tournament.settle_buffer_minutes ?? 1} min`],
         ["Settle after", tournament.settle_after ? formatDate(tournament.settle_after) : "—"],
       ],
@@ -1178,6 +1313,24 @@ export default function TournamentDetail({ id }) {
     }
   }
 
+  async function handleToggleAutoDistribute(enabled) {
+    if (!tournament || controlBusy) return;
+    setControlBusy(true);
+    try {
+      await setAutoDistribute(id, enabled);
+      toast.success(
+        enabled
+          ? "Auto-distribute enabled — prizes will be paid automatically after settle buffer"
+          : "Manual payout enabled — prizes await admin approval"
+      );
+      await fetchDetailAndSummary({ background: true });
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Unable to update prize payout control."));
+    } finally {
+      setControlBusy(false);
+    }
+  }
+
   async function handleExportCsv() {
     if (exporting) return;
     setExporting(true);
@@ -1286,11 +1439,17 @@ export default function TournamentDetail({ id }) {
   const editable = ["DRAFT", "OPEN", "LIVE"].includes(tournament.status);
   const cancellable = ["DRAFT", "OPEN", "LIVE"].includes(tournament.status);
   const canAutoSchedule = ["DRAFT", "OPEN", "LIVE"].includes(tournament.status);
+  const canAutoDistribute = ["DRAFT", "OPEN", "LIVE", "SETTLING"].includes(tournament.status);
   const isOpen = tournament.status === "OPEN";
   const isLive = tournament.status === "LIVE";
   const isSettling = tournament.status === "SETTLING";
   const isAutoSchedule = canAutoSchedule && tournament.auto_schedule !== false;
+  const isAutoDistribute = tournament.auto_distribute !== false;
+  const prizesApproved = Boolean(tournament.prizes_approved_at);
   const manualHint = "Turn off Auto-schedule to use manual controls.";
+  const payoutHint = isAutoDistribute
+    ? "Turn off Auto-distribute to pay prizes manually."
+    : null;
 
   const entriesCount = readNum(summary, ["entries"], tournament.entries_count ?? 0);
   const entryFeesTotal = readNum(summary, ["entry_fees"], null);
@@ -1377,7 +1536,7 @@ export default function TournamentDetail({ id }) {
         {summary?.mock_broker && <span className={styles.mockTag}>Mock broker</span>}
       </PageHeading>
 
-      {(canAutoSchedule || isOpen || isLive || isSettling) && (
+      {(canAutoSchedule || canAutoDistribute || isOpen || isLive || isSettling) && (
         <div className={styles.controlBar} role="region" aria-label="Tournament controls">
           <div className={styles.controlGroup}>
             {canAutoSchedule && (
@@ -1398,6 +1557,22 @@ export default function TournamentDetail({ id }) {
                 </span>
               </label>
             )}
+            {canAutoDistribute && (
+              <label className={styles.switchLabel}>
+                <input
+                  type="checkbox"
+                  checked={isAutoDistribute}
+                  disabled={controlBusy || prizesApproved}
+                  onChange={(event) => handleToggleAutoDistribute(event.target.checked)}
+                />
+                <span>
+                  Auto-distribute{" "}
+                  <small className={styles.muted} style={{ fontWeight: 400 }}>
+                    {isAutoDistribute ? "· Auto payout" : "· Manual payout"}
+                  </small>
+                </span>
+              </label>
+            )}
           </div>
           <div className={styles.controlGroup}>
             {isOpen && startBlockedReason && (
@@ -1408,6 +1583,16 @@ export default function TournamentDetail({ id }) {
             {isLive && endBlockedReason && (
               <span className={styles.muted} style={{ fontSize: 12.5 }}>
                 {endBlockedReason}
+              </span>
+            )}
+            {isSettling && !prizesApproved && payoutHint && (
+              <span className={styles.muted} style={{ fontSize: 12.5 }}>
+                {payoutHint}
+              </span>
+            )}
+            {isSettling && prizesApproved && (
+              <span className={styles.muted} style={{ fontSize: 12.5 }}>
+                Prizes approved — waiting for accounts to stop.
               </span>
             )}
             {isOpen && (
@@ -1442,7 +1627,7 @@ export default function TournamentDetail({ id }) {
                 </button>
               </>
             )}
-            {(isLive || isSettling) && (
+            {isLive && (
               <button
                 type="button"
                 className={styles.danger}
@@ -1450,8 +1635,18 @@ export default function TournamentDetail({ id }) {
                 title={endBlockedReason || undefined}
                 onClick={(event) => openDialog("end", null, event.currentTarget)}
               >
-                <Square size={14} aria-hidden="true" />{" "}
-                {isSettling ? "Skip settle buffer" : "End and settle now"}
+                <Square size={14} aria-hidden="true" /> End and settle now
+              </button>
+            )}
+            {isSettling && !prizesApproved && (
+              <button
+                type="button"
+                className={styles.primary}
+                disabled={controlBusy || Boolean(payoutHint)}
+                title={payoutHint || undefined}
+                onClick={(event) => openDialog("distribute", null, event.currentTarget)}
+              >
+                <Coins size={14} aria-hidden="true" /> Pay prizes now
               </button>
             )}
           </div>
@@ -1461,9 +1656,13 @@ export default function TournamentDetail({ id }) {
       {isSettling && (
         <p className={styles.infoBanner} role="status">
           <Info size={17} aria-hidden="true" />
-          {tournament.settle_after
-            ? `Calculating final results. Payout scheduled for ${formatDate(tournament.settle_after)}.`
-            : "Calculating final results. This can take a few minutes."}
+          {prizesApproved
+            ? "Prizes approved. They will be paid as soon as every account is stopped."
+            : tournament.awaiting_distribution
+              ? "Prizes are awaiting manual payout approval. Review the accounts list, then click Pay prizes now."
+              : tournament.settle_after
+                ? `Calculating final results. Payout scheduled for ${formatDate(tournament.settle_after)}.`
+                : "Calculating final results. This can take a few minutes."}
         </p>
       )}
       {provisioningCount > 0 && (
@@ -1612,7 +1811,23 @@ export default function TournamentDetail({ id }) {
         />
       )}
 
-      {dialog && dialog.type !== "history" && dialog.type !== "trades" && (
+      {dialog?.type === "distribute" && (
+        <DistributePrizesDialog
+          tournament={tournament}
+          returnFocus={dialog.trigger}
+          onClose={() => setDialog(null)}
+          onSuccess={async () => {
+            setDialog(null);
+            await Promise.all([
+              fetchDetailAndSummary({ background: true }),
+              fetchEntries({ background: true }),
+              tab === "history" ? fetchHistory({ background: true }) : Promise.resolve(),
+            ]);
+          }}
+        />
+      )}
+
+      {dialog && !["history", "trades", "distribute"].includes(dialog.type) && (
         <ConfirmDialog
           title={
             {

@@ -264,6 +264,13 @@ function TournamentEditor({ tournament }) {
     isLive || Boolean(tournament?.money_fields_locked || (tournament?.entries_count ?? 0) > 0);
   const destination = tournament ? `${arenaPath}/${tournament.id}` : arenaPath;
 
+  const hasChanges = useMemo(() => {
+    if (!tournament) return true;
+    return (
+      Object.keys(mapFormToUpdatePayload(settings, lastSavedFormRef.current, tournament)).length > 0
+    );
+  }, [settings, tournament]);
+
   function change(name, value) {
     setSettings((current) => ({ ...current, [name]: value }));
     setErrors((current) => ({ ...current, [name]: undefined }));
@@ -494,26 +501,46 @@ function TournamentEditor({ tournament }) {
               {input("description", "Description", "textarea", { wide: true })}
               {input("settleBufferMinutes", "Settle buffer (minutes)", "number")}
               {!tournament && (
-                <div className={styles.field}>
-                  <label aria-hidden="true" style={{ visibility: "hidden" }}>
-                    Schedule mode
-                  </label>
-                  <label className={styles.checkboxRow} htmlFor="autoSchedule">
-                    <input
-                      id="autoSchedule"
-                      type="checkbox"
-                      checked={settings.autoSchedule}
-                      disabled={saving}
-                      onChange={(event) => change("autoSchedule", event.target.checked)}
-                    />
-                    <span>
-                      <strong>Auto-schedule</strong>
-                      <small style={{ display: "block" }}>
-                        Automatically start and end at the scheduled times.
-                      </small>
-                    </span>
-                  </label>
-                </div>
+                <>
+                  <div className={styles.field}>
+                    <label aria-hidden="true" style={{ visibility: "hidden" }}>
+                      Schedule mode
+                    </label>
+                    <label className={styles.checkboxRow} htmlFor="autoSchedule">
+                      <input
+                        id="autoSchedule"
+                        type="checkbox"
+                        checked={settings.autoSchedule}
+                        disabled={saving}
+                        onChange={(event) => change("autoSchedule", event.target.checked)}
+                      />
+                      <span>
+                        <strong>Auto-schedule</strong>
+                        <small style={{ display: "block" }}>
+                          Automatically start and end at the scheduled times.
+                        </small>
+                      </span>
+                    </label>
+                  </div>
+                  <div className={styles.fieldWide}>
+                    <label className={styles.checkboxRow} htmlFor="autoDistribute">
+                      <input
+                        id="autoDistribute"
+                        type="checkbox"
+                        checked={settings.autoDistribute}
+                        disabled={saving}
+                        onChange={(event) => change("autoDistribute", event.target.checked)}
+                      />
+                      <span>
+                        <strong>Auto-distribute prizes</strong>
+                        <small style={{ display: "block" }}>
+                          Automatically pay prizes after the settle buffer. Turn off to review
+                          and approve prize payout manually.
+                        </small>
+                      </span>
+                    </label>
+                  </div>
+                </>
               )}
             </div>
           </section>
@@ -620,7 +647,8 @@ function TournamentEditor({ tournament }) {
               <button
                 className={styles.secondary}
                 type="button"
-                disabled={saving}
+                disabled={saving || (Boolean(tournament) && !hasChanges)}
+                title={tournament && !hasChanges ? "No changes to save" : undefined}
                 onClick={() => submit(false)}
               >
                 {saving && !confirming && (
@@ -629,7 +657,13 @@ function TournamentEditor({ tournament }) {
                 Save draft
               </button>
             )}
-            <button className={styles.primary} type="submit" disabled={saving} data-arena-focus>
+            <button
+              className={styles.primary}
+              type="submit"
+              disabled={saving || (published && !hasChanges)}
+              title={published && !hasChanges ? "No changes to save" : undefined}
+              data-arena-focus
+            >
               {saving && !confirming && (
                 <Loader2 size={15} className={styles.spinner} aria-hidden="true" />
               )}

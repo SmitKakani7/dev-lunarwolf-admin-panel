@@ -35,6 +35,8 @@ export const ERROR_MESSAGES = {
   TOURNAMENT_NOT_EDITABLE: "This tournament can't be edited in its current status.",
   TOURNAMENT_NOT_CANCELLABLE: "This tournament can no longer be cancelled.",
   TOURNAMENT_NOT_OPEN: "This action is only allowed while the tournament is open.",
+  TOURNAMENT_NOT_SETTLING: "The tournament has not ended yet or was cancelled.",
+  PRIZES_ALREADY_PAID: "Prizes have already been paid for this tournament.",
   MIN_ENTRIES_NOT_MET: "Not enough entries to start this tournament.",
   TOURNAMENT_END_PASSED: "The end time has already passed. Update the dates or cancel.",
   ENTRY_NOT_LOCKABLE: "This account can't be locked or unlocked in its current state.",
@@ -71,6 +73,7 @@ export const defaultSettings = {
   maxUnblocks: "2",
   prizes: ["1000", "750", "500", "250", "100"],
   autoSchedule: true,
+  autoDistribute: true,
   settleBufferMinutes: "1",
 };
 
@@ -339,6 +342,8 @@ export function mapTournamentToForm(apiTournament) {
         : ["1000"],
     autoSchedule:
       typeof apiTournament.auto_schedule === "boolean" ? apiTournament.auto_schedule : true,
+    autoDistribute:
+      typeof apiTournament.auto_distribute === "boolean" ? apiTournament.auto_distribute : true,
     settleBufferMinutes:
       apiTournament.settle_buffer_minutes !== undefined &&
       apiTournament.settle_buffer_minutes !== null
@@ -365,6 +370,7 @@ export function mapFormToCreatePayload(settings) {
     max_unblocks: Number(settings.maxUnblocks),
     prizes: settings.prizes.map((p) => Number(p)),
     auto_schedule: Boolean(settings.autoSchedule),
+    auto_distribute: Boolean(settings.autoDistribute),
     settle_buffer_minutes: Number(settings.settleBufferMinutes),
   };
   if (settings.maxEntries !== "" && settings.maxEntries !== null && settings.maxEntries !== undefined) {
@@ -376,7 +382,7 @@ export function mapFormToCreatePayload(settings) {
 /**
  * Per API spec 6.5:
  * - Send only fields that changed.
- * - Never send `auto_schedule` (use POST /auto-schedule instead).
+ * - Never send `auto_schedule` or `auto_distribute` (use dedicated POST toggles instead).
  * - On LIVE: only `title`, `description`, and `settle_buffer_minutes`.
  * - When `money_fields_locked` is true: omit money fields.
  */
@@ -386,8 +392,10 @@ export function mapFormToUpdatePayload(settings, initialSettings, tournament) {
 
   const full = mapFormToCreatePayload(settings);
   delete full.auto_schedule;
+  delete full.auto_distribute;
   const baseline = mapFormToCreatePayload(initialSettings);
   delete baseline.auto_schedule;
+  delete baseline.auto_distribute;
 
   // Handle cleared maxEntries explicitly
   if (settings.maxEntries === "" && initialSettings.maxEntries !== "") {

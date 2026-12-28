@@ -199,6 +199,21 @@ export function endAndSettleNow(id, reason, settleNow = false) {
   );
 }
 
+export function setAutoDistribute(id, enabled) {
+  return request(
+    axiosInstance.post(apiPath(`/admin/tournament/${encodeURIComponent(id)}/auto-distribute`), {
+      enabled: Boolean(enabled),
+    })
+  );
+}
+
+export function distributePrizes(id, reason) {
+  const payload = reason && String(reason).trim() ? { reason: String(reason).trim() } : {};
+  return request(
+    axiosInstance.post(apiPath(`/admin/tournament/${encodeURIComponent(id)}/distribute-prizes`), payload)
+  );
+}
+
 // ─── 8. Admin: Accounts, CSV Export, Trades, Lock & Disqualify ───────────────
 
 export function getTournamentEntries(id, params = {}) {

@@ -275,6 +275,36 @@ export function disqualifyEntry(id, entryId, reason) {
   );
 }
 
+// ─── Score Bonus & Pinned Users ───────────────────────────────────────────────
+
+export function getPinnedUsers(id) {
+  return request(
+    axiosInstance.get(apiPath(`/admin/tournament/${encodeURIComponent(id)}/pinned-users`))
+  );
+}
+
+export function updatePinnedUsers(id, emails) {
+  return request(
+    axiosInstance.put(apiPath(`/admin/tournament/${encodeURIComponent(id)}/pinned-users`), {
+      emails: Array.isArray(emails) ? emails : [],
+    })
+  );
+}
+
+export function addScoreBonus(id, entryId, idempotencyKey) {
+  return request(
+    axiosInstance.post(
+      apiPath(`/admin/tournament/${encodeURIComponent(id)}/entries/${encodeURIComponent(entryId)}/score-adjustments`),
+      undefined,
+      {
+        headers: {
+          "Idempotency-Key": idempotencyKey,
+        },
+      }
+    )
+  );
+}
+
 // ─── 9. Admin: Withdrawals (SETTINGS permission) ─────────────────────────────
 
 export function getWithdrawals({ status, status_filter, page = 1, limit = 20 } = {}) {

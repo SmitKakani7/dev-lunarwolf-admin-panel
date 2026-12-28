@@ -43,6 +43,11 @@ export const ERROR_MESSAGES = {
   ENTRY_NOT_DISQUALIFIABLE: "This account can't be disqualified in its current state.",
   VALIDATION_ERROR: "Please check the highlighted fields.",
   BROKER_UNAVAILABLE: "The broker isn't responding. Please try again later.",
+  SCORE_BONUS_DISABLED: "Score bonuses are not turned on for this tournament.",
+  SCORE_BONUS_POLICY_LOCKED: "The score bonus setting can only be changed while the tournament is a draft.",
+  SCORE_BONUS_ALREADY_APPLIED: "This account already has its score bonus.",
+  SCORE_BONUS_NOT_ELIGIBLE: "Only an active account with a known equity can get a score bonus.",
+  IDEMPOTENCY_KEY_REUSED: "This Idempotency-Key was already used for a different request.",
 };
 
 export function getErrorMessage(error, fallback = "Something went wrong. Please try again.") {
@@ -68,12 +73,15 @@ export const defaultSettings = {
   leverage: "100",
   minEntries: "1",
   maxEntries: "",
+  blockEnabled: true,
   blockPercent: "20",
   unblockFee: "5",
   maxUnblocks: "2",
   prizes: ["1000", "750", "500", "250", "100"],
   autoSchedule: true,
   autoDistribute: true,
+  scoreBonusEnabled: false,
+  pinnedUserEmails: [],
   settleBufferMinutes: "1",
 };
 
@@ -324,18 +332,26 @@ export function mapTournamentToForm(apiTournament) {
       apiTournament.max_entries !== undefined && apiTournament.max_entries !== null
         ? String(apiTournament.max_entries)
         : "",
+    blockEnabled:
+      typeof apiTournament.block_enabled === "boolean" ? apiTournament.block_enabled : true,
     blockPercent:
-      apiTournament.block_percent !== undefined && apiTournament.block_percent !== null
-        ? String(apiTournament.block_percent)
-        : "20",
+      apiTournament.block_enabled === false
+        ? ""
+        : apiTournament.block_percent !== undefined && apiTournament.block_percent !== null
+          ? String(apiTournament.block_percent)
+          : "20",
     unblockFee:
-      apiTournament.unblock_fee !== undefined && apiTournament.unblock_fee !== null
-        ? String(apiTournament.unblock_fee)
-        : "0",
+      apiTournament.block_enabled === false
+        ? ""
+        : apiTournament.unblock_fee !== undefined && apiTournament.unblock_fee !== null
+          ? String(apiTournament.unblock_fee)
+          : "0",
     maxUnblocks:
-      apiTournament.max_unblocks !== undefined && apiTournament.max_unblocks !== null
-        ? String(apiTournament.max_unblocks)
-        : "0",
+      apiTournament.block_enabled === false
+        ? ""
+        : apiTournament.max_unblocks !== undefined && apiTournament.max_unblocks !== null
+          ? String(apiTournament.max_unblocks)
+          : "0",
     prizes:
       Array.isArray(apiTournament.prizes) && apiTournament.prizes.length > 0
         ? apiTournament.prizes.map((p) => String(p))
@@ -344,6 +360,8 @@ export function mapTournamentToForm(apiTournament) {
       typeof apiTournament.auto_schedule === "boolean" ? apiTournament.auto_schedule : true,
     autoDistribute:
       typeof apiTournament.auto_distribute === "boolean" ? apiTournament.auto_distribute : true,
+    scoreBonusEnabled: Boolean(apiTournament.score_bonus_enabled),
+    pinnedUserEmails: [],
     settleBufferMinutes:
       apiTournament.settle_buffer_minutes !== undefined &&
       apiTournament.settle_buffer_minutes !== null
@@ -365,14 +383,23 @@ export function mapFormToCreatePayload(settings) {
     demo_balance: Number(settings.demoBalance),
     leverage: Number(settings.leverage),
     min_entries: Number(settings.minEntries),
-    block_percent: Number(settings.blockPercent),
-    unblock_fee: Number(settings.unblockFee),
-    max_unblocks: Number(settings.maxUnblocks),
+    block_enabled: Boolean(settings.blockEnabled),
     prizes: settings.prizes.map((p) => Number(p)),
     auto_schedule: Boolean(settings.autoSchedule),
     auto_distribute: Boolean(settings.autoDistribute),
-    settle_buffer_minutes: Number(settings.settleBufferMinutes),
+    score_bonus_enabled: Boolean(settings.scoreBonusEnabled),
   };
+  if (settings.autoDistribute) {
+    payload.settle_buffer_minutes = Number(settings.settleBufferMinutes);
+  }
+  if (settings.blockEnabled) {
+    payload.block_percent = Number(settings.blockPercent);
+    payload.unblock_fee = settings.unblockFee === "" ? 0 : Number(settings.unblockFee);
+    payload.max_unblocks = settings.maxUnblocks === "" ? 0 : Number(settings.maxUnblocks);
+  }
+  if (Array.isArray(settings.pinnedUserEmails) && settings.pinnedUserEmails.length > 0) {
+    payload.pinned_user_emails = settings.pinnedUserEmails.map((e) => String(e).trim()).filter(Boolean);
+  }
   if (settings.maxEntries !== "" && settings.maxEntries !== null && settings.maxEntries !== undefined) {
     payload.max_entries = Number(settings.maxEntries);
   }
@@ -380,22 +407,31 @@ export function mapFormToCreatePayload(settings) {
 }
 
 /**
- * Per API spec 6.5:
+ * Per API spec 6.5 & Score Bonus spec 4.3:
  * - Send only fields that changed.
- * - Never send `auto_schedule` or `auto_distribute` (use dedicated POST toggles instead).
+ * - Never send `auto_schedule`, `auto_distribute`, or `pinned_user_emails`.
+ * - Allow `score_bonus_enabled` only while status is `DRAFT`.
  * - On LIVE: only `title`, `description`, and `settle_buffer_minutes`.
  * - When `money_fields_locked` is true: omit money fields.
  */
 export function mapFormToUpdatePayload(settings, initialSettings, tournament) {
   const isLive = tournament?.status === "LIVE";
+  const isDraft = !tournament?.status || tournament?.status === "DRAFT";
   const moneyLocked = Boolean(tournament?.money_fields_locked || (tournament?.entries_count ?? 0) > 0);
 
   const full = mapFormToCreatePayload(settings);
   delete full.auto_schedule;
   delete full.auto_distribute;
+  delete full.pinned_user_emails;
   const baseline = mapFormToCreatePayload(initialSettings);
   delete baseline.auto_schedule;
   delete baseline.auto_distribute;
+  delete baseline.pinned_user_emails;
+
+  if (!isDraft) {
+    delete full.score_bonus_enabled;
+    delete baseline.score_bonus_enabled;
+  }
 
   // Handle cleared maxEntries explicitly
   if (settings.maxEntries === "" && initialSettings.maxEntries !== "") {
@@ -407,16 +443,20 @@ export function mapFormToUpdatePayload(settings, initialSettings, tournament) {
     "demo_balance",
     "leverage",
     "prizes",
+    "block_enabled",
     "block_percent",
     "unblock_fee",
     "max_unblocks",
   ]);
+  const BLOCK_DETAIL_KEYS = new Set(["block_percent", "unblock_fee", "max_unblocks"]);
   const LIVE_ALLOWED = new Set(["title", "description", "settle_buffer_minutes"]);
 
   const diff = {};
   for (const key of new Set([...Object.keys(full), ...Object.keys(baseline)])) {
     if (isLive && !LIVE_ALLOWED.has(key)) continue;
     if (moneyLocked && MONEY_KEYS.has(key)) continue;
+    if (full.block_enabled === false && BLOCK_DETAIL_KEYS.has(key)) continue;
+    if (!settings.autoDistribute && key === "settle_buffer_minutes") continue;
     const nextVal = full[key];
     const prevVal = baseline[key];
     if (JSON.stringify(nextVal) !== JSON.stringify(prevVal)) {
@@ -447,6 +487,7 @@ export const API_FIELD_TO_FORM = {
   leverage: "leverage",
   min_entries: "minEntries",
   max_entries: "maxEntries",
+  block_enabled: "blockEnabled",
   block_percent: "blockPercent",
   unblock_fee: "unblockFee",
   max_unblocks: "maxUnblocks",
@@ -511,9 +552,11 @@ export function validateSettings(settings, { isLive = false, moneyLocked = false
     errors.description = "Description must be 5,000 characters or fewer.";
   }
 
-  const bufferRaw = String(settings.settleBufferMinutes ?? "").trim();
-  if (!/^\d+$/.test(bufferRaw) || Number(bufferRaw) < 0 || Number(bufferRaw) > 1440) {
-    errors.settleBufferMinutes = "Enter a whole number from 0 to 1,440.";
+  if (settings.autoDistribute) {
+    const bufferRaw = String(settings.settleBufferMinutes ?? "").trim();
+    if (!/^\d+$/.test(bufferRaw) || Number(bufferRaw) < 0 || Number(bufferRaw) > 1440) {
+      errors.settleBufferMinutes = "Enter a whole number from 0 to 1,440.";
+    }
   }
 
   if (isLive) return errors;
@@ -575,15 +618,20 @@ export function validateSettings(settings, { isLive = false, moneyLocked = false
     ["entryFee", 0, 10000000, false],
     ["demoBalance", 0.01, Infinity, false],
     ["leverage", 1, 2000, true],
-    ["blockPercent", 1, 99, false],
-    ["unblockFee", 0, Infinity, false],
-    ["maxUnblocks", 0, 100, true],
+    ...(settings.blockEnabled
+      ? [
+          ["blockPercent", 1, 99, false],
+          ["unblockFee", 0, Infinity, false],
+          ["maxUnblocks", 0, 100, true],
+        ]
+      : []),
   ];
   const limits = moneyLocked ? nonMoneyLimits : [...nonMoneyLimits, ...moneyLimits];
 
   for (const [key, min, max, whole] of limits) {
     const raw = String(settings[key] ?? "").trim();
     if (key === "maxEntries" && raw === "") continue;
+    if ((key === "unblockFee" || key === "maxUnblocks") && raw === "") continue;
     const pattern = whole ? /^\d+$/ : /^\d+(\.\d{1,2})?$/;
     const value = Number(raw);
     if (!pattern.test(raw) || !Number.isFinite(value) || value < min || value > max) {
@@ -622,10 +670,88 @@ export function validateSettings(settings, { isLive = false, moneyLocked = false
   return errors;
 }
 
-export function formatAuditDetails(details) {
+export function formatSignedMoney(value, precise = true) {
+  if (value === null || value === undefined || value === "") return "—";
+  const num = Number(value);
+  if (!Number.isFinite(num)) return "—";
+  return `${num < 0 ? "−" : "+"}${money(Math.abs(num), precise)}`;
+}
+
+/**
+ * Formats backend-provided `pnl_percent` without recalculating it in the browser.
+ * Returns null when missing/null/invalid so callers omit the percentage cleanly.
+ */
+export function formatPnlPercent(value) {
+  if (value === null || value === undefined || value === "") return null;
+  const num = Number(value);
+  if (!Number.isFinite(num)) return null;
+  const sign = num > 0 ? "+" : num < 0 ? "−" : "";
+  return `${sign}${Math.abs(num).toFixed(2)}%`;
+}
+
+export function formatBonusTotal(totalBonus, _bonusAmount = null, precise = false) {
+  const total = Number(totalBonus ?? 0);
+  if (!Number.isFinite(total) || total <= 0) return null;
+  return `+${money(total, precise)}`;
+}
+
+export function isValidEmailFormat(email) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email || "").trim());
+}
+
+export function validatePinEmailsClient(emails = []) {
+  const errorsByIndex = {};
+  if (emails.length > 6) {
+    return {
+      valid: false,
+      summary: "At most 6 users can be pinned.",
+      errorsByIndex,
+    };
+  }
+  const seen = new Map();
+  emails.forEach((raw, index) => {
+    const trimmed = String(raw || "").trim();
+    const key = trimmed.toLowerCase();
+    if (!trimmed || !isValidEmailFormat(trimmed)) {
+      errorsByIndex[index] = `${trimmed || "(empty)"} is not a valid email address.`;
+    } else if (seen.has(key)) {
+      errorsByIndex[index] = `${trimmed} is already in the list.`;
+    } else {
+      seen.set(key, index);
+    }
+  });
+  return {
+    valid: Object.keys(errorsByIndex).length === 0,
+    summary: Object.keys(errorsByIndex).length ? "Please fix the highlighted emails." : null,
+    errorsByIndex,
+  };
+}
+
+export function formatAuditDetails(details, action) {
   if (!details) return "—";
   if (typeof details === "string") return details;
   if (typeof details === "object") {
+    if (action === "score_bonus_added") {
+      const amountText =
+        details.amount !== undefined && details.amount !== null
+          ? `+${money(details.amount)}`
+          : null;
+      const reasonText = details.reason ? String(details.reason) : null;
+      return [amountText, reasonText].filter(Boolean).join(" · ") || "—";
+    }
+    if (action === "pinned_users_updated") {
+      const prevCount = Array.isArray(details.previous_user_ids)
+        ? details.previous_user_ids.length
+        : 0;
+      const nextCount = Array.isArray(details.user_ids) ? details.user_ids.length : 0;
+      return `${prevCount} → ${nextCount}`;
+    }
+    if (action === "tournament_created" && Array.isArray(details.pinned_user_ids)) {
+      const count = details.pinned_user_ids.length;
+      if (count > 0) {
+        return `${count} ${count === 1 ? "user" : "users"} pinned`;
+      }
+    }
     if (details.reason) return String(details.reason);
     const parts = Object.entries(details)
       .filter(([, v]) => v !== null && v !== undefined && v !== "")
@@ -635,8 +761,29 @@ export function formatAuditDetails(details) {
   return String(details);
 }
 
-export function formatAuditAction(action) {
+export function formatAuditAction(action, details) {
   if (!action) return "—";
+  if (action === "score_bonus_added") {
+    const amountText =
+      details?.amount !== undefined && details?.amount !== null
+        ? `+${money(details.amount)}`
+        : "";
+    return amountText ? `Score bonus ${amountText} added` : "Score bonus added";
+  }
+  if (action === "pinned_users_updated") {
+    const prevCount = Array.isArray(details?.previous_user_ids)
+      ? details.previous_user_ids.length
+      : null;
+    const nextCount = Array.isArray(details?.user_ids) ? details.user_ids.length : null;
+    if (prevCount !== null && nextCount !== null) {
+      return `Pinned users changed (${prevCount} → ${nextCount})`;
+    }
+    return "Pinned users changed";
+  }
+  if (action === "tournament_created" && Array.isArray(details?.pinned_user_ids) && details.pinned_user_ids.length > 0) {
+    const count = details.pinned_user_ids.length;
+    return `Tournament created, ${count} ${count === 1 ? "user" : "users"} pinned`;
+  }
   const text = String(action).replace(/_/g, " ");
   return text.charAt(0).toUpperCase() + text.slice(1);
 }

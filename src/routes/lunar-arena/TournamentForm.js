@@ -20,6 +20,7 @@ import {
   Field,
   PageHeading,
 } from "./components";
+import PinnedEmailsInput from "./PinnedEmailsInput";
 import {
   arenaPath,
   defaultSettings,
@@ -36,6 +37,7 @@ import {
   money,
   ordinal,
   prizeTotal,
+  validatePinEmailsClient,
   validateSettings,
 } from "./model";
 import styles from "./arena.module.scss";
@@ -49,7 +51,7 @@ const help = {
   settleBufferMinutes: "Minutes between the end of trading and prize payout (0 to 1,440).",
 };
 
-function SchedulePreview({ settings }) {
+function SchedulePreview({ settings, scoreBonusAmount = null }) {
   const [preview, setPreview] = useState({
     trading_dates: [],
     trading_days: null,
@@ -212,7 +214,9 @@ function SchedulePreview({ settings }) {
         <div className={styles.summaryItem}>
           <dt>Account blocks at</dt>
           <dd>
-            {thresholds.length ? (
+            {!settings.blockEnabled ? (
+              <span className={styles.summaryEmpty}>Off</span>
+            ) : thresholds.length ? (
               <div className={styles.thresholdChain}>
                 {thresholds.map((amount, index) => (
                   <span key={index} className={styles.thresholdStep}>
@@ -228,6 +232,17 @@ function SchedulePreview({ settings }) {
             ) : (
               <span className={styles.summaryEmpty}>—</span>
             )}
+          </dd>
+        </div>
+
+        <div className={styles.summaryItem}>
+          <dt>Score bonus</dt>
+          <dd>
+            {settings.scoreBonusEnabled
+              ? scoreBonusAmount
+                ? `+${money(scoreBonusAmount)}, on`
+                : "On"
+              : "Off"}
           </dd>
         </div>
       </dl>
@@ -251,6 +266,7 @@ function TournamentEditor({ tournament }) {
 
   const [settings, setSettings] = useState(initialForm);
   const [errors, setErrors] = useState({});
+  const [pinChipErrors, setPinChipErrors] = useState({});
   const [confirming, setConfirming] = useState(false);
   const [saving, setSaving] = useState(false);
   const [dialogError, setDialogError] = useState(null);
@@ -329,6 +345,32 @@ function TournamentEditor({ tournament }) {
     } catch (err) {
       const fieldErrors = mapApiFieldErrors(err?.fieldErrors);
       const message = getErrorMessage(err, "Unable to save tournament.");
+      const emailIssues = err?.details?.emails;
+      if (Array.isArray(emailIssues) && emailIssues.length > 0) {
+        const chipErrMap = {};
+        emailIssues.forEach((issue) => {
+          if (typeof issue?.index === "number") {
+            chipErrMap[issue.index] = issue.message || "Invalid email.";
+          }
+        });
+        setPinChipErrors(chipErrMap);
+        if (confirming) setConfirming(false);
+        requestAnimationFrame(() => {
+          document.getElementById("score-bonus-section")?.scrollIntoView({
+            behavior: "smooth",
+            block: "center",
+          });
+        });
+      } else if (err?.details?.field === "pinned_user_emails") {
+        setErrors((prev) => ({ ...prev, pinnedUserEmails: message }));
+        if (confirming) setConfirming(false);
+        requestAnimationFrame(() => {
+          document.getElementById("score-bonus-section")?.scrollIntoView({
+            behavior: "smooth",
+            block: "center",
+          });
+        });
+      }
       if (Object.keys(fieldErrors).length) {
         setErrors((prev) => ({ ...prev, ...fieldErrors }));
         if (confirming) setConfirming(false);
@@ -346,6 +388,22 @@ function TournamentEditor({ tournament }) {
     if (saving || submitLockRef.current) return;
     const validation = validateSettings(settings, { isLive, moneyLocked });
     setErrors(validation);
+    if (!tournament && !savedId && settings.pinnedUserEmails.length > 0) {
+      const pinCheck = validatePinEmailsClient(settings.pinnedUserEmails);
+      setPinChipErrors(pinCheck.errorsByIndex);
+      if (!pinCheck.valid) {
+        requestAnimationFrame(() => {
+          document.getElementById("score-bonus-section")?.scrollIntoView({
+            behavior: "smooth",
+            block: "center",
+          });
+        });
+        toast.error(pinCheck.summary || "Please fix pinned user emails.");
+        return;
+      }
+    } else {
+      setPinChipErrors({});
+    }
     if (Object.keys(validation).length) {
       focusFirstError();
       return;
@@ -499,49 +557,36 @@ function TournamentEditor({ tournament }) {
             <div className={styles.formGrid}>
               {input("title", "Title", "text", { wide: true })}
               {input("description", "Description", "textarea", { wide: true })}
-              {input("settleBufferMinutes", "Settle buffer (minutes)", "number")}
               {!tournament && (
-                <>
-                  <div className={styles.field}>
-                    <label aria-hidden="true" style={{ visibility: "hidden" }}>
-                      Schedule mode
-                    </label>
-                    <label className={styles.checkboxRow} htmlFor="autoSchedule">
-                      <input
-                        id="autoSchedule"
-                        type="checkbox"
-                        checked={settings.autoSchedule}
-                        disabled={saving}
-                        onChange={(event) => change("autoSchedule", event.target.checked)}
-                      />
-                      <span>
-                        <strong>Auto-schedule</strong>
-                        <small style={{ display: "block" }}>
-                          Automatically start and end at the scheduled times.
-                        </small>
-                      </span>
-                    </label>
-                  </div>
-                  <div className={styles.fieldWide}>
-                    <label className={styles.checkboxRow} htmlFor="autoDistribute">
-                      <input
-                        id="autoDistribute"
-                        type="checkbox"
-                        checked={settings.autoDistribute}
-                        disabled={saving}
-                        onChange={(event) => change("autoDistribute", event.target.checked)}
-                      />
-                      <span>
-                        <strong>Auto-distribute prizes</strong>
-                        <small style={{ display: "block" }}>
-                          Automatically pay prizes after the settle buffer. Turn off to review
-                          and approve prize payout manually.
-                        </small>
-                      </span>
-                    </label>
-                  </div>
-                </>
+                <label
+                  className={styles.checkboxRow}
+                  htmlFor="autoDistribute"
+                  style={{ alignSelf: "start" }}
+                >
+                  <input
+                    id="autoDistribute"
+                    type="checkbox"
+                    checked={settings.autoDistribute}
+                    disabled={saving}
+                    onChange={(event) => {
+                      const checked = event.target.checked;
+                      change("autoDistribute", checked);
+                      if (!checked) {
+                        setErrors((current) => ({ ...current, settleBufferMinutes: undefined }));
+                      }
+                    }}
+                  />
+                  <span>
+                    <strong>Auto-distribute prizes</strong>
+                    <small style={{ display: "block" }}>
+                      Automatically pay prizes after the settle buffer. Turn off to review
+                      and approve prize payout manually.
+                    </small>
+                  </span>
+                </label>
               )}
+              {settings.autoDistribute &&
+                input("settleBufferMinutes", "Settle buffer (minutes)", "number")}
             </div>
           </section>
           <section className={styles.formSection}>
@@ -554,6 +599,23 @@ function TournamentEditor({ tournament }) {
                 </span>
               )}
             </div>
+            {!tournament && (
+              <label className={styles.checkboxRow} htmlFor="autoSchedule">
+                <input
+                  id="autoSchedule"
+                  type="checkbox"
+                  checked={settings.autoSchedule}
+                  disabled={saving}
+                  onChange={(event) => change("autoSchedule", event.target.checked)}
+                />
+                <span>
+                  <strong>Auto-schedule</strong>
+                  <small style={{ display: "block" }}>
+                    Automatically start and end at the scheduled times.
+                  </small>
+                </span>
+              </label>
+            )}
             <div className={styles.formGrid}>
               {input("entryOpens", "Entries open (IST)", "datetime-local", { disabled: isLive })}
               {input("entryCloses", "Entries close (IST)", "datetime-local", { disabled: isLive })}
@@ -606,17 +668,52 @@ function TournamentEditor({ tournament }) {
                 </span>
               )}
             </div>
-            <div className={styles.formGrid}>
-              {input("blockPercent", "Block at loss of (%)", "number", {
-                disabled: moneyLocked,
-                step: ".01",
-              })}
-              {input("unblockFee", "Unblock fee (USDT)", "number", {
-                disabled: moneyLocked,
-                step: ".01",
-              })}
-              {input("maxUnblocks", "Max unblocks", "number", { disabled: moneyLocked })}
-            </div>
+            <label className={styles.checkboxRow} htmlFor="blockEnabled">
+              <input
+                id="blockEnabled"
+                type="checkbox"
+                checked={Boolean(settings.blockEnabled)}
+                disabled={saving || moneyLocked}
+                onChange={(event) => {
+                  const enabled = event.target.checked;
+                  setSettings((current) => ({
+                    ...current,
+                    blockEnabled: enabled,
+                    blockPercent: "",
+                    unblockFee: "",
+                    maxUnblocks: "",
+                  }));
+                  setErrors((current) => ({
+                    ...current,
+                    blockEnabled: undefined,
+                    blockPercent: undefined,
+                    unblockFee: undefined,
+                    maxUnblocks: undefined,
+                  }));
+                }}
+              />
+              <span>
+                <strong>Block rule</strong>
+                <small style={{ display: "block" }}>
+                  {settings.blockEnabled
+                    ? "Accounts are blocked when they lose this much of the starting balance."
+                    : "No account is blocked in this tournament. An account that loses everything stays in the ranking with its loss."}
+                </small>
+              </span>
+            </label>
+            {settings.blockEnabled && (
+              <div className={styles.formGrid}>
+                {input("blockPercent", "Block at loss of (%)", "number", {
+                  disabled: moneyLocked,
+                  step: ".01",
+                })}
+                {input("unblockFee", "Unblock fee (USDT)", "number", {
+                  disabled: moneyLocked,
+                  step: ".01",
+                })}
+                {input("maxUnblocks", "Unblocks allowed", "number", { disabled: moneyLocked })}
+              </div>
+            )}
           </section>
           <section className={styles.formSection}>
             <div className={styles.sectionTitle}>
@@ -638,6 +735,62 @@ function TournamentEditor({ tournament }) {
               "prize",
               moneyLocked
             )}
+          </section>
+          <section id="score-bonus-section" className={styles.formSection}>
+            <div className={styles.sectionTitle}>
+              <span className={styles.stepBadge}>6</span>
+              <h2>Score bonus and pinned users</h2>
+              {published && (
+                <span className={styles.lockedTag}>
+                  <LockKeyhole size={12} aria-hidden="true" /> Bonus setting locked
+                </span>
+              )}
+            </div>
+            <label className={styles.checkboxRow} htmlFor="scoreBonusEnabled">
+              <input
+                id="scoreBonusEnabled"
+                type="checkbox"
+                checked={Boolean(settings.scoreBonusEnabled)}
+                disabled={saving || published}
+                onChange={(event) => change("scoreBonusEnabled", event.target.checked)}
+              />
+              <span>
+                <strong>Allow score bonus</strong>
+                <small style={{ display: "block" }}>
+                  {published
+                    ? "Locked because the tournament is published."
+                    : tournament?.score_bonus_amount
+                      ? `While the tournament is live, an admin can add +${money(tournament.score_bonus_amount)} to the ranking score of an active account (can be applied multiple times). It is not money. Users see it only as part of their profit. Can't be changed after publishing.`
+                      : "While the tournament is live, an admin with permission can add the fixed score bonus to the ranking score of an active account (can be applied multiple times). It is not money. Users see it only as part of their profit. Can't be changed after publishing."}
+                </small>
+              </span>
+            </label>
+
+            <div className={styles.formSubsection}>
+              <h3>Pinned user emails (optional, up to 6)</h3>
+              {!tournament && !savedId ? (
+                <PinnedEmailsInput
+                  id="pinned-user-lookup"
+                  emails={settings.pinnedUserEmails}
+                  disabled={saving}
+                  chipErrors={pinChipErrors}
+                  onChange={(nextEmails) => {
+                    change("pinnedUserEmails", nextEmails);
+                    setPinChipErrors({});
+                  }}
+                />
+              ) : (
+                <p className={styles.muted} style={{ fontSize: 13 }}>
+                  Pinned users are managed separately so changes save immediately in any status.{" "}
+                  <Link className={styles.back} style={{ display: "inline-flex", minHeight: 0 }} href={`${arenaPath}/${tournament?.id || savedId}`}>
+                    Manage pinned users on Settings tab
+                  </Link>
+                </p>
+              )}
+              {errors.pinnedUserEmails && (
+                <small className={styles.error}>{errors.pinnedUserEmails}</small>
+              )}
+            </div>
           </section>
           <div className={styles.formActions}>
             <Link className={styles.secondary} href={destination}>
@@ -671,7 +824,7 @@ function TournamentEditor({ tournament }) {
             </button>
           </div>
         </form>
-        <SchedulePreview settings={settings} />
+        <SchedulePreview settings={settings} scoreBonusAmount={tournament?.score_bonus_amount ?? null} />
       </div>
       {confirming && (
         <ConfirmDialog
@@ -711,8 +864,19 @@ function TournamentEditor({ tournament }) {
             <div>
               <dt>Block rules</dt>
               <dd>
-                {settings.blockPercent}% loss · {money(settings.unblockFee)} to unblock ·{" "}
-                {settings.maxUnblocks} max
+                {settings.blockEnabled
+                  ? `${settings.blockPercent}% loss · ${money(settings.unblockFee || 0)} to unblock · ${settings.maxUnblocks || 0} max`
+                  : "Off (no account is blocked)"}
+              </dd>
+            </div>
+            <div>
+              <dt>Score bonus</dt>
+              <dd>
+                {settings.scoreBonusEnabled
+                  ? tournament?.score_bonus_amount
+                    ? `+${money(tournament.score_bonus_amount)}, on (can't be changed after publishing)`
+                    : "On (can't be changed after publishing)"
+                  : "Off (can't be changed after publishing)"}
               </dd>
             </div>
             <div>

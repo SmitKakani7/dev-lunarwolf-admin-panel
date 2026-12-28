@@ -15,7 +15,9 @@ import {
   MoreHorizontal,
   Pause,
   Pencil,
+  Pin,
   Play,
+  Save,
   Search,
   Send,
   ShieldAlert,
@@ -26,12 +28,14 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import {
+  addScoreBonus,
   cancelTournament,
   disqualifyEntry,
   distributePrizes,
   endAndSettleNow,
   exportTournamentEntriesCsv,
   getEntryTrades,
+  getPinnedUsers,
   getTournamentAuditLog,
   getTournamentById,
   getTournamentEntries,
@@ -43,9 +47,12 @@ import {
   setAutoSchedule,
   setEntryTradingLock,
   startTournamentNow,
+  updatePinnedUsers,
 } from "@/api/tournaments";
+import { useHasPermission } from "@/hooks/useHasPermission";
 import debounce from "@/utils/debounce";
 import { useArena } from "./ArenaLayout";
+import PinnedEmailsInput from "./PinnedEmailsInput";
 import {
   BackLink,
   ConfirmDialog,
@@ -68,12 +75,14 @@ import {
   formatAuditAction,
   formatAuditDetails,
   formatDate,
+  formatPnlPercent,
   formatTradingDay,
   getErrorMessage,
   money,
   ordinal,
   prizeTotal,
   tradingStateLabels,
+  validatePinEmailsClient,
 } from "./model";
 import styles from "./arena.module.scss";
 
@@ -157,12 +166,15 @@ function AuditLogTable({ items, empty = "No activity has been recorded." }) {
           key: "action",
           label: "Action",
           nowrap: true,
-          render: (item) => <strong>{formatAuditAction(item.action || item.event)}</strong>,
+          render: (item) => (
+            <strong>{formatAuditAction(item.action || item.event, item.details)}</strong>
+          ),
         },
         {
           key: "details",
           label: "Details",
-          render: (item) => formatAuditDetails(item.details || item.reason || item.message),
+          render: (item) =>
+            formatAuditDetails(item.details || item.reason || item.message, item.action || item.event),
         },
       ]}
     />
@@ -427,10 +439,26 @@ function EntriesTab({
   onClearFilters,
   onRetry,
   onAction,
+  canAdjustScore = false,
+  onTogglePin,
+  pinBusyId = null,
+  onAddBonus,
+  bonusBusyId = null,
 }) {
   const [menu, setMenu] = useState(null);
   const canDisqualify = ["OPEN", "LIVE", "SETTLING"].includes(tournament.status);
   const canToggleLock = ["OPEN", "LIVE"].includes(tournament.status);
+  const bonusEnabled = Boolean(tournament.score_bonus_enabled);
+  const bonusAmount =
+    tournament.score_bonus_amount !== null && tournament.score_bonus_amount !== undefined
+      ? Number(tournament.score_bonus_amount)
+      : null;
+  const bonusLabel = bonusAmount !== null && Number.isFinite(bonusAmount) ? `+${money(bonusAmount)}` : "+Bonus";
+  const hasPinnedRows = rows.some((entry) => Boolean(entry.is_pinned));
+  let lastPinnedIndex = -1;
+  rows.forEach((entry, idx) => {
+    if (entry.is_pinned) lastPinnedIndex = idx;
+  });
   const hasFilters =
     query.trim() !== "" ||
     statusFilter !== "ALL" ||
@@ -549,9 +577,21 @@ function EntriesTab({
         <ErrorState message={error} onRetry={onRetry} />
       ) : (
         <>
+          {hasPinnedRows && (
+            <div className={styles.pinNote} role="note">
+              <Pin size={14} aria-hidden="true" />
+              <span>Pinned users are shown first. Rank is always the official rank.</span>
+            </div>
+          )}
           <DataTable
             label="Tournament accounts"
             rows={rows}
+            rowClassName={(entry, idx) => {
+              if (!entry.is_pinned) return undefined;
+              return idx === lastPinnedIndex
+                ? `${styles.pinnedRow} ${styles.lastPinnedRow}`
+                : styles.pinnedRow;
+            }}
             empty="No accounts match these filters."
             emptyAction={
               hasFilters && (
@@ -571,10 +611,17 @@ function EntriesTab({
               {
                 key: "trader",
                 label: "Trader",
+                className: styles.traderCol,
                 render: (entry) => {
                   const name = entry.name || entry.trader || "Trader";
                   return (
                     <>
+                      {entry.is_pinned && (
+                        <span className={styles.pinTag} title={`Pinned #${entry.pin_order ?? ""}`}>
+                          <Pin size={10} aria-hidden="true" />
+                          {entry.pin_order ?? ""}
+                        </span>
+                      )}
                       <strong>{name}</strong>
                       {entry.trading_locked && (
                         <span
@@ -619,26 +666,148 @@ function EntriesTab({
               },
               {
                 key: "pnl",
-                label: sortHeader("Profit / loss", "pnl"),
+                label: sortHeader(bonusEnabled ? "Trading P&L" : "Profit / loss", "pnl"),
                 align: "right",
                 nowrap: true,
                 render: (entry) => {
                   if (entry.pnl === null || entry.pnl === undefined) return "—";
                   const num = Number(entry.pnl);
                   if (!Number.isFinite(num)) return "—";
+                  const pctText = formatPnlPercent(entry.pnl_percent);
+                  const toneClass =
+                    num < 0 ? styles.loss : num > 0 ? styles.profit : styles.muted;
+                  const amountText =
+                    num === 0
+                      ? money(0, true)
+                      : `${num < 0 ? "−" : "+"}${money(Math.abs(num), true)}`;
                   return (
-                    <span className={num < 0 ? styles.loss : styles.profit}>
-                      {num < 0 ? "−" : "+"}
-                      {money(Math.abs(num), true)}
+                    <span className={toneClass}>
+                      {amountText}
+                      {pctText !== null && ` (${pctText})`}
                     </span>
                   );
                 },
               },
+              ...(bonusEnabled
+                ? [
+                    {
+                      key: "score_bonus",
+                      label: sortHeader("Score bonus", "score_bonus"),
+                      align: "right",
+                      nowrap: true,
+                      render: (entry) => {
+                        if (entry.score_bonus === null || entry.score_bonus === undefined) return "—";
+                        const val = Number(entry.score_bonus);
+                        if (!Number.isFinite(val) || val <= 0) return "—";
+                        return (
+                          <span
+                            className={styles.bonusAppliedChip}
+                            aria-label={`+${money(val)} applied`}
+                          >
+                            +{money(val)}
+                          </span>
+                        );
+                      },
+                    },
+                    {
+                      key: "ranking_score",
+                      label: sortHeader("Ranking score", "ranking_score"),
+                      align: "right",
+                      nowrap: true,
+                      render: (entry) => {
+                        if (entry.ranking_score === null || entry.ranking_score === undefined) {
+                          return "—";
+                        }
+                        return <strong>{money(entry.ranking_score, true)}</strong>;
+                      },
+                    },
+                  ]
+                : []),
               {
                 key: "status",
                 label: "Status",
                 nowrap: true,
                 render: (entry) => <StatusBadge status={entry.status} />,
+              },
+              {
+                key: "pin_and_bonus",
+                label: canAdjustScore ? "Pin & Bonus" : "Pin",
+                nowrap: true,
+                render: (entry) => {
+                  const applied = Number(entry.score_bonus ?? 0);
+                  const isPinned = Boolean(entry.is_pinned);
+                  const isPinBusy = pinBusyId === entry.id;
+                  const canPin = Boolean(entry.email) && !isPinBusy;
+                  const bonusDisabledReason = !bonusEnabled
+                    ? "Score bonus is not enabled for this tournament."
+                    : tournament.status !== "LIVE"
+                      ? "Available only while the tournament is live."
+                      : entry.status !== "ACTIVE"
+                        ? "Only active accounts with known equity can receive a bonus."
+                        : entry.equity === null || entry.equity === undefined
+                          ? "Equity is not available yet."
+                          : "This account is not eligible for a score bonus right now.";
+
+                  return (
+                    <div className={styles.inlineQuickActions}>
+                      <button
+                        type="button"
+                        className={styles.pinBtn}
+                        data-pinned={isPinned ? "true" : undefined}
+                        disabled={!canPin}
+                        title={
+                          !entry.email
+                            ? "User email is unavailable."
+                            : isPinned
+                              ? `Unpin user (#${entry.pin_order ?? ""})`
+                              : "Pin user to top"
+                        }
+                        aria-label={
+                          isPinned
+                            ? `Unpin ${entry.name || entry.email}`
+                            : `Pin ${entry.name || entry.email}`
+                        }
+                        onClick={() => onTogglePin?.(entry)}
+                      >
+                        {isPinBusy ? (
+                          <Loader2 size={13} className={styles.spinner} aria-hidden="true" />
+                        ) : (
+                          <Pin size={13} aria-hidden="true" />
+                        )}
+                        {isPinned && entry.pin_order ? `#${entry.pin_order}` : "Pin"}
+                      </button>
+
+                      {canAdjustScore && (
+                        <>
+                          {!bonusEnabled && applied > 0 && (
+                            <span
+                              className={styles.bonusAppliedChip}
+                              aria-label={`+${money(applied)} applied`}
+                            >
+                              +{money(applied)}
+                            </span>
+                          )}
+                          <button
+                            type="button"
+                            className={styles.bonusBtn}
+                            disabled={!entry.can_add_score_bonus || bonusBusyId === entry.id}
+                            title={entry.can_add_score_bonus ? "Add score bonus" : bonusDisabledReason}
+                            onClick={() => {
+                              if (entry.can_add_score_bonus) {
+                                onAddBonus?.(entry);
+                              }
+                            }}
+                          >
+                            {bonusBusyId === entry.id && (
+                              <Loader2 size={12} className={styles.spinner} aria-hidden="true" />
+                            )}
+                            {bonusLabel}
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  );
+                },
               },
               {
                 key: "unblocks",
@@ -876,7 +1045,210 @@ function DistributePrizesDialog({ tournament, returnFocus, onClose, onSuccess })
   );
 }
 
-function TournamentSettings({ tournament, editable }) {
+function PinnedUsersCard({
+  tournament,
+  canAdjustScore,
+  bonusBusyId = null,
+  refreshKey = 0,
+  onPinsSaved,
+  onAddBonus,
+}) {
+  const [items, setItems] = useState([]);
+  const [emails, setEmails] = useState([]);
+  const [savedEmails, setSavedEmails] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [chipErrors, setChipErrors] = useState({});
+  const [saveError, setSaveError] = useState(null);
+
+  const loadPins = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await getPinnedUsers(tournament.id);
+      const list = Array.isArray(data?.items) ? data.items : [];
+      setItems(list);
+      const listEmails = list.map((item) => item.email).filter(Boolean);
+      setEmails(listEmails);
+      setSavedEmails(listEmails);
+      setChipErrors({});
+      setSaveError(null);
+    } catch (err) {
+      setError(getErrorMessage(err, "Unable to load pinned users."));
+    } finally {
+      setLoading(false);
+    }
+  }, [tournament.id]);
+
+  useEffect(() => {
+    loadPins();
+  }, [loadPins, refreshKey]);
+
+  const hasChanges = JSON.stringify(emails) !== JSON.stringify(savedEmails);
+  const bonusEnabled = Boolean(tournament.score_bonus_enabled);
+  const bonusAmount =
+    tournament.score_bonus_amount !== null && tournament.score_bonus_amount !== undefined
+      ? Number(tournament.score_bonus_amount)
+      : null;
+  const bonusLabel = bonusAmount !== null && Number.isFinite(bonusAmount) ? `+${money(bonusAmount)}` : "+Bonus";
+
+  async function handleSavePins() {
+    if (saving || !hasChanges) return;
+    const check = validatePinEmailsClient(emails);
+    setChipErrors(check.errorsByIndex);
+    if (!check.valid) {
+      setSaveError(check.summary);
+      return;
+    }
+
+    setSaving(true);
+    setSaveError(null);
+    try {
+      const data = await updatePinnedUsers(tournament.id, emails);
+      const list = Array.isArray(data?.items) ? data.items : [];
+      setItems(list);
+      const listEmails = list.map((item) => item.email).filter(Boolean);
+      setEmails(listEmails);
+      setSavedEmails(listEmails);
+      setChipErrors({});
+      toast.success("Pinned users saved");
+      onPinsSaved?.();
+    } catch (err) {
+      const msg = getErrorMessage(err, "Unable to save pinned users.");
+      const emailIssues = err?.details?.emails;
+      if (Array.isArray(emailIssues) && emailIssues.length > 0) {
+        const nextErrs = {};
+        emailIssues.forEach((issue) => {
+          if (typeof issue?.index === "number") {
+            nextErrs[issue.index] = issue.message || "Invalid email.";
+          }
+        });
+        setChipErrors(nextErrs);
+      }
+      setSaveError(msg);
+      toast.error(msg);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <section className={styles.pinnedCard} aria-label="Pinned users">
+      <div className={styles.pinnedCardHead}>
+        <h2>
+          <Pin size={17} aria-hidden="true" /> Pinned users
+        </h2>
+        <span className={styles.muted}>{emails.length} of 6</span>
+      </div>
+
+      {loading ? (
+        <TableSkeleton rows={2} />
+      ) : error ? (
+        <ErrorState title="Couldn't load pinned users" message={error} onRetry={loadPins} />
+      ) : (
+        <>
+          {items.length > 0 && (
+            <div className={styles.pinnedListRows}>
+              {items.map((pin) => {
+                const statusText = !pin.entry_id
+                  ? "Not joined"
+                  : pin.entry_status === "PROVISIONING"
+                    ? "Account being created"
+                    : null;
+                return (
+                  <div key={pin.user_id || pin.email} className={styles.pinnedListRow}>
+                    <div className={styles.pinnedRowMeta}>
+                      <span className={styles.pinTag}>#{pin.pin_order}</span>
+                      <strong>{pin.email}</strong>
+                      {statusText ? (
+                        <span className={styles.muted} style={{ fontSize: 12.5 }}>
+                          {statusText}
+                        </span>
+                      ) : (
+                        <StatusBadge status={pin.entry_status} />
+                      )}
+                      {bonusEnabled && Number(pin.score_bonus) > 0 && (
+                        <span className={styles.bonusAppliedChip}>
+                          +{money(pin.score_bonus)}
+                        </span>
+                      )}
+                    </div>
+                    {bonusEnabled && pin.can_add_score_bonus && canAdjustScore && pin.entry_id && (
+                      <button
+                        type="button"
+                        className={styles.bonusBtn}
+                        disabled={bonusBusyId === pin.entry_id}
+                        onClick={() =>
+                          onAddBonus?.({
+                            id: pin.entry_id,
+                            email: pin.email,
+                            name: pin.email,
+                            can_add_score_bonus: true,
+                          })
+                        }
+                      >
+                        {bonusBusyId === pin.entry_id && (
+                          <Loader2 size={12} className={styles.spinner} aria-hidden="true" />
+                        )}
+                        {bonusLabel}
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          <PinnedEmailsInput
+            id="settings-pinned-emails"
+            emails={emails}
+            chipErrors={chipErrors}
+            disabled={saving}
+            onChange={(nextEmails) => {
+              setEmails(nextEmails);
+              setChipErrors({});
+              setSaveError(null);
+            }}
+          />
+
+          {saveError && (
+            <small className={styles.error} role="alert">
+              {saveError}
+            </small>
+          )}
+
+          <div className={styles.actionsEnd}>
+            <button
+              type="button"
+              className={styles.primary}
+              disabled={saving || !hasChanges}
+              title={!hasChanges ? "No changes to save" : undefined}
+              onClick={handleSavePins}
+            >
+              {saving ? (
+                <Loader2 size={14} className={styles.spinner} aria-hidden="true" />
+              ) : (
+                <Save size={14} aria-hidden="true" />
+              )}
+              Save order
+            </button>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
+function TournamentSettings({
+  tournament,
+  editable,
+  canAdjustScore,
+  bonusBusyId,
+  pinsRefreshKey,
+  onPinsSaved,
+  onAddBonus,
+}) {
   const prizes = Array.isArray(tournament.prizes) ? tournament.prizes : [];
   const holidays = Array.isArray(tournament.holidays) ? tournament.holidays : [];
   const sections = [
@@ -887,6 +1259,14 @@ function TournamentSettings({ tournament, editable }) {
         ["Description", tournament.description],
         ["Auto-schedule", tournament.auto_schedule === false ? "Manual" : "Enabled"],
         ["Prize payout", tournament.auto_distribute === false ? "Manual approval" : "Automatic"],
+        [
+          "Score bonus",
+          tournament.score_bonus_enabled
+            ? tournament.score_bonus_amount
+              ? `On (+${money(tournament.score_bonus_amount)})`
+              : "On"
+            : "Off",
+        ],
         ["Prizes approved at", tournament.prizes_approved_at ? formatDate(tournament.prizes_approved_at) : "—"],
         ["Settle buffer", `${tournament.settle_buffer_minutes ?? 1} min`],
         ["Settle after", tournament.settle_after ? formatDate(tournament.settle_after) : "—"],
@@ -916,11 +1296,19 @@ function TournamentSettings({ tournament, editable }) {
     ],
     [
       "Block rules",
-      [
-        ["Block at loss of", `${tournament.block_percent}%`],
-        ["Unblock fee", `${money(tournament.unblock_fee)} USDT`],
-        ["Max unblocks", tournament.max_unblocks],
-      ],
+      tournament.block_enabled === false
+        ? [["Block rule", "Off"]]
+        : [
+            ["Block rule", "On"],
+            [
+              "Block at loss of",
+              tournament.block_percent !== null && tournament.block_percent !== undefined
+                ? `${tournament.block_percent}%`
+                : "—",
+            ],
+            ["Unblock fee", `${money(tournament.unblock_fee ?? 0)} USDT`],
+            ["Unblocks allowed", tournament.max_unblocks ?? 0],
+          ],
     ],
     [
       "Prizes",
@@ -954,12 +1342,21 @@ function TournamentSettings({ tournament, editable }) {
           </section>
         ))}
       </div>
+      <PinnedUsersCard
+        tournament={tournament}
+        canAdjustScore={canAdjustScore}
+        bonusBusyId={bonusBusyId}
+        refreshKey={pinsRefreshKey}
+        onPinsSaved={onPinsSaved}
+        onAddBonus={onAddBonus}
+      />
     </div>
   );
 }
 
 export default function TournamentDetail({ id }) {
   const { subscribe } = useArena();
+  const canAdjustScore = useHasPermission("tournament_score_adjust");
   const [tournament, setTournament] = useState(null);
   const [summary, setSummary] = useState(null);
   const [entriesSummary, setEntriesSummary] = useState(null);
@@ -996,9 +1393,13 @@ export default function TournamentDetail({ id }) {
 
   // Quick control busy state
   const [controlBusy, setControlBusy] = useState(false);
+  const [pinBusyId, setPinBusyId] = useState(null);
+  const [bonusBusyId, setBonusBusyId] = useState(null);
+  const bonusLocksRef = useRef(new Set());
 
   // Dialog state
   const [dialog, setDialog] = useState(null);
+  const [pinsRefreshKey, setPinsRefreshKey] = useState(0);
   const [reason, setReason] = useState("");
   const [settleNowFlag, setSettleNowFlag] = useState(false);
   const [dialogSubmitting, setDialogSubmitting] = useState(false);
@@ -1331,6 +1732,87 @@ export default function TournamentDetail({ id }) {
     }
   }
 
+  async function handleAddScoreBonusDirect(entry) {
+    if (!entry?.id || !entry.can_add_score_bonus || bonusLocksRef.current.has(entry.id)) return;
+    bonusLocksRef.current.add(entry.id);
+    setBonusBusyId(entry.id);
+
+    const idempotencyKey =
+      typeof crypto !== "undefined" && crypto.randomUUID
+        ? crypto.randomUUID()
+        : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const displayName = entry.name || entry.trader || entry.email || "Trader";
+
+    try {
+      const res = await addScoreBonus(id, entry.id, idempotencyKey);
+      const bonusText =
+        res?.score_bonus !== undefined && res?.score_bonus !== null
+          ? `+${money(res.score_bonus, true)}`
+          : null;
+      const nextScore =
+        res?.ranking_score !== undefined && res?.ranking_score !== null
+          ? money(res.ranking_score, true)
+          : "updated";
+      const nextRank = res?.rank !== undefined && res?.rank !== null ? `#${res.rank}` : "—";
+      toast.success(
+        bonusText
+          ? `Score bonus added. ${displayName}: ${bonusText}, score ${nextScore}, rank ${nextRank}.`
+          : `Score bonus added. ${displayName}: score ${nextScore}, rank ${nextRank}.`
+      );
+      setPinsRefreshKey((k) => k + 1);
+      await Promise.all([
+        fetchDetailAndSummary({ background: true }),
+        fetchEntries({ background: true }),
+        tab === "history" ? fetchHistory({ background: true }) : Promise.resolve(),
+      ]);
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Unable to add score bonus."));
+      await Promise.all([
+        fetchDetailAndSummary({ background: true }),
+        fetchEntries({ background: true }),
+      ]);
+    } finally {
+      bonusLocksRef.current.delete(entry.id);
+      setBonusBusyId((curr) => (curr === entry.id ? null : curr));
+    }
+  }
+
+  async function handleTogglePin(entry) {
+    if (!entry?.email || pinBusyId) return;
+    setPinBusyId(entry.id);
+    try {
+      const current = await getPinnedUsers(id);
+      const currentEmails = (Array.isArray(current?.items) ? current.items : [])
+        .map((item) => item.email)
+        .filter(Boolean);
+      const targetKey = entry.email.trim().toLowerCase();
+      const exists = currentEmails.some((e) => e.trim().toLowerCase() === targetKey);
+      let nextEmails;
+
+      if (exists) {
+        nextEmails = currentEmails.filter((e) => e.trim().toLowerCase() !== targetKey);
+      } else {
+        if (currentEmails.length >= 6) {
+          toast.error("At most 6 users can be pinned. Unpin someone first.");
+          return;
+        }
+        nextEmails = [...currentEmails, entry.email.trim()];
+      }
+
+      await updatePinnedUsers(id, nextEmails);
+      toast.success(exists ? `Unpinned ${entry.name || entry.email}` : `Pinned ${entry.name || entry.email}`);
+      setPinsRefreshKey((k) => k + 1);
+      await Promise.all([
+        fetchEntries({ background: true }),
+        tab === "history" ? fetchHistory({ background: true }) : Promise.resolve(),
+      ]);
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Unable to update pinned users."));
+    } finally {
+      setPinBusyId(null);
+    }
+  }
+
   async function handleExportCsv() {
     if (exporting) return;
     setExporting(true);
@@ -1349,7 +1831,9 @@ export default function TournamentDetail({ id }) {
       setSortDir((prev) => (prev === "asc" ? "desc" : "asc"));
     } else {
       setSortBy(columnKey);
-      setSortDir(columnKey === "equity" || columnKey === "pnl" ? "desc" : "asc");
+      setSortDir(
+        ["equity", "pnl", "score_bonus", "ranking_score"].includes(columnKey) ? "desc" : "asc"
+      );
     }
     setEntriesPage(1);
   }
@@ -1766,10 +2250,26 @@ export default function TournamentDetail({ id }) {
             }}
             onRetry={() => fetchEntries()}
             onAction={openDialog}
+            canAdjustScore={canAdjustScore}
+            onTogglePin={handleTogglePin}
+            pinBusyId={pinBusyId}
+            onAddBonus={handleAddScoreBonusDirect}
+            bonusBusyId={bonusBusyId}
           />
         )}
         {tab === "settings" && (
-          <TournamentSettings tournament={tournament} editable={editable} />
+          <TournamentSettings
+            tournament={tournament}
+            editable={editable}
+            canAdjustScore={canAdjustScore}
+            bonusBusyId={bonusBusyId}
+            pinsRefreshKey={pinsRefreshKey}
+            onPinsSaved={() => fetchEntries({ background: true })}
+            onAddBonus={(entry) => {
+              const matched = entries.find((item) => item.id === entry.id);
+              handleAddScoreBonusDirect(matched || entry);
+            }}
+          />
         )}
         {tab === "history" &&
           (historyLoading ? (

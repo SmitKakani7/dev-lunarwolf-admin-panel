@@ -250,7 +250,15 @@ export function PaginationBar({ page, limit, total, onPageChange, onLimitChange,
   );
 }
 
-export function DataTable({ columns, rows, rowKey = (row) => row.id, label, empty, emptyAction }) {
+export function DataTable({
+  columns,
+  rows,
+  rowKey = (row) => row.id,
+  rowClassName,
+  label,
+  empty,
+  emptyAction,
+}) {
   if (!rows.length) return <EmptyState title={empty} action={emptyAction} />;
   return (
     <div className={styles.tableWrap}>
@@ -263,7 +271,7 @@ export function DataTable({ columns, rows, rowKey = (row) => row.id, label, empt
                 scope="col"
                 key={column.key}
                 data-align={column.align}
-                className={column.nowrap ? styles.nowrap : undefined}
+                className={[column.nowrap ? styles.nowrap : "", column.className || ""].filter(Boolean).join(" ") || undefined}
               >
                 {column.label}
               </th>
@@ -272,13 +280,17 @@ export function DataTable({ columns, rows, rowKey = (row) => row.id, label, empt
         </thead>
         <tbody role="rowgroup">
           {rows.map((row, index) => (
-            <tr role="row" key={rowKey(row, index)}>
+            <tr
+              role="row"
+              key={rowKey(row, index)}
+              className={rowClassName ? rowClassName(row, index) : undefined}
+            >
               {columns.map((column) => (
                 <td
                   role="cell"
                   key={column.key}
                   data-align={column.align}
-                  className={column.nowrap ? styles.nowrap : undefined}
+                  className={[column.nowrap ? styles.nowrap : "", column.className || ""].filter(Boolean).join(" ") || undefined}
                 >
                   <span className={styles.mobileLabel} aria-hidden="true">
                     {column.label}

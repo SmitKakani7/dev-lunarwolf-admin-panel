@@ -322,7 +322,12 @@
 
 .tableWrap {
   padding: 0;
-  overflow-x: visible;
+  overflow-x: auto;
+}
+.traderCol {
+  min-width: 190px;
+  white-space: normal;
+  overflow-wrap: break-word;
 }
 .table {
   width: 100%;
@@ -336,12 +341,13 @@
     vertical-align: middle;
   }
   th {
-    background: rgba(var(--primary-rgb), 0.045);
-    border-bottom: 1.5px solid var(--border-light);
+    background: #0b0f12;
+    border-top: 1px solid var(--border-subtle);
+    border-bottom: 1px solid var(--border-light);
     color: var(--text-muted);
-    font-size: 11.5px;
+    font-size: 11px;
     font-weight: 700;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.05em;
     text-transform: uppercase;
   }
   th[data-align="right"], td[data-align="right"] { text-align: right; }
@@ -1298,4 +1304,453 @@
   font-size: 11.5px;
   font-weight: 600;
   white-space: nowrap;
+}
+
+/* ─── Score Bonus & Pinned Users ────────────────────────────────────────── */
+
+.pinInputWrap {
+  display: grid;
+  gap: 6px;
+}
+
+.pinCombobox {
+  position: relative;
+}
+
+.chipInputWrap {
+  flex: 1 1 180px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 150px;
+}
+
+.chipSearchIcon {
+  color: var(--text-placeholder);
+  flex-shrink: 0;
+}
+
+.userDropdown {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  max-height: 240px;
+  overflow-y: auto;
+  padding: 5px;
+  border: 1px solid var(--border-light);
+  border-radius: 10px;
+  background: var(--bg-surface);
+  box-shadow: var(--popup-shadow);
+  display: grid;
+  gap: 2px;
+
+  &[data-placement="top"] {
+    top: auto;
+    bottom: calc(100% + 6px);
+  }
+}
+
+.userDropdownState {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.userOption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-main);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  transition: background 120ms ease;
+
+  &:hover:not(:disabled),
+  &[data-active="true"]:not(:disabled) {
+    background: var(--bg-hover);
+  }
+  &:disabled,
+  &[data-selected="true"] {
+    opacity: 0.6;
+    cursor: default;
+  }
+}
+
+.userOptionText {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+
+  strong {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-main);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  small {
+    font-size: 12px;
+    color: var(--text-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.userSelectedTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border: 1px solid rgba(var(--warning-rgb), 0.4);
+  border-radius: 999px;
+  background: rgba(var(--warning-rgb), 0.1);
+  color: var(--warning);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.chipBox {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 8px 10px;
+  border: 1px solid var(--border-light);
+  border-radius: var(--control-radius);
+  background: var(--bg-elevated);
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+
+  &:focus-within {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(var(--primary-rgb), 0.14);
+  }
+  &[data-invalid="true"] {
+    border-color: var(--danger);
+  }
+  &[data-disabled="true"] {
+    opacity: 0.65;
+  }
+}
+
+.chipInput {
+  flex: 1 1 180px;
+  min-width: 140px !important;
+  min-height: 30px !important;
+  padding: 4px 6px !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  font-size: 13.5px !important;
+
+  &:focus-visible {
+    outline: none !important;
+    box-shadow: none !important;
+  }
+}
+
+.pinChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  padding: 4px 7px 4px 6px;
+  border: 1px solid var(--primary-border);
+  border-radius: 7px;
+  background: var(--primary-light);
+  color: var(--text-main);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: grab;
+  transition: border-color 120ms ease, opacity 120ms ease, background 120ms ease;
+
+  &[data-error="true"] {
+    border-color: var(--danger);
+    background: rgba(var(--danger-rgb), 0.14);
+    color: var(--danger);
+  }
+  &[data-dragging="true"] {
+    opacity: 0.45;
+  }
+  &[data-dragover="true"] {
+    border-style: dashed;
+    border-color: var(--primary);
+  }
+}
+
+.chipGrip {
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.chipOrder {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding-inline: 4px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--chart-accent);
+  font-size: 11px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.pinChip[data-error="true"] .chipOrder {
+  color: var(--danger);
+}
+
+.chipText {
+  overflow-wrap: anywhere;
+}
+
+.chipRemove {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  flex-shrink: 0;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: var(--text-main);
+  }
+}
+
+.pinInputFooter {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+
+  small {
+    font-size: 12px;
+  }
+}
+
+.chipErrorList {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 2px;
+  color: var(--danger);
+  font-size: 12px;
+}
+
+.pinnedRow td {
+  background: rgba(var(--warning-rgb), 0.035);
+}
+
+.pinnedRow td:first-child {
+  box-shadow: inset 3px 0 0 var(--warning);
+}
+
+.pinnedRow:hover td {
+  background: rgba(var(--warning-rgb), 0.075);
+}
+
+.lastPinnedRow td {
+  border-bottom: 1.5px solid rgba(var(--warning-rgb), 0.38) !important;
+}
+
+.pinTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-right: 7px;
+  padding: 2px 7px;
+  border: 1px solid rgba(var(--warning-rgb), 0.45);
+  border-radius: 5px;
+  background: rgba(var(--warning-rgb), 0.12);
+  color: var(--warning);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.pinNote {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12px;
+
+  svg {
+    color: var(--warning);
+    flex-shrink: 0;
+  }
+}
+
+.inlineQuickActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pinBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 28px;
+  padding: 3px 9px;
+  border: 1px solid var(--border-light);
+  border-radius: 6px;
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 150ms ease, border-color 150ms ease, color 150ms ease;
+
+  &:hover:not(:disabled) {
+    border-color: rgba(var(--warning-rgb), 0.45);
+    background: rgba(var(--warning-rgb), 0.09);
+    color: var(--warning);
+  }
+  &[data-pinned="true"] {
+    border-color: rgba(var(--warning-rgb), 0.48);
+    background: rgba(var(--warning-rgb), 0.12);
+    color: var(--warning);
+  }
+  &:disabled {
+    opacity: 0.48;
+    cursor: not-allowed;
+  }
+}
+
+.bonusBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 28px;
+  padding: 3px 10px;
+  border: 1px solid rgba(var(--success-rgb), 0.48);
+  border-radius: 6px;
+  background: rgba(var(--success-rgb), 0.1);
+  color: var(--success);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 150ms ease, border-color 150ms ease;
+
+  &:hover:not(:disabled) {
+    background: rgba(var(--success-rgb), 0.2);
+    border-color: var(--success);
+  }
+  &:disabled {
+    opacity: 0.48;
+    cursor: not-allowed;
+  }
+}
+
+.bonusAppliedChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border: 1px solid rgba(var(--success-rgb), 0.35);
+  border-radius: 999px;
+  background: rgba(var(--success-rgb), 0.12);
+  color: var(--success);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.bonusWarningBox {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 11px 13px;
+  border: 1px solid rgba(var(--warning-rgb), 0.35);
+  border-radius: var(--control-radius);
+  background: rgba(var(--warning-rgb), 0.08);
+  color: var(--warning);
+  font-size: 12.5px;
+  line-height: 1.45;
+
+  svg {
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+}
+
+.pinnedCard {
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid var(--border-light);
+  border-radius: 12px;
+  background: var(--bg-surface);
+}
+
+.pinnedCardHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+
+  h2 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+  }
+}
+
+.pinnedListRows {
+  display: grid;
+  gap: 8px;
+}
+
+.pinnedListRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background: var(--bg-elevated);
+}
+
+.pinnedRowMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  min-width: 0;
 }

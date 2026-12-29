@@ -312,7 +312,6 @@ export function getWithdrawals({ status, status_filter, page = 1, limit = 20 } =
   return request(
     axiosInstance.get(apiPath("/admin/affiliate/withdrawals"), {
       params: cleanParams({
-        source: "tournament",
         status_filter: filter,
         page,
         limit,

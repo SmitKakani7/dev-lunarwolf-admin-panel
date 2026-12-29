@@ -48,6 +48,8 @@ export const ERROR_MESSAGES = {
   SCORE_BONUS_ALREADY_APPLIED: "This account already has its score bonus.",
   SCORE_BONUS_NOT_ELIGIBLE: "Only an active account with a known equity can get a score bonus.",
   IDEMPOTENCY_KEY_REUSED: "This Idempotency-Key was already used for a different request.",
+  PLACEMENT_POLICY_LOCKED: "The selected users mode can only be changed while the tournament is a draft.",
+  PLACEMENT_CANDIDATES_LOCKED: "Selected users and their order are locked after publishing.",
 };
 
 export function getErrorMessage(error, fallback = "Something went wrong. Please try again.") {
@@ -69,6 +71,7 @@ export const defaultSettings = {
   end: "",
   holidays: [],
   entryFee: "10",
+  affiliatePercent: "0",
   demoBalance: "1000",
   leverage: "100",
   minEntries: "1",
@@ -81,6 +84,7 @@ export const defaultSettings = {
   autoSchedule: true,
   autoDistribute: true,
   scoreBonusEnabled: false,
+  prizeSelectionMode: "RANKING_SCORE",
   pinnedUserEmails: [],
   settleBufferMinutes: "1",
 };
@@ -316,6 +320,10 @@ export function mapTournamentToForm(apiTournament) {
       apiTournament.entry_fee !== undefined && apiTournament.entry_fee !== null
         ? String(apiTournament.entry_fee)
         : "10",
+    affiliatePercent:
+      apiTournament.affiliate_percent !== undefined && apiTournament.affiliate_percent !== null
+        ? String(apiTournament.affiliate_percent)
+        : "0",
     demoBalance:
       apiTournament.demo_balance !== undefined && apiTournament.demo_balance !== null
         ? String(apiTournament.demo_balance)
@@ -361,6 +369,10 @@ export function mapTournamentToForm(apiTournament) {
     autoDistribute:
       typeof apiTournament.auto_distribute === "boolean" ? apiTournament.auto_distribute : true,
     scoreBonusEnabled: Boolean(apiTournament.score_bonus_enabled),
+    prizeSelectionMode:
+      apiTournament.prize_selection_mode === "ADMIN_SELECTED_TOP_N"
+        ? "ADMIN_SELECTED_TOP_N"
+        : "RANKING_SCORE",
     pinnedUserEmails: [],
     settleBufferMinutes:
       apiTournament.settle_buffer_minutes !== undefined &&
@@ -380,6 +392,7 @@ export function mapFormToCreatePayload(settings) {
     end_at: fromIstInput(settings.end),
     holidays: (settings.holidays || []).filter(Boolean),
     entry_fee: Number(settings.entryFee),
+    affiliate_percent: settings.affiliatePercent === "" ? 0 : Number(settings.affiliatePercent),
     demo_balance: Number(settings.demoBalance),
     leverage: Number(settings.leverage),
     min_entries: Number(settings.minEntries),
@@ -388,6 +401,10 @@ export function mapFormToCreatePayload(settings) {
     auto_schedule: Boolean(settings.autoSchedule),
     auto_distribute: Boolean(settings.autoDistribute),
     score_bonus_enabled: Boolean(settings.scoreBonusEnabled),
+    prize_selection_mode:
+      settings.prizeSelectionMode === "ADMIN_SELECTED_TOP_N"
+        ? "ADMIN_SELECTED_TOP_N"
+        : "RANKING_SCORE",
   };
   if (settings.autoDistribute) {
     payload.settle_buffer_minutes = Number(settings.settleBufferMinutes);
@@ -431,6 +448,8 @@ export function mapFormToUpdatePayload(settings, initialSettings, tournament) {
   if (!isDraft) {
     delete full.score_bonus_enabled;
     delete baseline.score_bonus_enabled;
+    delete full.prize_selection_mode;
+    delete baseline.prize_selection_mode;
   }
 
   // Handle cleared maxEntries explicitly
@@ -440,6 +459,7 @@ export function mapFormToUpdatePayload(settings, initialSettings, tournament) {
 
   const MONEY_KEYS = new Set([
     "entry_fee",
+    "affiliate_percent",
     "demo_balance",
     "leverage",
     "prizes",
@@ -483,6 +503,7 @@ export const API_FIELD_TO_FORM = {
   end_at: "end",
   holidays: "holidays",
   entry_fee: "entryFee",
+  affiliate_percent: "affiliatePercent",
   demo_balance: "demoBalance",
   leverage: "leverage",
   min_entries: "minEntries",
@@ -616,6 +637,7 @@ export function validateSettings(settings, { isLive = false, moneyLocked = false
   ];
   const moneyLimits = [
     ["entryFee", 0, 10000000, false],
+    ["affiliatePercent", 0, 100, false],
     ["demoBalance", 0.01, Infinity, false],
     ["leverage", 1, 2000, true],
     ...(settings.blockEnabled
@@ -631,7 +653,7 @@ export function validateSettings(settings, { isLive = false, moneyLocked = false
   for (const [key, min, max, whole] of limits) {
     const raw = String(settings[key] ?? "").trim();
     if (key === "maxEntries" && raw === "") continue;
-    if ((key === "unblockFee" || key === "maxUnblocks") && raw === "") continue;
+    if ((key === "unblockFee" || key === "maxUnblocks" || key === "affiliatePercent") && raw === "") continue;
     const pattern = whole ? /^\d+$/ : /^\d+(\.\d{1,2})?$/;
     const value = Number(raw);
     if (!pattern.test(raw) || !Number.isFinite(value) || value < min || value > max) {
@@ -699,15 +721,62 @@ export function isValidEmailFormat(email) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email || "").trim());
 }
 
-export function validatePinEmailsClient(emails = []) {
-  const errorsByIndex = {};
-  if (emails.length > 6) {
+export function isAdminSelectedMode(tournamentOrMode) {
+  const mode =
+    typeof tournamentOrMode === "string"
+      ? tournamentOrMode
+      : tournamentOrMode?.prize_selection_mode;
+  return mode === "ADMIN_SELECTED_TOP_N";
+}
+
+export function placementSourceLabel(source) {
+  if (source === "ADMIN_SELECTED") return "Selected";
+  if (source === "RANKING_SCORE") return "Ranking";
+  return "—";
+}
+
+export function formatRemainingPrizePlaces(selectedCount, prizeCount) {
+  if (selectedCount === 0) {
     return {
-      valid: false,
-      summary: "At most 6 users can be pinned.",
-      errorsByIndex,
+      text: "Nobody is selected: all places go by ranking.",
+      isWarning: false,
     };
   }
+  if (prizeCount <= 0) {
+    return {
+      text: `${selectedCount} selected ${selectedCount === 1 ? "user is" : "users are"} beyond the prize list and get no prize.`,
+      isWarning: true,
+    };
+  }
+  if (selectedCount === prizeCount) {
+    return {
+      text: "All prizes go to the selected users.",
+      isWarning: false,
+    };
+  }
+  if (selectedCount > prizeCount) {
+    const extra = selectedCount - prizeCount;
+    return {
+      text: `${extra} selected ${extra === 1 ? "user is" : "users are"} beyond the prize list and get no prize.`,
+      isWarning: true,
+    };
+  }
+  const startPlace = selectedCount + 1;
+  const remaining = prizeCount - selectedCount;
+  if (remaining === 1) {
+    return {
+      text: `${ordinal(startPlace)} place goes to the best other trader by profit.`,
+      isWarning: false,
+    };
+  }
+  return {
+    text: `${ordinal(startPlace)} to ${ordinal(prizeCount)} place go to the best other traders by profit.`,
+    isWarning: false,
+  };
+}
+
+export function validatePinEmailsClient(emails = []) {
+  const errorsByIndex = {};
   const seen = new Map();
   emails.forEach((raw, index) => {
     const trimmed = String(raw || "").trim();

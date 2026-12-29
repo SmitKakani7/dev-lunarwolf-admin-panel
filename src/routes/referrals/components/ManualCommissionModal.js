@@ -235,13 +235,16 @@ export default function ManualCommissionModal({
             <textarea
               className={styles.textareaField}
               rows={3}
-              placeholder="e.g. Performance bonus, promotional payout, TESTING..."
+              placeholder="e.g. Network commission - Nov 2026"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               disabled={submitting}
-              maxLength={250}
+              maxLength={200}
               required
             />
+            <small style={{ fontSize: "11.5px", color: "var(--text-muted)" }}>
+              The amount goes into the user&apos;s wallet. The user sees this text in their wallet history.
+            </small>
           </div>
 
           {/* Action Buttons */}

@@ -78,8 +78,10 @@ import {
   formatPnlPercent,
   formatTradingDay,
   getErrorMessage,
+  isAdminSelectedMode,
   money,
   ordinal,
+  placementSourceLabel,
   prizeTotal,
   tradingStateLabels,
   validatePinEmailsClient,
@@ -448,6 +450,9 @@ function EntriesTab({
   const [menu, setMenu] = useState(null);
   const canDisqualify = ["OPEN", "LIVE", "SETTLING"].includes(tournament.status);
   const canToggleLock = ["OPEN", "LIVE"].includes(tournament.status);
+  const isSelectedMode = isAdminSelectedMode(tournament);
+  const candidatesLocked = Boolean(tournament.candidates_locked);
+  const isCompleted = tournament.status === "COMPLETED";
   const bonusEnabled = Boolean(tournament.score_bonus_enabled);
   const bonusAmount =
     tournament.score_bonus_amount !== null && tournament.score_bonus_amount !== undefined
@@ -580,7 +585,11 @@ function EntriesTab({
           {hasPinnedRows && (
             <div className={styles.pinNote} role="note">
               <Pin size={14} aria-hidden="true" />
-              <span>Pinned users are shown first. Rank is always the official rank.</span>
+              <span>
+                {isSelectedMode
+                  ? "Selected users are tagged with their assigned place. Rank is always the rank by profit."
+                  : "Pinned users are shown first. Rank is always the official rank."}
+              </span>
             </div>
           )}
           <DataTable
@@ -601,6 +610,47 @@ function EntriesTab({
               )
             }
             columns={[
+              ...(isSelectedMode
+                ? [
+                    {
+                      key: "prize_position",
+                      label: isCompleted ? sortHeader("Place", "prize_position") : "Place",
+                      align: "right",
+                      nowrap: true,
+                      render: (entry) =>
+                        entry.prize_position !== null && entry.prize_position !== undefined
+                          ? ordinal(entry.prize_position)
+                          : "—",
+                    },
+                    {
+                      key: "placement_source",
+                      label: "Placed by",
+                      nowrap: true,
+                      render: (entry) => {
+                        if (!entry.placement_source) return "—";
+                        const isSel = entry.placement_source === "ADMIN_SELECTED";
+                        return (
+                          <span
+                            className={
+                              isSel
+                                ? styles.placementBadgeSelected
+                                : styles.placementBadgeRanking
+                            }
+                          >
+                            {placementSourceLabel(entry.placement_source)}
+                          </span>
+                        );
+                      },
+                    },
+                    {
+                      key: "prize",
+                      label: "Prize",
+                      align: "right",
+                      nowrap: true,
+                      render: (entry) => money(entry.prize, true),
+                    },
+                  ]
+                : []),
               {
                 key: "rank",
                 label: sortHeader("Rank", "rank"),
@@ -616,12 +666,20 @@ function EntriesTab({
                   const name = entry.name || entry.trader || "Trader";
                   return (
                     <>
-                      {entry.is_pinned && (
-                        <span className={styles.pinTag} title={`Pinned #${entry.pin_order ?? ""}`}>
-                          <Pin size={10} aria-hidden="true" />
-                          {entry.pin_order ?? ""}
-                        </span>
-                      )}
+                      {entry.is_pinned &&
+                        (isSelectedMode && entry.pin_order ? (
+                          <span
+                            className={styles.selectedPlaceTag}
+                            title={`Selected for ${ordinal(entry.pin_order)} place`}
+                          >
+                            Selected for {ordinal(entry.pin_order)} place
+                          </span>
+                        ) : (
+                          <span className={styles.pinTag} title={`Pinned #${entry.pin_order ?? ""}`}>
+                            <Pin size={10} aria-hidden="true" />
+                            {entry.pin_order ?? ""}
+                          </span>
+                        ))}
                       <strong>{name}</strong>
                       {entry.trading_locked && (
                         <span
@@ -737,7 +795,7 @@ function EntriesTab({
                   const applied = Number(entry.score_bonus ?? 0);
                   const isPinned = Boolean(entry.is_pinned);
                   const isPinBusy = pinBusyId === entry.id;
-                  const canPin = Boolean(entry.email) && !isPinBusy;
+                  const canPin = Boolean(entry.email) && !isPinBusy && !candidatesLocked;
                   const bonusDisabledReason = !bonusEnabled
                     ? "Score bonus is not enabled for this tournament."
                     : tournament.status !== "LIVE"
@@ -756,11 +814,15 @@ function EntriesTab({
                         data-pinned={isPinned ? "true" : undefined}
                         disabled={!canPin}
                         title={
-                          !entry.email
-                            ? "User email is unavailable."
-                            : isPinned
-                              ? `Unpin user (#${entry.pin_order ?? ""})`
-                              : "Pin user to top"
+                          candidatesLocked
+                            ? "Locked when the tournament was published"
+                            : !entry.email
+                              ? "User email is unavailable."
+                              : isPinned
+                                ? `${isSelectedMode ? "Remove selection" : "Unpin user"} (#${entry.pin_order ?? ""})`
+                                : isSelectedMode
+                                  ? "Select user"
+                                  : "Pin user to top"
                         }
                         aria-label={
                           isPinned
@@ -934,7 +996,14 @@ function DistributePrizesDialog({ tournament, returnFocus, onClose, onSuccess })
         limit: 100,
       });
       const parsed = extractListData(data);
-      setWinners(parsed.items.filter((entry) => Number(entry.prize) > 0));
+      setWinners(
+        parsed.items.filter(
+          (entry) =>
+            entry.prize !== null &&
+            entry.prize !== undefined &&
+            Number(entry.prize) > 0
+        )
+      );
     } catch (err) {
       setLoadError(getErrorMessage(err, "Unable to load prize breakdown."));
     } finally {
@@ -1000,10 +1069,19 @@ function DistributePrizesDialog({ tournament, returnFocus, onClose, onSuccess })
           columns={[
             {
               key: "rank",
-              label: "Rank",
+              label: isAdminSelectedMode(tournament) ? "Place" : "Rank",
               align: "right",
               nowrap: true,
-              render: (entry) => (entry.rank ? `#${entry.rank}` : "—"),
+              render: (entry) => {
+                if (isAdminSelectedMode(tournament)) {
+                  return entry.prize_position !== null && entry.prize_position !== undefined
+                    ? ordinal(entry.prize_position)
+                    : entry.rank
+                      ? `#${entry.rank}`
+                      : "—";
+                }
+                return entry.rank ? `#${entry.rank}` : "—";
+              },
             },
             {
               key: "trader",
@@ -1056,11 +1134,16 @@ function PinnedUsersCard({
   const [items, setItems] = useState([]);
   const [emails, setEmails] = useState([]);
   const [savedEmails, setSavedEmails] = useState([]);
+  const [pinCount, setPinCount] = useState(0);
+  const [locked, setLocked] = useState(Boolean(tournament.candidates_locked));
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [saving, setSaving] = useState(false);
   const [chipErrors, setChipErrors] = useState({});
   const [saveError, setSaveError] = useState(null);
+
+  const isSelectedMode = isAdminSelectedMode(tournament);
+  const isCompleted = tournament.status === "COMPLETED";
 
   const loadPins = useCallback(async () => {
     setLoading(true);
@@ -1069,6 +1152,8 @@ function PinnedUsersCard({
       const data = await getPinnedUsers(tournament.id);
       const list = Array.isArray(data?.items) ? data.items : [];
       setItems(list);
+      setPinCount(typeof data?.count === "number" ? data.count : list.length);
+      setLocked(Boolean(data?.locked ?? tournament.candidates_locked));
       const listEmails = list.map((item) => item.email).filter(Boolean);
       setEmails(listEmails);
       setSavedEmails(listEmails);
@@ -1079,13 +1164,13 @@ function PinnedUsersCard({
     } finally {
       setLoading(false);
     }
-  }, [tournament.id]);
+  }, [tournament.id, tournament.candidates_locked]);
 
   useEffect(() => {
     loadPins();
   }, [loadPins, refreshKey]);
 
-  const hasChanges = JSON.stringify(emails) !== JSON.stringify(savedEmails);
+  const hasChanges = !locked && JSON.stringify(emails) !== JSON.stringify(savedEmails);
   const bonusEnabled = Boolean(tournament.score_bonus_enabled);
   const bonusAmount =
     tournament.score_bonus_amount !== null && tournament.score_bonus_amount !== undefined
@@ -1094,7 +1179,7 @@ function PinnedUsersCard({
   const bonusLabel = bonusAmount !== null && Number.isFinite(bonusAmount) ? `+${money(bonusAmount)}` : "+Bonus";
 
   async function handleSavePins() {
-    if (saving || !hasChanges) return;
+    if (saving || locked || !hasChanges) return;
     const check = validatePinEmailsClient(emails);
     setChipErrors(check.errorsByIndex);
     if (!check.valid) {
@@ -1108,11 +1193,13 @@ function PinnedUsersCard({
       const data = await updatePinnedUsers(tournament.id, emails);
       const list = Array.isArray(data?.items) ? data.items : [];
       setItems(list);
+      setPinCount(typeof data?.count === "number" ? data.count : list.length);
+      setLocked(Boolean(data?.locked ?? tournament.candidates_locked));
       const listEmails = list.map((item) => item.email).filter(Boolean);
       setEmails(listEmails);
       setSavedEmails(listEmails);
       setChipErrors({});
-      toast.success("Pinned users saved");
+      toast.success(isSelectedMode ? "Selected users saved" : "Pinned users saved");
       onPinsSaved?.();
     } catch (err) {
       const msg = getErrorMessage(err, "Unable to save pinned users.");
@@ -1134,12 +1221,18 @@ function PinnedUsersCard({
   }
 
   return (
-    <section className={styles.pinnedCard} aria-label="Pinned users">
+    <section
+      className={styles.pinnedCard}
+      aria-label={isSelectedMode ? "Selected users" : "Pinned users"}
+    >
       <div className={styles.pinnedCardHead}>
         <h2>
-          <Pin size={17} aria-hidden="true" /> Pinned users
+          <Pin size={17} aria-hidden="true" />{" "}
+          {isSelectedMode ? "Selected users" : "Pinned users"}
         </h2>
-        <span className={styles.muted}>{emails.length} of 6</span>
+        <span className={styles.muted}>
+          {locked ? pinCount : emails.length} {isSelectedMode ? "selected" : "pinned"}
+        </span>
       </div>
 
       {loading ? (
@@ -1156,12 +1249,28 @@ function PinnedUsersCard({
                   : pin.entry_status === "PROVISIONING"
                     ? "Account being created"
                     : null;
+                const finalPlaceKnown = isSelectedMode && isCompleted;
+                const gotPlace =
+                  pin.prize_position !== null && pin.prize_position !== undefined;
+
                 return (
                   <div key={pin.user_id || pin.email} className={styles.pinnedListRow}>
                     <div className={styles.pinnedRowMeta}>
-                      <span className={styles.pinTag}>#{pin.pin_order}</span>
+                      <span className={isSelectedMode ? styles.selectedPlaceTag : styles.pinTag}>
+                        {isSelectedMode ? `${ordinal(pin.pin_order)} place` : `#${pin.pin_order}`}
+                      </span>
                       <strong>{pin.email}</strong>
-                      {statusText ? (
+                      {finalPlaceKnown ? (
+                        gotPlace ? (
+                          <span className={styles.placementBadgeSelected}>
+                            Got {ordinal(pin.prize_position)} place
+                          </span>
+                        ) : (
+                          <span className={styles.selectedNoPrize}>
+                            No place ({statusText || pin.entry_status || "Not eligible"})
+                          </span>
+                        )
+                      ) : statusText ? (
                         <span className={styles.muted} style={{ fontSize: 12.5 }}>
                           {statusText}
                         </span>
@@ -1205,6 +1314,9 @@ function PinnedUsersCard({
             emails={emails}
             chipErrors={chipErrors}
             disabled={saving}
+            locked={locked}
+            selectedMode={isSelectedMode}
+            prizes={tournament.prizes}
             onChange={(nextEmails) => {
               setEmails(nextEmails);
               setChipErrors({});
@@ -1218,22 +1330,24 @@ function PinnedUsersCard({
             </small>
           )}
 
-          <div className={styles.actionsEnd}>
-            <button
-              type="button"
-              className={styles.primary}
-              disabled={saving || !hasChanges}
-              title={!hasChanges ? "No changes to save" : undefined}
-              onClick={handleSavePins}
-            >
-              {saving ? (
-                <Loader2 size={14} className={styles.spinner} aria-hidden="true" />
-              ) : (
-                <Save size={14} aria-hidden="true" />
-              )}
-              Save order
-            </button>
-          </div>
+          {!locked && (
+            <div className={styles.actionsEnd}>
+              <button
+                type="button"
+                className={styles.primary}
+                disabled={saving || !hasChanges}
+                title={!hasChanges ? "No changes to save" : undefined}
+                onClick={handleSavePins}
+              >
+                {saving ? (
+                  <Loader2 size={14} className={styles.spinner} aria-hidden="true" />
+                ) : (
+                  <Save size={14} aria-hidden="true" />
+                )}
+                Save order
+              </button>
+            </div>
+          )}
         </>
       )}
     </section>
@@ -1267,6 +1381,16 @@ function TournamentSettings({
               : "On"
             : "Off",
         ],
+        [
+          "Prize selection",
+          isAdminSelectedMode(tournament)
+            ? "Selected users take first places"
+            : "Ranking by profit",
+        ],
+        ...(tournament.reserved_positions !== null &&
+        tournament.reserved_positions !== undefined
+          ? [["Reserved positions", tournament.reserved_positions]]
+          : []),
         ["Prizes approved at", tournament.prizes_approved_at ? formatDate(tournament.prizes_approved_at) : "—"],
         ["Settle buffer", `${tournament.settle_buffer_minutes ?? 1} min`],
         ["Settle after", tournament.settle_after ? formatDate(tournament.settle_after) : "—"],
@@ -1287,6 +1411,7 @@ function TournamentSettings({
       "Entry",
       [
         ["Entry fee", `${money(tournament.entry_fee)} USDT`],
+        ["Affiliate commission", `${Number(tournament.affiliate_percent ?? 0)}%`],
         ["Demo balance", money(tournament.demo_balance)],
         ["Leverage", tournament.leverage ? `1:${tournament.leverage}` : "—"],
         ["Min entries", tournament.min_entries ?? "—"],
@@ -1399,6 +1524,7 @@ export default function TournamentDetail({ id }) {
 
   // Dialog state
   const [dialog, setDialog] = useState(null);
+  const [publishPins, setPublishPins] = useState([]);
   const [pinsRefreshKey, setPinsRefreshKey] = useState(0);
   const [reason, setReason] = useState("");
   const [settleNowFlag, setSettleNowFlag] = useState(false);
@@ -1672,6 +1798,15 @@ export default function TournamentDetail({ id }) {
     setSettleNowFlag(type === "end" && tournament?.status === "SETTLING");
     setDialogError(null);
     setDialog({ type, entry, trigger });
+    if (type === "publish" && isAdminSelectedMode(tournament)) {
+      getPinnedUsers(id)
+        .then((res) => {
+          setPublishPins(Array.isArray(res?.items) ? res.items : []);
+        })
+        .catch(() => setPublishPins([]));
+    } else if (type === "publish") {
+      setPublishPins([]);
+    }
   }
 
   async function handleToggleRegistration() {
@@ -1779,6 +1914,10 @@ export default function TournamentDetail({ id }) {
 
   async function handleTogglePin(entry) {
     if (!entry?.email || pinBusyId) return;
+    if (tournament?.candidates_locked) {
+      toast.error("Selected users and their order are locked after publishing.");
+      return;
+    }
     setPinBusyId(entry.id);
     try {
       const current = await getPinnedUsers(id);
@@ -1787,20 +1926,16 @@ export default function TournamentDetail({ id }) {
         .filter(Boolean);
       const targetKey = entry.email.trim().toLowerCase();
       const exists = currentEmails.some((e) => e.trim().toLowerCase() === targetKey);
-      let nextEmails;
-
-      if (exists) {
-        nextEmails = currentEmails.filter((e) => e.trim().toLowerCase() !== targetKey);
-      } else {
-        if (currentEmails.length >= 6) {
-          toast.error("At most 6 users can be pinned. Unpin someone first.");
-          return;
-        }
-        nextEmails = [...currentEmails, entry.email.trim()];
-      }
+      const nextEmails = exists
+        ? currentEmails.filter((e) => e.trim().toLowerCase() !== targetKey)
+        : [...currentEmails, entry.email.trim()];
 
       await updatePinnedUsers(id, nextEmails);
-      toast.success(exists ? `Unpinned ${entry.name || entry.email}` : `Pinned ${entry.name || entry.email}`);
+      toast.success(
+        exists
+          ? `${isAdminSelectedMode(tournament) ? "Removed" : "Unpinned"} ${entry.name || entry.email}`
+          : `${isAdminSelectedMode(tournament) ? "Selected" : "Pinned"} ${entry.name || entry.email}`
+      );
       setPinsRefreshKey((k) => k + 1);
       await Promise.all([
         fetchEntries({ background: true }),
@@ -1940,6 +2075,11 @@ export default function TournamentDetail({ id }) {
   const unblockFeesTotal = readNum(summary, ["unblock_fees"], null);
   const refundIfCancelled = readNum(summary, ["refund_if_cancelled"], null);
   const prizesSum = readNum(summary, ["prizes_total"], prizeTotal(tournament));
+  const affiliateCommissionsPaid = readNum(
+    summary,
+    ["affiliate_commissions"],
+    tournament.affiliate_commissions ?? 0
+  );
   const activeCount = readNum(summary, ["active"], readNum(entriesSummary, ["active"], null));
   const blockedCount = readNum(summary, ["blocked"], readNum(entriesSummary, ["blocked"], null));
   const lockedCount = readNum(entriesSummary, ["locked"], tournament.locked_count ?? 0);
@@ -1964,6 +2104,7 @@ export default function TournamentDetail({ id }) {
     ["Entry fees", entryFeesTotal !== null ? money(entryFeesTotal) : "—", CircleDollarSign],
     ["Unblock fees", unblockFeesTotal !== null ? money(unblockFeesTotal) : "—", Coins],
     ["Prizes", money(prizesSum), Trophy],
+    ["Affiliate commission paid", money(affiliateCommissionsPaid, true), CircleDollarSign],
     ["Active", activeCount !== null ? activeCount : "—", Activity],
     ["Blocked now", blockedCount !== null ? blockedCount : "—", ShieldAlert],
   ];
@@ -2174,6 +2315,20 @@ export default function TournamentDetail({ id }) {
       {tournament.cancel_reason && (
         <p className={styles.notice}>Cancellation reason: {tournament.cancel_reason}</p>
       )}
+      {isAdminSelectedMode(tournament) &&
+        tournament.status === "COMPLETED" &&
+        summary?.eligible_selected !== null &&
+        summary?.eligible_selected !== undefined && (
+          <p className={styles.infoBanner} role="status">
+            <Info size={17} aria-hidden="true" />
+            <span>
+              Selected users placed: <strong>{summary.eligible_selected}</strong> of{" "}
+              <strong>{summary.reserved_positions ?? tournament.reserved_positions ?? 0}</strong>.
+              Reserved places filled by ranking:{" "}
+              <strong>{summary.vacancies_filled_by_score ?? 0}</strong>.
+            </span>
+          </p>
+        )}
 
       <div className={styles.stats}>
         {stats.map(([label, value, Icon]) => {
@@ -2382,26 +2537,54 @@ export default function TournamentDetail({ id }) {
           disabled={Boolean(reasonInvalid)}
         >
           {dialog.type === "publish" ? (
-            <dl className={styles.review}>
-              <div>
-                <dt>Starts</dt>
-                <dd>{formatDate(tournament.start_at)}</dd>
-              </div>
-              <div>
-                <dt>Ends</dt>
-                <dd>{formatDate(tournament.end_at)}</dd>
-              </div>
-              <div>
-                <dt>Entry fee / demo balance</dt>
-                <dd>
-                  {money(tournament.entry_fee)} / {money(tournament.demo_balance)}
-                </dd>
-              </div>
-              <div>
-                <dt>Total prizes</dt>
-                <dd>{money(prizesSum)}</dd>
-              </div>
-            </dl>
+            <>
+              <dl className={styles.review}>
+                <div>
+                  <dt>Starts</dt>
+                  <dd>{formatDate(tournament.start_at)}</dd>
+                </div>
+                <div>
+                  <dt>Ends</dt>
+                  <dd>{formatDate(tournament.end_at)}</dd>
+                </div>
+                <div>
+                  <dt>Entry fee / demo balance</dt>
+                  <dd>
+                    {money(tournament.entry_fee)} / {money(tournament.demo_balance)}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Total prizes</dt>
+                  <dd>{money(prizesSum)}</dd>
+                </div>
+              </dl>
+              {isAdminSelectedMode(tournament) && publishPins.length > 0 && (
+                <div style={{ display: "grid", gap: 8, marginTop: 14 }}>
+                  <strong style={{ fontSize: 13, color: "var(--warning)" }}>
+                    These users and their places are locked when you publish:
+                  </strong>
+                  <ul className={styles.publishLockedList}>
+                    {publishPins.map((pin, index) => {
+                      const prizeList = Array.isArray(tournament.prizes) ? tournament.prizes : [];
+                      const rawPrize = index < prizeList.length ? prizeList[index] : null;
+                      const pNum = rawPrize !== null && rawPrize !== "" ? Number(rawPrize) : NaN;
+                      return (
+                        <li key={pin.user_id || pin.email} className={styles.publishLockedRow}>
+                          <strong>{ordinal(pin.pin_order ?? index + 1)} place</strong>
+                          <span>{pin.email}</span>
+                          <em>
+                            {Number.isFinite(pNum) && pNum > 0
+                              ? `${money(pNum)} USDT`
+                              : "no prize"}
+                          </em>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  <small className={styles.muted}>They can&apos;t be changed afterwards.</small>
+                </div>
+              )}
+            </>
           ) : (
             <>
               <Field

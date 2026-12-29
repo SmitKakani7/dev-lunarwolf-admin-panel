@@ -3,13 +3,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CalendarDays, Loader2, LockKeyhole, Plus, Trophy, X } from "lucide-react";
+import { CalendarDays, Loader2, LockKeyhole, Mail, Pin, Plus, Trophy, X } from "lucide-react";
 import { toast } from "sonner";
 import {
   createTournament,
+  getPinnedUsers,
   getTournamentById,
   previewTournamentSchedule,
   publishTournament,
+  updatePinnedUsers,
   updateTournament,
 } from "@/api/tournaments";
 import {
@@ -29,6 +31,7 @@ import {
   formatTradingDay,
   fromIstInput,
   getErrorMessage,
+  isAdminSelectedMode,
   mapApiFieldErrors,
   mapFormToCreatePayload,
   mapFormToUpdatePayload,
@@ -46,6 +49,7 @@ const help = {
   end: "Must be on a trading day (Mon–Fri, not a holiday) while the market is open. Max 60 trading days.",
   minEntries: "If fewer people join at the start, the tournament is cancelled and everyone is refunded.",
   maxEntries: "Leave empty for no limit.",
+  affiliatePercent: "Share of each entry fee for the user who referred the participant. Paid when the tournament is completed. 0 = no commission.",
   blockPercent: "Trading stops when equity falls by this much (1% to 99%).",
   maxUnblocks: "0 means a blocked account can't continue.",
   settleBufferMinutes: "Minutes between the end of trading and prize payout (0 to 1,440).",
@@ -245,6 +249,17 @@ function SchedulePreview({ settings, scoreBonusAmount = null }) {
               : "Off"}
           </dd>
         </div>
+
+        <div className={styles.summaryItem}>
+          <dt>Prize selection</dt>
+          <dd>
+            {isAdminSelectedMode(settings.prizeSelectionMode)
+              ? settings.pinnedUserEmails.length > 0
+                ? `Selected top ${settings.pinnedUserEmails.length}`
+                : "Selected mode (0 selected)"
+              : "Ranking by profit"}
+          </dd>
+        </div>
       </dl>
 
       <div className={styles.prizeTotal}>
@@ -257,12 +272,15 @@ function SchedulePreview({ settings, scoreBonusAmount = null }) {
   );
 }
 
-function TournamentEditor({ tournament }) {
+function TournamentEditor({ tournament, initialPins = [], pinsLockedInitial = false }) {
   const router = useRouter();
-  const initialForm = useMemo(
-    () => (tournament ? mapTournamentToForm(tournament) : { ...defaultSettings }),
-    [tournament]
-  );
+  const initialForm = useMemo(() => {
+    if (!tournament) return { ...defaultSettings };
+    return {
+      ...mapTournamentToForm(tournament),
+      pinnedUserEmails: Array.isArray(initialPins) ? [...initialPins] : [],
+    };
+  }, [tournament, initialPins]);
 
   const [settings, setSettings] = useState(initialForm);
   const [errors, setErrors] = useState({});
@@ -276,16 +294,28 @@ function TournamentEditor({ tournament }) {
 
   const isLive = tournament?.status === "LIVE";
   const published = tournament?.status === "OPEN" || isLive;
+  const isSelectedMode = isAdminSelectedMode(settings.prizeSelectionMode);
+  const candidatesLocked = Boolean(
+    tournament?.candidates_locked ||
+      pinsLockedInitial ||
+      (published && isAdminSelectedMode(tournament))
+  );
   const moneyLocked =
     isLive || Boolean(tournament?.money_fields_locked || (tournament?.entries_count ?? 0) > 0);
   const destination = tournament ? `${arenaPath}/${tournament.id}` : arenaPath;
 
+  const pinsChanged = useMemo(() => {
+    const prev = lastSavedFormRef.current?.pinnedUserEmails || [];
+    const next = settings.pinnedUserEmails || [];
+    return JSON.stringify(prev) !== JSON.stringify(next);
+  }, [settings.pinnedUserEmails]);
+
   const hasChanges = useMemo(() => {
     if (!tournament) return true;
-    return (
-      Object.keys(mapFormToUpdatePayload(settings, lastSavedFormRef.current, tournament)).length > 0
-    );
-  }, [settings, tournament]);
+    const fieldsChanged =
+      Object.keys(mapFormToUpdatePayload(settings, lastSavedFormRef.current, tournament)).length > 0;
+    return fieldsChanged || (!candidatesLocked && pinsChanged);
+  }, [settings, tournament, candidatesLocked, pinsChanged]);
 
   function change(name, value) {
     setSettings((current) => ({ ...current, [name]: value }));
@@ -312,16 +342,31 @@ function TournamentEditor({ tournament }) {
         const diff = mapFormToUpdatePayload(settings, lastSavedFormRef.current, tournament);
         if (Object.keys(diff).length > 0) {
           await updateTournament(targetId, diff);
+          lastSavedFormRef.current = {
+            ...lastSavedFormRef.current,
+            ...settings,
+            pinnedUserEmails: lastSavedFormRef.current.pinnedUserEmails,
+          };
+        }
+        if (!candidatesLocked && pinsChanged) {
+          await updatePinnedUsers(targetId, settings.pinnedUserEmails);
+          lastSavedFormRef.current = { ...settings };
+        } else {
           lastSavedFormRef.current = { ...settings };
         }
       } else if (targetId) {
         const diff = mapFormToUpdatePayload(settings, lastSavedFormRef.current, { status: "DRAFT" });
         if (Object.keys(diff).length > 0) {
           await updateTournament(targetId, diff);
-          lastSavedFormRef.current = { ...settings };
         }
+        if (!candidatesLocked && pinsChanged) {
+          await updatePinnedUsers(targetId, settings.pinnedUserEmails);
+        }
+        lastSavedFormRef.current = { ...settings };
       } else {
-        const payload = mapFormToCreatePayload(settings);
+        const payload = mapFormToCreatePayload(
+          isSelectedMode ? settings : { ...settings, pinnedUserEmails: [] }
+        );
         const created = await createTournament(payload);
         targetId = created?.id || created?.tournament_id || created?.data?.id;
         if (!targetId) {
@@ -388,7 +433,7 @@ function TournamentEditor({ tournament }) {
     if (saving || submitLockRef.current) return;
     const validation = validateSettings(settings, { isLive, moneyLocked });
     setErrors(validation);
-    if (!tournament && !savedId && settings.pinnedUserEmails.length > 0) {
+    if (!candidatesLocked && settings.pinnedUserEmails.length > 0) {
       const pinCheck = validatePinEmailsClient(settings.pinnedUserEmails);
       setPinChipErrors(pinCheck.errorsByIndex);
       if (!pinCheck.valid) {
@@ -509,6 +554,104 @@ function TournamentEditor({ tournament }) {
         >
           <Plus size={16} aria-hidden="true" /> {name === "prizes" ? "Add prize" : "Add date"}
         </button>
+      </div>
+    );
+  }
+
+  function prizesEditor(disabled) {
+    return (
+      <div style={{ display: "grid", gap: 10 }}>
+        <div className={styles.prizeSlotsGrid}>
+          {settings.prizes.map((value, index) => {
+            const id = `prize-${index}`;
+            const assignedEmail = isSelectedMode ? settings.pinnedUserEmails[index] || null : null;
+            return (
+              <div key={id} className={styles.prizeSlotCard}>
+                <div className={styles.prizeSlotInputRow}>
+                  <Field name={id} label={`${ordinal(index + 1)} place`} error={errors[id]}>
+                    <input
+                      id={id}
+                      type="number"
+                      step=".01"
+                      disabled={disabled || saving}
+                      value={value}
+                      aria-invalid={errors[id] ? true : undefined}
+                      aria-describedby={errors[id] ? `${id}-error` : undefined}
+                      onChange={(event) => {
+                        change(
+                          "prizes",
+                          settings.prizes.map((item, itemIndex) =>
+                            itemIndex === index ? event.target.value : item
+                          )
+                        );
+                        setErrors((current) => ({ ...current, [id]: undefined }));
+                      }}
+                    />
+                  </Field>
+                  <button
+                    type="button"
+                    className={styles.iconButton}
+                    aria-label={`Remove ${ordinal(index + 1)} prize`}
+                    disabled={disabled || saving || settings.prizes.length === 1}
+                    onClick={() => {
+                      change(
+                        "prizes",
+                        settings.prizes.filter((_, itemIndex) => index !== itemIndex)
+                      );
+                      setErrors((current) => {
+                        const next = {};
+                        for (const [key, message] of Object.entries(current)) {
+                          if (!key.startsWith("prize-")) {
+                            next[key] = message;
+                            continue;
+                          }
+                          const errIndex = Number(key.slice("prize-".length));
+                          if (errIndex < index) next[key] = message;
+                          else if (errIndex > index) next[`prize-${errIndex - 1}`] = message;
+                        }
+                        return next;
+                      });
+                    }}
+                  >
+                    <X size={16} aria-hidden="true" />
+                  </button>
+                </div>
+
+                {assignedEmail ? (
+                  <div
+                    className={
+                      isSelectedMode
+                        ? styles.prizeSlotEmailSelected
+                        : styles.prizeSlotEmailPinned
+                    }
+                    title={assignedEmail}
+                  >
+                    {isSelectedMode ? (
+                      <Mail size={12} aria-hidden="true" />
+                    ) : (
+                      <Pin size={12} aria-hidden="true" />
+                    )}
+                    <span>{assignedEmail}</span>
+                  </div>
+                ) : (
+                  <div className={styles.prizeSlotEmailEmpty}>
+                    <span>By ranking</span>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+        <div>
+          <button
+            className={styles.secondary}
+            type="button"
+            disabled={disabled || saving}
+            onClick={() => change("prizes", [...settings.prizes, ""])}
+          >
+            <Plus size={16} aria-hidden="true" /> Add prize
+          </button>
+        </div>
       </div>
     );
   }
@@ -649,6 +792,32 @@ function TournamentEditor({ tournament }) {
                 disabled: moneyLocked,
                 step: ".01",
               })}
+              <Field
+                name="affiliatePercent"
+                label="Affiliate commission (%)"
+                help={help.affiliatePercent}
+                error={errors.affiliatePercent}
+              >
+                <input
+                  id="affiliatePercent"
+                  type="number"
+                  step=".01"
+                  value={settings.affiliatePercent}
+                  disabled={moneyLocked || saving}
+                  aria-invalid={errors.affiliatePercent ? true : undefined}
+                  aria-describedby={
+                    [help.affiliatePercent && "affiliatePercent-help", errors.affiliatePercent && "affiliatePercent-error"]
+                      .filter(Boolean)
+                      .join(" ") || undefined
+                  }
+                  onChange={(event) => change("affiliatePercent", event.target.value)}
+                />
+                {Number(settings.entryFee) > 0 && Number(settings.affiliatePercent) > 0 && (
+                  <small style={{ color: "var(--chart-accent)", fontWeight: 600 }}>
+                    = {money((Number(settings.entryFee) * Number(settings.affiliatePercent)) / 100, true)} USDT per referred participant
+                  </small>
+                )}
+              </Field>
               {input("demoBalance", "Demo balance (USD)", "number", {
                 disabled: moneyLocked,
                 step: ".01",
@@ -715,82 +884,92 @@ function TournamentEditor({ tournament }) {
               </div>
             )}
           </section>
-          <section className={styles.formSection}>
+          <section id="score-bonus-section" className={styles.formSection}>
             <div className={styles.sectionTitle}>
               <span className={styles.stepBadge}>5</span>
-              <h2>Prizes (USDT)</h2>
-              {moneyLocked && (
+              <h2>Prizes, score bonus and selected users</h2>
+              {(moneyLocked || published) && (
                 <span className={styles.lockedTag}>
-                  <LockKeyhole size={12} aria-hidden="true" /> Locked
+                  <LockKeyhole size={12} aria-hidden="true" />{" "}
+                  {published && moneyLocked
+                    ? "Settings & prizes locked"
+                    : published
+                      ? "Settings locked"
+                      : "Prizes locked"}
                 </span>
               )}
             </div>
             <p className={styles.muted}>
               List highest prize first. You pay these amounts no matter how many people join.
             </p>
-            {listEditor(
-              "prizes",
-              "number",
-              (index) => `${ordinal(index + 1)} place`,
-              "prize",
-              moneyLocked
-            )}
-          </section>
-          <section id="score-bonus-section" className={styles.formSection}>
-            <div className={styles.sectionTitle}>
-              <span className={styles.stepBadge}>6</span>
-              <h2>Score bonus and pinned users</h2>
-              {published && (
-                <span className={styles.lockedTag}>
-                  <LockKeyhole size={12} aria-hidden="true" /> Bonus setting locked
-                </span>
-              )}
-            </div>
-            <label className={styles.checkboxRow} htmlFor="scoreBonusEnabled">
-              <input
-                id="scoreBonusEnabled"
-                type="checkbox"
-                checked={Boolean(settings.scoreBonusEnabled)}
-                disabled={saving || published}
-                onChange={(event) => change("scoreBonusEnabled", event.target.checked)}
-              />
-              <span>
-                <strong>Allow score bonus</strong>
-                <small style={{ display: "block" }}>
-                  {published
-                    ? "Locked because the tournament is published."
-                    : tournament?.score_bonus_amount
-                      ? `While the tournament is live, an admin can add +${money(tournament.score_bonus_amount)} to the ranking score of an active account (can be applied multiple times). It is not money. Users see it only as part of their profit. Can't be changed after publishing.`
-                      : "While the tournament is live, an admin with permission can add the fixed score bonus to the ranking score of an active account (can be applied multiple times). It is not money. Users see it only as part of their profit. Can't be changed after publishing."}
-                </small>
-              </span>
-            </label>
+            {prizesEditor(moneyLocked)}
 
-            <div className={styles.formSubsection}>
-              <h3>Pinned user emails (optional, up to 6)</h3>
-              {!tournament && !savedId ? (
+            <div className={styles.formSubsection} style={{ display: "grid", gap: 12 }}>
+              <label className={styles.checkboxRow} htmlFor="scoreBonusEnabled">
+                <input
+                  id="scoreBonusEnabled"
+                  type="checkbox"
+                  checked={Boolean(settings.scoreBonusEnabled)}
+                  disabled={saving || published}
+                  onChange={(event) => change("scoreBonusEnabled", event.target.checked)}
+                />
+                <span>
+                  <strong>Allow score bonus</strong>
+                  <small style={{ display: "block" }}>
+                    {published
+                      ? "Locked because the tournament is published."
+                      : tournament?.score_bonus_amount
+                        ? `While the tournament is live, an admin can add +${money(tournament.score_bonus_amount)} to the ranking score of an active account (can be applied multiple times). It is not money. Users see it only as part of their profit. Can't be changed after publishing.`
+                        : "While the tournament is live, an admin with permission can add the fixed score bonus to the ranking score of an active account (can be applied multiple times). It is not money. Users see it only as part of their profit. Can't be changed after publishing."}
+                  </small>
+                </span>
+              </label>
+
+              <label className={styles.checkboxRow} htmlFor="selectedTopNEnabled">
+                <input
+                  id="selectedTopNEnabled"
+                  type="checkbox"
+                  checked={isSelectedMode}
+                  disabled={saving || published}
+                  onChange={(event) =>
+                    change(
+                      "prizeSelectionMode",
+                      event.target.checked ? "ADMIN_SELECTED_TOP_N" : "RANKING_SCORE"
+                    )
+                  }
+                />
+                <span>
+                  <strong>Selected users take the first places</strong>
+                  <small style={{ display: "block" }}>
+                    {published
+                      ? "Locked because the tournament is published."
+                      : "The users you list below finish in the order you list them: the first gets the 1st place prize, the second the 2nd place prize. Everyone else follows by profit. Can't be changed after publishing."}
+                  </small>
+                </span>
+              </label>
+            </div>
+
+            {isSelectedMode && (
+              <div className={styles.formSubsection}>
+                <h3>Selected users, in order of their place</h3>
                 <PinnedEmailsInput
                   id="pinned-user-lookup"
                   emails={settings.pinnedUserEmails}
                   disabled={saving}
+                  locked={candidatesLocked}
+                  selectedMode={true}
+                  prizes={settings.prizes}
                   chipErrors={pinChipErrors}
                   onChange={(nextEmails) => {
                     change("pinnedUserEmails", nextEmails);
                     setPinChipErrors({});
                   }}
                 />
-              ) : (
-                <p className={styles.muted} style={{ fontSize: 13 }}>
-                  Pinned users are managed separately so changes save immediately in any status.{" "}
-                  <Link className={styles.back} style={{ display: "inline-flex", minHeight: 0 }} href={`${arenaPath}/${tournament?.id || savedId}`}>
-                    Manage pinned users on Settings tab
-                  </Link>
-                </p>
-              )}
-              {errors.pinnedUserEmails && (
-                <small className={styles.error}>{errors.pinnedUserEmails}</small>
-              )}
-            </div>
+                {errors.pinnedUserEmails && (
+                  <small className={styles.error}>{errors.pinnedUserEmails}</small>
+                )}
+              </div>
+            )}
           </section>
           <div className={styles.formActions}>
             <Link className={styles.secondary} href={destination}>
@@ -890,6 +1069,27 @@ function TournamentEditor({ tournament }) {
               </div>
             ))}
           </dl>
+          {isSelectedMode && settings.pinnedUserEmails.length > 0 && (
+            <div style={{ display: "grid", gap: 8, marginTop: 14 }}>
+              <strong style={{ fontSize: 13, color: "var(--warning)" }}>
+                These users and their places are locked when you publish:
+              </strong>
+              <ul className={styles.publishLockedList}>
+                {settings.pinnedUserEmails.map((email, index) => {
+                  const rawPrize = index < settings.prizes.length ? settings.prizes[index] : null;
+                  const pNum = rawPrize !== null && rawPrize !== "" ? Number(rawPrize) : NaN;
+                  return (
+                    <li key={`${email}-${index}`} className={styles.publishLockedRow}>
+                      <strong>{ordinal(index + 1)} place</strong>
+                      <span>{email}</span>
+                      <em>{Number.isFinite(pNum) && pNum > 0 ? `${money(pNum)} USDT` : "no prize"}</em>
+                    </li>
+                  );
+                })}
+              </ul>
+              <small className={styles.muted}>They can&apos;t be changed afterwards.</small>
+            </div>
+          )}
         </ConfirmDialog>
       )}
     </>
@@ -898,6 +1098,8 @@ function TournamentEditor({ tournament }) {
 
 export default function TournamentForm({ id }) {
   const [tournament, setTournament] = useState(null);
+  const [initialPins, setInitialPins] = useState([]);
+  const [pinsLocked, setPinsLocked] = useState(false);
   const [loading, setLoading] = useState(Boolean(id));
   const [error, setError] = useState(null);
 
@@ -906,8 +1108,14 @@ export default function TournamentForm({ id }) {
     setLoading(true);
     setError(null);
     try {
-      const data = await getTournamentById(id);
+      const [data, pinsData] = await Promise.all([
+        getTournamentById(id),
+        getPinnedUsers(id).catch(() => null),
+      ]);
       setTournament(data);
+      const items = Array.isArray(pinsData?.items) ? pinsData.items : [];
+      setInitialPins(items.map((item) => item.email).filter(Boolean));
+      setPinsLocked(Boolean(pinsData?.locked ?? data?.candidates_locked));
     } catch (err) {
       setError(getErrorMessage(err, "Unable to load tournament."));
     } finally {
@@ -964,5 +1172,12 @@ export default function TournamentForm({ id }) {
     );
   }
 
-  return <TournamentEditor key={id} tournament={tournament} />;
+  return (
+    <TournamentEditor
+      key={id}
+      tournament={tournament}
+      initialPins={initialPins}
+      pinsLockedInitial={pinsLocked}
+    />
+  );
 }

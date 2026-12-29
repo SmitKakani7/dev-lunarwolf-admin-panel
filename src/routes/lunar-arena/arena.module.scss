@@ -724,7 +724,7 @@
   }
 }
 
-.stats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 14px; }
 .stat {
   display: grid;
   grid-template-columns: 1fr auto;
@@ -1753,4 +1753,299 @@
   align-items: center;
   gap: 8px 12px;
   min-width: 0;
+}
+
+/* Admin-Selected Top N Placement UI */
+.selectedList {
+  display: grid;
+  gap: 8px;
+}
+
+.selectedRow {
+  display: grid;
+  grid-template-columns: 88px 112px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border: 1px solid var(--border-light);
+  border-radius: 8px;
+  background: var(--bg-elevated);
+  transition: border-color 140ms ease, opacity 140ms ease, background 140ms ease;
+
+  &[data-error="true"] {
+    border-color: var(--danger);
+    background: rgba(var(--danger-rgb), 0.08);
+  }
+  &[data-dragging="true"] {
+    opacity: 0.45;
+  }
+  &[data-dragover="true"] {
+    border-style: dashed;
+    border-color: var(--primary);
+  }
+
+  @media (max-width: 680px) {
+    grid-template-columns: 76px minmax(0, 1fr) auto;
+  }
+}
+
+.selectedPlace {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--chart-accent);
+  white-space: nowrap;
+}
+
+.selectedPrize {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--success);
+  white-space: nowrap;
+}
+
+.selectedNoPrize {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 2px 7px;
+  border-radius: 5px;
+  border: 1px solid rgba(var(--warning-rgb), 0.35);
+  background: rgba(var(--warning-rgb), 0.1);
+  color: var(--warning);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.selectedEmail {
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-main);
+  overflow-wrap: anywhere;
+}
+
+.selectedActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.selectedActionBtn {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border-light);
+  border-radius: 6px;
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 140ms ease;
+
+  &:hover:not(:disabled) {
+    border-color: var(--primary-border);
+    color: var(--text-main);
+    background: var(--bg-hover);
+  }
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+}
+
+.selectedActionDanger:hover:not(:disabled) {
+  border-color: rgba(var(--danger-rgb), 0.45);
+  color: var(--danger);
+  background: rgba(var(--danger-rgb), 0.12);
+}
+
+.selectedSummaryNote {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.selectedWarningNote {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 11px;
+  border: 1px solid rgba(var(--warning-rgb), 0.35);
+  border-radius: 7px;
+  background: rgba(var(--warning-rgb), 0.08);
+  color: var(--warning);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.lockedBannerInline {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 11px;
+  border: 1px solid var(--border-light);
+  border-radius: 7px;
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 500;
+  width: fit-content;
+}
+
+.selectedPlaceTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: 7px;
+  padding: 2px 7px;
+  border: 1px solid var(--primary-border);
+  border-radius: 5px;
+  background: var(--primary-light);
+  color: var(--chart-accent);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.placementBadgeSelected {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--primary-border);
+  background: var(--primary-light);
+  color: var(--chart-accent);
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.placementBadgeRanking {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border-light);
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.publishLockedList {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.publishLockedRow {
+  display: grid;
+  grid-template-columns: 82px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border: 1px solid var(--border-light);
+  border-radius: 7px;
+  background: var(--bg-elevated);
+  font-size: 13px;
+
+  strong {
+    color: var(--chart-accent);
+    font-size: 12.5px;
+  }
+
+  span {
+    color: var(--text-main);
+    overflow-wrap: anywhere;
+  }
+
+  em {
+    font-style: normal;
+    font-weight: 700;
+    color: var(--success);
+    white-space: nowrap;
+  }
+}
+
+/* Prize slots with linked email badge */
+.prizeSlotsGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 10px;
+}
+
+.prizeSlotCard {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 11px 12px;
+  border: 1px solid var(--border-light);
+  border-radius: 9px;
+  background: var(--bg-elevated);
+  transition: border-color 140ms ease;
+
+  &:has(.prizeSlotEmailSelected) {
+    border-color: var(--primary-border);
+  }
+}
+
+.prizeSlotInputRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 32px;
+  align-items: end;
+  gap: 8px;
+}
+
+.prizeSlotEmailSelected,
+.prizeSlotEmailPinned,
+.prizeSlotEmailEmpty {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 5px 8px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  line-height: 1.3;
+
+  span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  svg {
+    flex-shrink: 0;
+  }
+}
+
+.prizeSlotEmailSelected {
+  border: 1px solid var(--primary-border);
+  background: var(--primary-light);
+  color: var(--chart-accent);
+  font-weight: 600;
+}
+
+.prizeSlotEmailPinned {
+  border: 1px solid rgba(var(--warning-rgb), 0.35);
+  background: rgba(var(--warning-rgb), 0.09);
+  color: var(--warning);
+  font-weight: 500;
+}
+
+.prizeSlotEmailEmpty {
+  border: 1px dashed var(--border-light);
+  background: transparent;
+  color: var(--text-placeholder);
 }

@@ -141,6 +141,12 @@ export const SYSTEM_PERMISSIONS = [
     path: "/indicators"
   },
   {
+    name: "marketplace",
+    label: "EA Marketplace Module",
+    description: "Access to manage marketplace categories, strategies/bots, plans, and view buyer requests",
+    path: "/marketplace"
+  },
+  {
     name: "setting",
     label: "Settings Module",
     description: "Access to core Settings (credits, lookups, projects)",
@@ -202,6 +208,11 @@ export function getPermissionModule(name) {
   // Indicators Module
   if (n === "indicators" || n.startsWith("indicator") || n.includes("indicator") || n.includes("signal")) {
     return { name: "indicators", label: "Bot Indicators & Conditions", description: "Access to manage custom bot indicators, trigger conditions, and parameter schemas" };
+  }
+
+  // Marketplace Module
+  if (n === "marketplace" || n.startsWith("marketplace_")) {
+    return { name: "marketplace", label: "EA Marketplace Module", description: "Access to manage marketplace categories, strategies/bots, plans, and view buyer requests" };
   }
 
   // Brokers Module

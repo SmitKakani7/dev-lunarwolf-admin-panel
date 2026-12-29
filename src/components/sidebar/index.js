@@ -12,7 +12,7 @@ import UsersIcon from "@/icons/usersIcon";
 import UtilityIcon from "@/icons/utilityIcon";
 import CourseCategoriesIcon from "@/icons/courseCategoriesIcon";
 import LogoutIcon from "@/icons/logoutIcon";
-import { Settings, CreditCard, FolderOpen, Radio, Tag, ShieldCheck, Briefcase, Clock, Calendar, DollarSign, List, ListFilter, KeyRound, Link2, Share2, Receipt, Mail, Globe, Building2, MessageSquareText, Coins, Send, LayoutTemplate, WalletCards, Users, Layers, Activity, Megaphone, Gift, Trophy, Headphones, GraduationCap, Video } from "lucide-react";
+import { Settings, CreditCard, FolderOpen, Radio, Tag, ShieldCheck, Briefcase, Clock, Calendar, DollarSign, List, ListFilter, KeyRound, Link2, Share2, Receipt, Mail, Globe, Building2, MessageSquareText, Coins, Send, LayoutTemplate, WalletCards, Users, Layers, Activity, Megaphone, Gift, Trophy, Headphones, GraduationCap, Video, Store, Inbox } from "lucide-react";
 import { useSelector, useDispatch } from "react-redux";
 import { logoutUser } from "@/store/slices/authSlice";
 import { SYSTEM_PERMISSIONS } from "@/config/permissions";
@@ -20,6 +20,12 @@ import { getWithdrawals } from "@/api/tournaments";
 import { extractListData } from "@/routes/lunar-arena/model";
 
 const Logo = "/assets/logo/logo.png";
+
+const MARKETPLACE_SUBMENUS = [
+  { key: "strategies", label: "Strategies", icon: Layers, path: "/marketplace?tab=strategies" },
+  { key: "categories", label: "Categories", icon: Tag, path: "/marketplace?tab=categories" },
+  { key: "requests", label: "Requests", icon: Inbox, path: "/marketplace?tab=requests" },
+];
 
 const LUNAR_ARENA_SUBMENUS = [
   { key: "tournaments", label: "All tournaments", icon: List, path: "/lunar-arena" },
@@ -75,6 +81,7 @@ const NAV_ITEMS = [
   { path: "/subscription-plans", label: "Subscription Plans", icon: CreditCard },
   { path: "/deposits", label: "Crypto Deposits", icon: Coins },
   { path: "/indicators", label: "Bot Indicators", icon: Activity },
+  { path: "/marketplace", label: "EA Marketplace", icon: Store },
   { path: "/lunar-arena", label: "Lunar Arena", icon: Trophy },
   { path: "/referrals", label: "Affiliate & Referrals", icon: CoursesIcon },
   { path: "/admin/referral-plan-addons", label: "Referral Plan Addons", icon: Gift },
@@ -182,6 +189,8 @@ function SidebarInner() {
   const referralsActiveKey = searchParams.get("tab") || "referrals";
   const isLunarArenaActive = pathname.startsWith("/lunar-arena");
   const lunarArenaActiveKey = pathname.startsWith("/lunar-arena/withdrawals") ? "withdrawals" : "tournaments";
+  const isMarketplaceActive = pathname.startsWith("/marketplace");
+  const marketplaceActiveKey = searchParams.get("tab") || "strategies";
   const [pendingWithdrawals, setPendingWithdrawals] = useState(0);
 
   // Sync pending withdrawal badge for the Lunar Arena sidebar group (SETTINGS permission)
@@ -312,13 +321,36 @@ function SidebarInner() {
                   className={classNames(styles.menu, { [styles.active]: isActive(path) })}
                   data-active={isActive(path) ? "true" : undefined}
                   aria-current={isActive(path) ? "page" : undefined}
-                  onClick={() => router.push(path === "/settings" ? `/settings?tab=credits` : path === "/hrms" ? `/hrms?tab=dashboard` : path === "/crm" ? `/crm?tab=dashboard` : path === "/emails" ? `/emails?tab=templates` : path === "/referrals" ? `/referrals?tab=referrals` : path)}
+                  onClick={() => router.push(path === "/settings" ? `/settings?tab=credits` : path === "/hrms" ? `/hrms?tab=dashboard` : path === "/crm" ? `/crm?tab=dashboard` : path === "/emails" ? `/emails?tab=templates` : path === "/referrals" ? `/referrals?tab=referrals` : path === "/marketplace" ? `/marketplace?tab=strategies` : path)}
                 >
                   <div className={styles.iconWrap}>
                     <Icon size={18} />
                   </div>
                   <span className={styles.menuLabel}>{label}</span>
                 </div>
+
+                {/* Marketplace submenus */}
+                {path === "/marketplace" && isMarketplaceActive && (
+                  <div className={styles.subMenu}>
+                    {MARKETPLACE_SUBMENUS.map((sub) => {
+                      const SubIcon = sub.icon;
+                      const isSubActive = marketplaceActiveKey === sub.key;
+                      return (
+                        <div
+                          key={sub.key}
+                          className={classNames(styles.subMenuItem, {
+                            [styles.subMenuItemActive]: isSubActive,
+                          })}
+                          data-active={isSubActive ? "true" : undefined}
+                          onClick={() => router.push(sub.path)}
+                        >
+                          <div className={styles.iconWrap}><SubIcon size={18} /></div>
+                          <span>{sub.label}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
 
                 {/* Lunar Arena submenus */}
                 {path === "/lunar-arena" && isLunarArenaActive && (

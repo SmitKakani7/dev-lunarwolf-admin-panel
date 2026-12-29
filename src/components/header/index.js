@@ -11,6 +11,7 @@ const ROUTE_TITLES = {
   "/deposits": "Crypto Deposits",
   "/payments": "Payments",
   "/indicators": "Bot Indicators",
+  "/marketplace": "EA Marketplace",
   "/lunar-arena": "Lunar Arena",
   "/referrals": "Referrals",
   "/affiliate": "Referrals",

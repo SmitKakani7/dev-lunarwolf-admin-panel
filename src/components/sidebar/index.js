@@ -12,7 +12,7 @@ import UsersIcon from "@/icons/usersIcon";
 import UtilityIcon from "@/icons/utilityIcon";
 import CourseCategoriesIcon from "@/icons/courseCategoriesIcon";
 import LogoutIcon from "@/icons/logoutIcon";
-import { Settings, CreditCard, FolderOpen, Radio, Tag, ShieldCheck, Briefcase, Clock, Calendar, DollarSign, List, ListFilter, KeyRound, Link2, Share2, Receipt, Mail, Globe, Building2, MessageSquareText, Coins, Send, LayoutTemplate, WalletCards, Users, Layers, Activity, Megaphone, Gift, Trophy, Headphones, GraduationCap, Video, Store, Inbox } from "lucide-react";
+import { Settings, CreditCard, FolderOpen, Radio, Tag, ShieldCheck, Briefcase, Clock, Calendar, DollarSign, List, ListFilter, KeyRound, Link2, Share2, Receipt, Mail, Globe, Building2, MessageSquareText, Coins, Send, LayoutTemplate, WalletCards, Users, Layers, Activity, Megaphone, Gift, Trophy, Headphones, GraduationCap, Video, Store, Inbox, Bot } from "lucide-react";
 import { useSelector, useDispatch } from "react-redux";
 import { logoutUser } from "@/store/slices/authSlice";
 import { SYSTEM_PERMISSIONS } from "@/config/permissions";
@@ -88,6 +88,7 @@ const NAV_ITEMS = [
   { path: "/brokers", label: "Brokers", icon: Building2 },
   { path: "/broker-credits", label: "Broker Credits Request", icon: ShieldCheck },
   { path: "/telegram-community", label: "Telegram Community", icon: Send },
+  { path: "/admin/telegram-assistant", label: "Telegram Assistant", icon: Bot },
   { path: "/recorded-classes", label: "Education", icon: GraduationCap },
   { path: "/history", label: "History", icon: CourseCategoriesIcon },
   // { path: "/crm", label: "CRM", icon: UtilityIcon },

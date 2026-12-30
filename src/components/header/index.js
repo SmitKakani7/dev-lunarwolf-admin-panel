@@ -20,6 +20,7 @@ const ROUTE_TITLES = {
   "/brokers": "Brokers",
   "/broker-credits": "Broker Credit Requests",
   "/telegram-community": "Telegram Community",
+  "/admin/telegram-assistant": "Telegram Assistant",
   "/recorded-classes": "Education",
   "/history": "History",
   "/crm": "CRM",

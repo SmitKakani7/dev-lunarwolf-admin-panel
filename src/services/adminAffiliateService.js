@@ -361,7 +361,7 @@ export const fetchAdminSlabs = async () => {
         ? Number(resData.min_referrals_for_commission)
         : response?.data?.min_referrals_for_commission !== undefined && response?.data?.min_referrals_for_commission !== null
         ? Number(response.data.min_referrals_for_commission)
-        : 11;
+        : null;
 
     return {
       min_referrals_for_commission: minReferrals,

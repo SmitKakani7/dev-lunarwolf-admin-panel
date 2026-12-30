@@ -147,6 +147,12 @@ export const SYSTEM_PERMISSIONS = [
     path: "/marketplace"
   },
   {
+    name: "telegram",
+    label: "Telegram Assistant Module",
+    description: "Access to Telegram Assistant bot settings, linked users, and escalations",
+    path: "/admin/telegram-assistant"
+  },
+  {
     name: "setting",
     label: "Settings Module",
     description: "Access to core Settings (credits, lookups, projects)",
@@ -213,6 +219,11 @@ export function getPermissionModule(name) {
   // Marketplace Module
   if (n === "marketplace" || n.startsWith("marketplace_")) {
     return { name: "marketplace", label: "EA Marketplace Module", description: "Access to manage marketplace categories, strategies/bots, plans, and view buyer requests" };
+  }
+
+  // Telegram Assistant Module
+  if (n === "telegram" || n.startsWith("telegram_")) {
+    return { name: "telegram", label: "Telegram Assistant Module", description: "Access to Telegram Assistant bot settings, linked users, and escalations" };
   }
 
   // Brokers Module

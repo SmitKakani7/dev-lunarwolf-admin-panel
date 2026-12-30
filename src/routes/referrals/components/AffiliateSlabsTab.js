@@ -18,7 +18,7 @@ export default function AffiliateSlabsTab() {
   const [savingSlabs, setSavingSlabs] = useState(false);
   const [savingMin, setSavingMin] = useState(false);
 
-  const [minReferrals, setMinReferrals] = useState(11);
+  const [minReferrals, setMinReferrals] = useState("");
   const [slabs, setSlabs] = useState([]);
   const [validationError, setValidationError] = useState("");
 
@@ -27,15 +27,8 @@ export default function AffiliateSlabsTab() {
       setLoading(true);
       setValidationError("");
       const res = await fetchAdminSlabs();
-      setMinReferrals(res.min_referrals_for_commission ?? 11);
-      setSlabs(
-        Array.isArray(res.slabs) && res.slabs.length > 0
-          ? res.slabs
-          : [
-              { min_referrals: 0, max_referrals: 29, rate: 10 },
-              { min_referrals: 30, max_referrals: "", rate: 20 },
-            ]
-      );
+      setMinReferrals(res.min_referrals_for_commission ?? "");
+      setSlabs(Array.isArray(res.slabs) ? res.slabs : []);
     } catch (err) {
       toast.error(err?.message || "Failed to load affiliate slabs.");
     } finally {
@@ -63,7 +56,7 @@ export default function AffiliateSlabsTab() {
       const prevMax = last && last.max_referrals !== "" && last.max_referrals !== null
         ? Number(last.max_referrals)
         : (last ? Number(last.min_referrals) + 30 : 0);
-      const newMin = prevMax + 1;
+      const newMin = last ? prevMax + 1 : 0;
       const newRate = last ? Math.min(100, Number(last.rate) + 5) : 10;
 
       return [...prev, { min_referrals: newMin, max_referrals: "", rate: newRate }];
@@ -289,94 +282,112 @@ export default function AffiliateSlabsTab() {
               </tr>
             </thead>
             <tbody>
-              {slabs.map((slab, idx) => {
-                const isLast = idx === slabs.length - 1;
-                return (
-                  <tr
-                    key={`slab-row-${idx}`}
-                    style={{ borderBottom: "1px solid rgba(255, 255, 255, 0.04)" }}
+              {slabs.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={5}
+                    style={{
+                      padding: "28px 14px",
+                      textAlign: "center",
+                      color: "rgba(255, 255, 255, 0.5)",
+                      fontSize: "13px",
+                    }}
                   >
-                    <td style={{ padding: "12px 14px", color: "rgba(255, 255, 255, 0.4)", fontSize: "13px" }}>
-                      {idx + 1}
-                    </td>
-                    <td style={{ padding: "10px 14px" }}>
-                      <input
-                        type="number"
-                        min="0"
-                        value={slab.min_referrals}
-                        onChange={(e) => handleRowChange(idx, "min_referrals", e.target.value)}
-                        style={{
-                          width: "110px",
-                          background: "var(--bg-surface)",
-                          border: "1px solid rgba(255, 255, 255, 0.12)",
-                          color: "var(--text-main)",
-                          padding: "8px 10px",
-                          borderRadius: "6px",
-                          fontSize: "13px",
-                        }}
-                      />
-                    </td>
-                    <td style={{ padding: "10px 14px" }}>
-                      <input
-                        type="number"
-                        min="0"
-                        placeholder={isLast ? "No limit (+)" : "Required"}
-                        value={slab.max_referrals ?? ""}
-                        onChange={(e) => handleRowChange(idx, "max_referrals", e.target.value)}
-                        style={{
-                          width: "140px",
-                          background: "var(--bg-surface)",
-                          border: "1px solid rgba(255, 255, 255, 0.12)",
-                          color: "var(--text-main)",
-                          padding: "8px 10px",
-                          borderRadius: "6px",
-                          fontSize: "13px",
-                        }}
-                      />
-                    </td>
-                    <td style={{ padding: "10px 14px" }}>
-                      <div style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+                    {loading
+                      ? "Loading commission slabs..."
+                      : "No commission slabs configured. Click Add Row to create one."}
+                  </td>
+                </tr>
+              ) : (
+                slabs.map((slab, idx) => {
+                  const isLast = idx === slabs.length - 1;
+                  return (
+                    <tr
+                      key={`slab-row-${idx}`}
+                      style={{ borderBottom: "1px solid rgba(255, 255, 255, 0.04)" }}
+                    >
+                      <td style={{ padding: "12px 14px", color: "rgba(255, 255, 255, 0.4)", fontSize: "13px" }}>
+                        {idx + 1}
+                      </td>
+                      <td style={{ padding: "10px 14px" }}>
                         <input
                           type="number"
-                          step="0.5"
                           min="0"
-                          max="100"
-                          value={slab.rate}
-                          onChange={(e) => handleRowChange(idx, "rate", e.target.value)}
+                          value={slab.min_referrals}
+                          onChange={(e) => handleRowChange(idx, "min_referrals", e.target.value)}
                           style={{
-                            width: "90px",
+                            width: "110px",
                             background: "var(--bg-surface)",
                             border: "1px solid rgba(255, 255, 255, 0.12)",
-                            color: "var(--primary)",
-                            fontWeight: "700",
+                            color: "var(--text-main)",
                             padding: "8px 10px",
                             borderRadius: "6px",
                             fontSize: "13px",
                           }}
                         />
-                        <span style={{ color: "rgba(255, 255, 255, 0.5)", fontSize: "13px" }}>%</span>
-                      </div>
-                    </td>
-                    <td style={{ padding: "10px 14px", textAlign: "center" }}>
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveRow(idx)}
-                        disabled={slabs.length <= 1}
-                        title="Remove Row"
-                        style={{
-                          background: "transparent",
-                          border: "none",
-                          color: slabs.length <= 1 ? "rgba(255, 255, 255, 0.2)" : "#F87171",
-                          cursor: slabs.length <= 1 ? "not-allowed" : "pointer",
-                          padding: "6px",
-                        }}
-                      >
-                        <Trash2 size={16} />
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })}
+                      </td>
+                      <td style={{ padding: "10px 14px" }}>
+                        <input
+                          type="number"
+                          min="0"
+                          placeholder={isLast ? "No limit (+)" : "Required"}
+                          value={slab.max_referrals ?? ""}
+                          onChange={(e) => handleRowChange(idx, "max_referrals", e.target.value)}
+                          style={{
+                            width: "140px",
+                            background: "var(--bg-surface)",
+                            border: "1px solid rgba(255, 255, 255, 0.12)",
+                            color: "var(--text-main)",
+                            padding: "8px 10px",
+                            borderRadius: "6px",
+                            fontSize: "13px",
+                          }}
+                        />
+                      </td>
+                      <td style={{ padding: "10px 14px" }}>
+                        <div style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+                          <input
+                            type="number"
+                            step="0.5"
+                            min="0"
+                            max="100"
+                            value={slab.rate}
+                            onChange={(e) => handleRowChange(idx, "rate", e.target.value)}
+                            style={{
+                              width: "90px",
+                              background: "var(--bg-surface)",
+                              border: "1px solid rgba(255, 255, 255, 0.12)",
+                              color: "var(--primary)",
+                              fontWeight: "700",
+                              padding: "8px 10px",
+                              borderRadius: "6px",
+                              fontSize: "13px",
+                            }}
+                          />
+                          <span style={{ color: "rgba(255, 255, 255, 0.5)", fontSize: "13px" }}>%</span>
+                        </div>
+                      </td>
+                      <td style={{ padding: "10px 14px", textAlign: "center" }}>
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveRow(idx)}
+                          disabled={slabs.length <= 1}
+                          title="Remove Row"
+                          style={{
+                            background: "transparent",
+                            border: "none",
+                            color: slabs.length <= 1 ? "rgba(255, 255, 255, 0.2)" : "#F87171",
+                            cursor: slabs.length <= 1 ? "not-allowed" : "pointer",
+                            padding: "6px",
+                          }}
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
             </tbody>
           </table>
         </div>

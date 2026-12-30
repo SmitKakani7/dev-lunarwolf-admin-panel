@@ -6,8 +6,26 @@ import { RESUMABLE_FROM_BYTES, TUS_CHUNK_BYTES, UPLOAD_KINDS } from "./uploadRul
 import { adminClassesApi } from "./adminApi";
 import { RecordedClassError } from "./client";
 
-const uploadError = (code = "UPLOAD_FAILED") =>
-  new RecordedClassError("The upload did not finish. Check your connection and retry.", { code });
+const UPLOAD_FAILED_MESSAGE = "The upload did not finish. Check your connection and retry.";
+
+const uploadError = (code = "UPLOAD_FAILED", { message, status } = {}) =>
+  new RecordedClassError(message || UPLOAD_FAILED_MESSAGE, { code, status });
+
+/** Storage answers with plain text (resumable) or JSON (single PUT). Returns '' when there is no readable reason. */
+function readStorageMessage(body) {
+  const text = String(body || "").trim();
+  try {
+    const parsed = JSON.parse(text);
+    const message = parsed?.message || parsed?.error;
+    return typeof message === "string" ? message : "";
+  } catch {
+    // A proxy error page is not a message for the user.
+    return text.startsWith("<") ? "" : text.slice(0, 300);
+  }
+}
+
+const storageError = (status, body) =>
+  uploadError("UPLOAD_FAILED", { status, message: readStorageMessage(body) });
 
 /** @returns {string} An error message, or '' when the file is allowed. */
 export function checkFile(kind, file) {
@@ -73,7 +91,8 @@ export function createUpload({ kind, file, onProgress }) {
       xhr.open("PUT", link.upload_url);
       xhr.setRequestHeader("Content-Type", link.content_type);
       xhr.upload.onprogress = (event) => event.lengthComputable && report(event.loaded, event.total);
-      xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(uploadError()));
+      xhr.onload = () =>
+        xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(storageError(xhr.status, xhr.responseText));
       xhr.onerror = () => reject(uploadError());
       xhr.send(file);
     });
@@ -105,7 +124,7 @@ export function createUpload({ kind, file, onProgress }) {
             return;
           }
         }
-        reject(uploadError());
+        reject(storageError(status, error?.originalResponse?.getBody?.()));
       };
 
       const callbacks = {

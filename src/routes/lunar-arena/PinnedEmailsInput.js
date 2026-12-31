@@ -549,7 +549,7 @@ export default function PinnedEmailsInput({
             ? remainingNote?.isWarning
               ? "Places match the order above. Drag or use arrows to reorder."
               : remainingNote?.text
-            : "Shown first in the list of accounts, in this order. Changes no rank and no prize."}
+            : "Shown first in the list of accounts, in this order. Changes no place and no prize."}
         </small>
         <small className={styles.muted}>
           {emails.length} {selectedMode ? "selected" : "pinned"}

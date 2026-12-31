@@ -71,11 +71,13 @@ import {
 import {
   arenaPath,
   computeServerOffset,
+  entryLabels,
   extractListData,
   formatAuditAction,
   formatAuditDetails,
   formatDate,
   formatPnlPercent,
+  formatSignedMoney,
   formatTradingDay,
   getErrorMessage,
   isAdminSelectedMode,
@@ -84,6 +86,7 @@ import {
   placementSourceLabel,
   prizeTotal,
   tradingStateLabels,
+  validateBonusAmount,
   validatePinEmailsClient,
 } from "./model";
 import styles from "./arena.module.scss";
@@ -446,19 +449,31 @@ function EntriesTab({
   pinBusyId = null,
   onAddBonus,
   bonusBusyId = null,
+  officialList = null,
 }) {
   const [menu, setMenu] = useState(null);
   const canDisqualify = ["OPEN", "LIVE", "SETTLING"].includes(tournament.status);
   const canToggleLock = ["OPEN", "LIVE"].includes(tournament.status);
   const isSelectedMode = isAdminSelectedMode(tournament);
-  const candidatesLocked = Boolean(tournament.candidates_locked);
+  const isDraft = tournament.status === "DRAFT";
   const isCompleted = tournament.status === "COMPLETED";
+  const officialPlaceByUserId = useMemo(() => {
+    const map = new Map();
+    if (Array.isArray(officialList)) {
+      for (const row of officialList) {
+        if (row?.user_id && row.position !== null && row.position !== undefined) {
+          map.set(row.user_id, row.position);
+        }
+      }
+    }
+    return map;
+  }, [officialList]);
   const bonusEnabled = Boolean(tournament.score_bonus_enabled);
-  const bonusAmount =
-    tournament.score_bonus_amount !== null && tournament.score_bonus_amount !== undefined
-      ? Number(tournament.score_bonus_amount)
-      : null;
-  const bonusLabel = bonusAmount !== null && Number.isFinite(bonusAmount) ? `+${money(bonusAmount)}` : "+Bonus";
+  const hasSettlementField = rows.some(
+    (entry) => entry.settlement_adjustment !== null && entry.settlement_adjustment !== undefined
+  );
+  const showSettlementAdjustmentCol = isSelectedMode && hasSettlementField;
+  const showRankingScoreCol = bonusEnabled || showSettlementAdjustmentCol;
   const hasPinnedRows = rows.some((entry) => Boolean(entry.is_pinned));
   let lastPinnedIndex = -1;
   rows.forEach((entry, idx) => {
@@ -582,12 +597,12 @@ function EntriesTab({
         <ErrorState message={error} onRetry={onRetry} />
       ) : (
         <>
-          {hasPinnedRows && (
+          {(hasPinnedRows || (isSelectedMode && officialPlaceByUserId.size > 0)) && (
             <div className={styles.pinNote} role="note">
               <Pin size={14} aria-hidden="true" />
               <span>
                 {isSelectedMode
-                  ? "Selected users are tagged with their assigned place. Rank is always the rank by profit."
+                  ? "Pinned users are shown first. Official selected-place tags follow the published list. Rank is always the rank by profit."
                   : "Pinned users are shown first. Rank is always the official rank."}
               </span>
             </div>
@@ -664,33 +679,50 @@ function EntriesTab({
                 className: styles.traderCol,
                 render: (entry) => {
                   const name = entry.name || entry.trader || "Trader";
+                  const officialPlace =
+                    isSelectedMode && entry.user_id
+                      ? officialPlaceByUserId.get(entry.user_id) ?? null
+                      : null;
                   return (
-                    <>
-                      {entry.is_pinned &&
-                        (isSelectedMode && entry.pin_order ? (
+                    <div className={styles.traderCell}>
+                      <div className={styles.traderNameRow}>
+                        <strong>{name}</strong>
+                        {entry.trading_locked && (
+                          <span
+                            className={styles.holdBadge}
+                            title={entry.trading_lock_reason || "Account is on hold"}
+                          >
+                            <Lock size={10} aria-hidden="true" /> Hold
+                          </span>
+                        )}
+                        {officialPlace !== null && (
                           <span
                             className={styles.selectedPlaceTag}
-                            title={`Selected for ${ordinal(entry.pin_order)} place`}
+                            title={`Selected for ${ordinal(officialPlace)} place`}
                           >
-                            Selected for {ordinal(entry.pin_order)} place
+                            Selected for {ordinal(officialPlace)} place
                           </span>
-                        ) : (
-                          <span className={styles.pinTag} title={`Pinned #${entry.pin_order ?? ""}`}>
-                            <Pin size={10} aria-hidden="true" />
-                            {entry.pin_order ?? ""}
-                          </span>
-                        ))}
-                      <strong>{name}</strong>
-                      {entry.trading_locked && (
-                        <span
-                          className={styles.holdBadge}
-                          title={entry.trading_lock_reason || "Account is on hold"}
-                        >
-                          <Lock size={10} aria-hidden="true" /> Hold
-                        </span>
+                        )}
+                      </div>
+                      {(entry.email || entry.is_pinned) && (
+                        <div className={styles.traderSubRow}>
+                          {entry.email && <span>{entry.email}</span>}
+                          {entry.email && entry.is_pinned && (
+                            <span className={styles.metaDot} aria-hidden="true">
+                              ·
+                            </span>
+                          )}
+                          {entry.is_pinned && (
+                            <span
+                              className={styles.pinInline}
+                              title={`Pinned #${entry.pin_order ?? ""}`}
+                            >
+                              <Pin size={10} aria-hidden="true" />
+                            </span>
+                          )}
+                        </div>
                       )}
-                      {entry.email && <small className={styles.cellSub}>{entry.email}</small>}
-                    </>
+                    </div>
                   );
                 },
               },
@@ -724,7 +756,7 @@ function EntriesTab({
               },
               {
                 key: "pnl",
-                label: sortHeader(bonusEnabled ? "Trading P&L" : "Profit / loss", "pnl"),
+                label: sortHeader(showRankingScoreCol ? "Trading P&L" : "Profit / loss", "pnl"),
                 align: "right",
                 nowrap: true,
                 render: (entry) => {
@@ -760,13 +792,46 @@ function EntriesTab({
                         return (
                           <span
                             className={styles.bonusAppliedChip}
-                            aria-label={`+${money(val)} applied`}
+                            aria-label={`+${money(val, true)} applied`}
                           >
-                            +{money(val)}
+                            +{money(val, true)}
                           </span>
                         );
                       },
                     },
+                  ]
+                : []),
+              ...(showSettlementAdjustmentCol
+                ? [
+                    {
+                      key: "settlement_adjustment",
+                      label: "Settlement adjustment",
+                      align: "right",
+                      nowrap: true,
+                      render: (entry) => {
+                        if (
+                          entry.settlement_adjustment === null ||
+                          entry.settlement_adjustment === undefined
+                        ) {
+                          return "—";
+                        }
+                        const val = Number(entry.settlement_adjustment);
+                        if (!Number.isFinite(val) || val <= 0) return "—";
+                        return (
+                          <span
+                            className={styles.settlementAdjChip}
+                            title="Settlement score adjustment"
+                            aria-label={`+${money(val, true)} settlement adjustment`}
+                          >
+                            +{money(val, true)}
+                          </span>
+                        );
+                      },
+                    },
+                  ]
+                : []),
+              ...(showRankingScoreCol
+                ? [
                     {
                       key: "ranking_score",
                       label: sortHeader("Ranking score", "ranking_score"),
@@ -795,7 +860,8 @@ function EntriesTab({
                   const applied = Number(entry.score_bonus ?? 0);
                   const isPinned = Boolean(entry.is_pinned);
                   const isPinBusy = pinBusyId === entry.id;
-                  const canPin = Boolean(entry.email) && !isPinBusy && !candidatesLocked;
+                  const canPin = Boolean(entry.email) && !isPinBusy;
+                  const pinAsDraftSelection = isSelectedMode && isDraft && !Array.isArray(officialList);
                   const bonusDisabledReason = !bonusEnabled
                     ? "Score bonus is not enabled for this tournament."
                     : tournament.status !== "LIVE"
@@ -814,15 +880,13 @@ function EntriesTab({
                         data-pinned={isPinned ? "true" : undefined}
                         disabled={!canPin}
                         title={
-                          candidatesLocked
-                            ? "Locked when the tournament was published"
-                            : !entry.email
-                              ? "User email is unavailable."
-                              : isPinned
-                                ? `${isSelectedMode ? "Remove selection" : "Unpin user"} (#${entry.pin_order ?? ""})`
-                                : isSelectedMode
-                                  ? "Select user"
-                                  : "Pin user to top"
+                          !entry.email
+                            ? "User email is unavailable."
+                            : isPinned
+                              ? `${pinAsDraftSelection ? "Remove selection" : "Unpin user"} (#${entry.pin_order ?? ""})`
+                              : pinAsDraftSelection
+                                ? "Select user"
+                                : "Pin user to top"
                         }
                         aria-label={
                           isPinned
@@ -836,7 +900,6 @@ function EntriesTab({
                         ) : (
                           <Pin size={13} aria-hidden="true" />
                         )}
-                        {isPinned && entry.pin_order ? `#${entry.pin_order}` : "Pin"}
                       </button>
 
                       {canAdjustScore && (
@@ -844,9 +907,9 @@ function EntriesTab({
                           {!bonusEnabled && applied > 0 && (
                             <span
                               className={styles.bonusAppliedChip}
-                              aria-label={`+${money(applied)} applied`}
+                              aria-label={`+${money(applied, true)} applied`}
                             >
-                              +{money(applied)}
+                              +{money(applied, true)}
                             </span>
                           )}
                           <button
@@ -854,16 +917,16 @@ function EntriesTab({
                             className={styles.bonusBtn}
                             disabled={!entry.can_add_score_bonus || bonusBusyId === entry.id}
                             title={entry.can_add_score_bonus ? "Add score bonus" : bonusDisabledReason}
-                            onClick={() => {
+                            onClick={(event) => {
                               if (entry.can_add_score_bonus) {
-                                onAddBonus?.(entry);
+                                onAddBonus?.(entry, event.currentTarget);
                               }
                             }}
                           >
                             {bonusBusyId === entry.id && (
                               <Loader2 size={12} className={styles.spinner} aria-hidden="true" />
                             )}
-                            {bonusLabel}
+                            + Bonus
                           </button>
                         </>
                       )}
@@ -1123,6 +1186,222 @@ function DistributePrizesDialog({ tournament, returnFocus, onClose, onSuccess })
   );
 }
 
+function AddScoreBonusDialog({ tournament, entry, returnFocus, onClose, onSuccess }) {
+  const defaultAmount =
+    tournament?.score_bonus_amount !== null &&
+    tournament?.score_bonus_amount !== undefined &&
+    Number.isFinite(Number(tournament.score_bonus_amount)) &&
+    Number(tournament.score_bonus_amount) > 0
+      ? Number(tournament.score_bonus_amount).toFixed(2)
+      : "";
+
+  const [amountInput, setAmountInput] = useState(defaultAmount);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState(null);
+  const submitLockRef = useRef(false);
+  const idempotencyRef = useRef({ key: null, amount: null });
+
+  const makeKey = () =>
+    typeof crypto !== "undefined" && crypto.randomUUID
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
+  const parsed = validateBonusAmount(amountInput);
+  const displayName = entry?.name || entry?.trader || entry?.email || "Trader";
+  const description = [
+    displayName,
+    entry?.email && entry.email !== displayName ? entry.email : null,
+    entry?.login ? `MT5 ${entry.login}` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+  const tradingPnlNum =
+    entry?.pnl !== null && entry?.pnl !== undefined && Number.isFinite(Number(entry.pnl))
+      ? Number(entry.pnl)
+      : null;
+  const bonusSoFarNum =
+    entry?.score_bonus !== null &&
+    entry?.score_bonus !== undefined &&
+    Number.isFinite(Number(entry.score_bonus))
+      ? Number(entry.score_bonus)
+      : null;
+  const rankingScoreNum =
+    entry?.ranking_score !== null &&
+    entry?.ranking_score !== undefined &&
+    Number.isFinite(Number(entry.ranking_score))
+      ? Number(entry.ranking_score)
+      : null;
+
+  async function handleConfirm() {
+    if (submitLockRef.current || !parsed.valid || !entry?.id) return;
+    submitLockRef.current = true;
+    setSubmitting(true);
+    setSubmitError(null);
+
+    if (
+      !idempotencyRef.current.key ||
+      (idempotencyRef.current.amount !== null && idempotencyRef.current.amount !== parsed.amount)
+    ) {
+      idempotencyRef.current = { key: makeKey(), amount: parsed.amount };
+    } else {
+      idempotencyRef.current.amount = parsed.amount;
+    }
+
+    try {
+      const res = await addScoreBonus(
+        tournament.id,
+        entry.id,
+        idempotencyRef.current.key,
+        parsed.amount
+      );
+      const addedText =
+        res?.amount !== undefined && res?.amount !== null
+          ? `+${money(res.amount, true)}`
+          : `+${money(parsed.amount, true)}`;
+      const totalBonusText =
+        res?.score_bonus !== undefined && res?.score_bonus !== null
+          ? `+${money(res.score_bonus, true)}`
+          : null;
+      const nextScore =
+        res?.ranking_score !== undefined && res?.ranking_score !== null
+          ? money(res.ranking_score, true)
+          : "updated";
+      const nextRank = res?.rank !== undefined && res?.rank !== null ? `#${res.rank}` : "—";
+      toast.success(
+        totalBonusText
+          ? `Score bonus ${addedText} added. ${displayName}: total ${totalBonusText}, score ${nextScore}, rank ${nextRank}.`
+          : `Score bonus ${addedText} added. ${displayName}: score ${nextScore}, rank ${nextRank}.`
+      );
+      onSuccess?.();
+    } catch (err) {
+      const msg = getErrorMessage(err, "Unable to add score bonus.");
+      setSubmitError(msg);
+      toast.error(msg);
+    } finally {
+      submitLockRef.current = false;
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <ConfirmDialog
+      title="Add score bonus"
+      description={description}
+      returnFocus={returnFocus}
+      onClose={() => {
+        if (!submitting) onClose();
+      }}
+      onConfirm={handleConfirm}
+      confirmLabel={parsed.valid ? `Add +${money(parsed.amount, true)}` : "Add bonus"}
+      submitting={submitting}
+      error={submitError}
+      disabled={!parsed.valid}
+    >
+      <dl className={styles.bonusDialogSummary}>
+        <div className={styles.bonusDialogRow}>
+          <dt>Trading P&amp;L</dt>
+          <dd
+            className={
+              tradingPnlNum === null
+                ? styles.muted
+                : tradingPnlNum < 0
+                  ? styles.loss
+                  : tradingPnlNum > 0
+                    ? styles.profit
+                    : styles.muted
+            }
+          >
+            {tradingPnlNum === null
+              ? "—"
+              : tradingPnlNum === 0
+                ? money(0, true)
+                : formatSignedMoney(tradingPnlNum, true)}
+          </dd>
+        </div>
+
+        <div className={styles.bonusDialogRow}>
+          <dt>Score bonus so far</dt>
+          <dd>
+            {bonusSoFarNum === null
+              ? "—"
+              : bonusSoFarNum > 0
+                ? `+${money(bonusSoFarNum, true)}`
+                : money(0, true)}
+          </dd>
+        </div>
+
+        <div className={styles.bonusDialogRow}>
+          <dt>
+            <label htmlFor="score-bonus-amount">This bonus</label>
+          </dt>
+          <dd>
+            <div
+              className={styles.bonusAmountWrap}
+              data-invalid={amountInput.trim() !== "" && !parsed.valid ? "true" : undefined}
+            >
+              <span aria-hidden="true">$</span>
+              <input
+                id="score-bonus-amount"
+                type="number"
+                inputMode="decimal"
+                step="0.01"
+                min="0.01"
+                max="10000000"
+                disabled={submitting}
+                value={amountInput}
+                placeholder="0.00"
+                aria-invalid={amountInput.trim() !== "" && !parsed.valid ? true : undefined}
+                onChange={(event) => {
+                  setAmountInput(event.target.value);
+                  if (submitError) setSubmitError(null);
+                }}
+              />
+            </div>
+            {amountInput.trim() !== "" && !parsed.valid && (
+              <small
+                className={styles.error}
+                style={{ display: "block", marginTop: 4, fontSize: 11.5 }}
+                role="alert"
+              >
+                {parsed.error}
+              </small>
+            )}
+          </dd>
+        </div>
+
+        <div className={styles.bonusDialogRow}>
+          <dt>Ranking score</dt>
+          <dd className={styles.bonusEstimate}>
+            {rankingScoreNum === null ? (
+              "—"
+            ) : parsed.valid ? (
+              <>
+                <span>{money(rankingScoreNum, true)}</span>
+                <span aria-hidden="true">→</span>
+                <strong>{money(rankingScoreNum + parsed.amount, true)}</strong>
+                <small>(estimate)</small>
+              </>
+            ) : (
+              money(rankingScoreNum, true)
+            )}
+          </dd>
+        </div>
+      </dl>
+
+      <div className={styles.bonusWarningBox} role="note">
+        <AlertTriangle size={16} aria-hidden="true" />
+        <ul>
+          <li>This changes the ranking and can change who wins a prize.</li>
+          <li>It adds no money to the MT5 account or the wallet.</li>
+          <li>Users see it inside their profit, not as a separate bonus.</li>
+          <li>It can&apos;t be undone.</li>
+        </ul>
+      </div>
+    </ConfirmDialog>
+  );
+}
+
 function PinnedUsersCard({
   tournament,
   canAdjustScore,
@@ -1130,12 +1409,12 @@ function PinnedUsersCard({
   refreshKey = 0,
   onPinsSaved,
   onAddBonus,
+  onOfficialListChange,
 }) {
   const [items, setItems] = useState([]);
+  const [officialList, setOfficialList] = useState(null);
   const [emails, setEmails] = useState([]);
   const [savedEmails, setSavedEmails] = useState([]);
-  const [pinCount, setPinCount] = useState(0);
-  const [locked, setLocked] = useState(Boolean(tournament.candidates_locked));
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -1144,6 +1423,7 @@ function PinnedUsersCard({
 
   const isSelectedMode = isAdminSelectedMode(tournament);
   const isCompleted = tournament.status === "COMPLETED";
+  const hasOfficialList = isSelectedMode && Array.isArray(officialList);
 
   const loadPins = useCallback(async () => {
     setLoading(true);
@@ -1151,9 +1431,10 @@ function PinnedUsersCard({
     try {
       const data = await getPinnedUsers(tournament.id);
       const list = Array.isArray(data?.items) ? data.items : [];
+      const nextOfficial = Array.isArray(data?.official_list) ? data.official_list : null;
       setItems(list);
-      setPinCount(typeof data?.count === "number" ? data.count : list.length);
-      setLocked(Boolean(data?.locked ?? tournament.candidates_locked));
+      setOfficialList(nextOfficial);
+      onOfficialListChange?.(nextOfficial);
       const listEmails = list.map((item) => item.email).filter(Boolean);
       setEmails(listEmails);
       setSavedEmails(listEmails);
@@ -1164,22 +1445,17 @@ function PinnedUsersCard({
     } finally {
       setLoading(false);
     }
-  }, [tournament.id, tournament.candidates_locked]);
+  }, [tournament.id, onOfficialListChange]);
 
   useEffect(() => {
     loadPins();
   }, [loadPins, refreshKey]);
 
-  const hasChanges = !locked && JSON.stringify(emails) !== JSON.stringify(savedEmails);
+  const hasChanges = JSON.stringify(emails) !== JSON.stringify(savedEmails);
   const bonusEnabled = Boolean(tournament.score_bonus_enabled);
-  const bonusAmount =
-    tournament.score_bonus_amount !== null && tournament.score_bonus_amount !== undefined
-      ? Number(tournament.score_bonus_amount)
-      : null;
-  const bonusLabel = bonusAmount !== null && Number.isFinite(bonusAmount) ? `+${money(bonusAmount)}` : "+Bonus";
 
   async function handleSavePins() {
-    if (saving || locked || !hasChanges) return;
+    if (saving || !hasChanges) return;
     const check = validatePinEmailsClient(emails);
     setChipErrors(check.errorsByIndex);
     if (!check.valid) {
@@ -1192,14 +1468,15 @@ function PinnedUsersCard({
     try {
       const data = await updatePinnedUsers(tournament.id, emails);
       const list = Array.isArray(data?.items) ? data.items : [];
+      const nextOfficial = Array.isArray(data?.official_list) ? data.official_list : null;
       setItems(list);
-      setPinCount(typeof data?.count === "number" ? data.count : list.length);
-      setLocked(Boolean(data?.locked ?? tournament.candidates_locked));
+      setOfficialList(nextOfficial);
+      onOfficialListChange?.(nextOfficial);
       const listEmails = list.map((item) => item.email).filter(Boolean);
       setEmails(listEmails);
       setSavedEmails(listEmails);
       setChipErrors({});
-      toast.success(isSelectedMode ? "Selected users saved" : "Pinned users saved");
+      toast.success(isSelectedMode && !nextOfficial ? "Selected users saved" : "Pinned users saved");
       onPinsSaved?.();
     } catch (err) {
       const msg = getErrorMessage(err, "Unable to save pinned users.");
@@ -1220,18 +1497,21 @@ function PinnedUsersCard({
     }
   }
 
-  return (
+  const prizes = Array.isArray(tournament.prizes) ? tournament.prizes : [];
+  const pinSectionAsSelection = isSelectedMode && !hasOfficialList;
+
+  const pinEditorSection = (
     <section
       className={styles.pinnedCard}
-      aria-label={isSelectedMode ? "Selected users" : "Pinned users"}
+      aria-label={pinSectionAsSelection ? "Selected users" : "Pinned users"}
     >
       <div className={styles.pinnedCardHead}>
         <h2>
           <Pin size={17} aria-hidden="true" />{" "}
-          {isSelectedMode ? "Selected users" : "Pinned users"}
+          {pinSectionAsSelection ? "Selected users" : "Pinned users"}
         </h2>
         <span className={styles.muted}>
-          {locked ? pinCount : emails.length} {isSelectedMode ? "selected" : "pinned"}
+          {emails.length} {pinSectionAsSelection ? "selected" : "pinned"}
         </span>
       </div>
 
@@ -1249,28 +1529,15 @@ function PinnedUsersCard({
                   : pin.entry_status === "PROVISIONING"
                     ? "Account being created"
                     : null;
-                const finalPlaceKnown = isSelectedMode && isCompleted;
-                const gotPlace =
-                  pin.prize_position !== null && pin.prize_position !== undefined;
 
                 return (
                   <div key={pin.user_id || pin.email} className={styles.pinnedListRow}>
                     <div className={styles.pinnedRowMeta}>
-                      <span className={isSelectedMode ? styles.selectedPlaceTag : styles.pinTag}>
-                        {isSelectedMode ? `${ordinal(pin.pin_order)} place` : `#${pin.pin_order}`}
+                      <span className={pinSectionAsSelection ? styles.selectedPlaceTag : styles.pinTag}>
+                        {pinSectionAsSelection ? `${ordinal(pin.pin_order)} place` : `#${pin.pin_order}`}
                       </span>
                       <strong>{pin.email}</strong>
-                      {finalPlaceKnown ? (
-                        gotPlace ? (
-                          <span className={styles.placementBadgeSelected}>
-                            Got {ordinal(pin.prize_position)} place
-                          </span>
-                        ) : (
-                          <span className={styles.selectedNoPrize}>
-                            No place ({statusText || pin.entry_status || "Not eligible"})
-                          </span>
-                        )
-                      ) : statusText ? (
+                      {statusText ? (
                         <span className={styles.muted} style={{ fontSize: 12.5 }}>
                           {statusText}
                         </span>
@@ -1279,28 +1546,43 @@ function PinnedUsersCard({
                       )}
                       {bonusEnabled && Number(pin.score_bonus) > 0 && (
                         <span className={styles.bonusAppliedChip}>
-                          +{money(pin.score_bonus)}
+                          +{money(pin.score_bonus, true)}
                         </span>
                       )}
+                      {pin.settlement_adjustment !== null &&
+                        pin.settlement_adjustment !== undefined &&
+                        Number.isFinite(Number(pin.settlement_adjustment)) &&
+                        Number(pin.settlement_adjustment) > 0 && (
+                          <span
+                            className={styles.settlementAdjChip}
+                            title="Settlement score adjustment"
+                          >
+                            +{money(pin.settlement_adjustment, true)} adj
+                          </span>
+                        )}
                     </div>
                     {bonusEnabled && pin.can_add_score_bonus && canAdjustScore && pin.entry_id && (
                       <button
                         type="button"
                         className={styles.bonusBtn}
                         disabled={bonusBusyId === pin.entry_id}
-                        onClick={() =>
-                          onAddBonus?.({
-                            id: pin.entry_id,
-                            email: pin.email,
-                            name: pin.email,
-                            can_add_score_bonus: true,
-                          })
+                        onClick={(event) =>
+                          onAddBonus?.(
+                            {
+                              id: pin.entry_id,
+                              email: pin.email,
+                              name: pin.email,
+                              score_bonus: pin.score_bonus,
+                              can_add_score_bonus: true,
+                            },
+                            event.currentTarget
+                          )
                         }
                       >
                         {bonusBusyId === pin.entry_id && (
                           <Loader2 size={12} className={styles.spinner} aria-hidden="true" />
                         )}
-                        {bonusLabel}
+                        + Bonus
                       </button>
                     )}
                   </div>
@@ -1314,8 +1596,8 @@ function PinnedUsersCard({
             emails={emails}
             chipErrors={chipErrors}
             disabled={saving}
-            locked={locked}
-            selectedMode={isSelectedMode}
+            locked={false}
+            selectedMode={pinSectionAsSelection}
             prizes={tournament.prizes}
             onChange={(nextEmails) => {
               setEmails(nextEmails);
@@ -1330,27 +1612,110 @@ function PinnedUsersCard({
             </small>
           )}
 
-          {!locked && (
-            <div className={styles.actionsEnd}>
-              <button
-                type="button"
-                className={styles.primary}
-                disabled={saving || !hasChanges}
-                title={!hasChanges ? "No changes to save" : undefined}
-                onClick={handleSavePins}
-              >
-                {saving ? (
-                  <Loader2 size={14} className={styles.spinner} aria-hidden="true" />
-                ) : (
-                  <Save size={14} aria-hidden="true" />
-                )}
-                Save order
-              </button>
-            </div>
-          )}
+          <div className={styles.actionsEnd}>
+            <button
+              type="button"
+              className={styles.primary}
+              disabled={saving || !hasChanges}
+              title={!hasChanges ? "No changes to save" : undefined}
+              onClick={handleSavePins}
+            >
+              {saving ? (
+                <Loader2 size={14} className={styles.spinner} aria-hidden="true" />
+              ) : (
+                <Save size={14} aria-hidden="true" />
+              )}
+              Save order
+            </button>
+          </div>
         </>
       )}
     </section>
+  );
+
+  if (!hasOfficialList) {
+    return pinEditorSection;
+  }
+
+  return (
+    <div className={styles.officialCardStack}>
+      <section className={styles.pinnedCard} aria-label="Selected users: official places">
+        <div className={styles.pinnedCardHead}>
+          <h2>
+            <Trophy size={17} aria-hidden="true" /> Selected users: official places
+          </h2>
+          <span className={styles.muted}>{officialList.length} selected</span>
+        </div>
+        <p className={styles.muted} style={{ margin: 0, fontSize: 13 }}>
+          Fixed when the tournament was published.
+        </p>
+        {officialList.length === 0 ? (
+          <p className={styles.muted} style={{ margin: 0, fontSize: 13 }}>
+            No users were selected when published.
+          </p>
+        ) : (
+          <div className={styles.officialList}>
+            {officialList.map((row) => {
+              const rawPrize =
+                row.position >= 1 && row.position <= prizes.length
+                  ? prizes[row.position - 1]
+                  : undefined;
+              const prizeNum =
+                rawPrize !== undefined && rawPrize !== null && rawPrize !== ""
+                  ? Number(rawPrize)
+                  : NaN;
+              const hasPrize = Number.isFinite(prizeNum) && prizeNum > 0;
+              const statusText = !row.entry_id
+                ? "Not joined"
+                : row.entry_status === "PROVISIONING"
+                  ? "Account being created"
+                  : null;
+              const gotPlace = row.prize_position !== null && row.prize_position !== undefined;
+              const noPlaceReason = !row.entry_id
+                ? "Not joined"
+                : entryLabels[row.entry_status] || row.entry_status || "Not eligible";
+
+              return (
+                <div
+                  key={`${row.position}-${row.user_id || row.email || "deleted"}`}
+                  className={styles.officialRow}
+                >
+                  <span className={styles.selectedPlace}>{ordinal(row.position)} place</span>
+                  {hasPrize ? (
+                    <span className={styles.selectedPrize}>{money(prizeNum)} USDT</span>
+                  ) : (
+                    <span className={styles.selectedNoPrize}>no prize</span>
+                  )}
+                  <span className={styles.selectedEmail}>
+                    {row.email || "Deleted account"}
+                  </span>
+                  <div className={styles.officialStatusGroup}>
+                    {statusText ? (
+                      <span className={styles.muted} style={{ fontSize: 12.5 }}>
+                        {statusText}
+                      </span>
+                    ) : (
+                      <StatusBadge status={row.entry_status} />
+                    )}
+                    {isCompleted &&
+                      (gotPlace ? (
+                        <span className={styles.placementBadgeSelected}>
+                          Got {ordinal(row.prize_position)} place
+                        </span>
+                      ) : (
+                        <span className={styles.selectedNoPrize}>
+                          No place ({noPlaceReason})
+                        </span>
+                      ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+      {pinEditorSection}
+    </div>
   );
 }
 
@@ -1362,6 +1727,7 @@ function TournamentSettings({
   pinsRefreshKey,
   onPinsSaved,
   onAddBonus,
+  onOfficialListChange,
 }) {
   const prizes = Array.isArray(tournament.prizes) ? tournament.prizes : [];
   const holidays = Array.isArray(tournament.holidays) ? tournament.holidays : [];
@@ -1377,7 +1743,7 @@ function TournamentSettings({
           "Score bonus",
           tournament.score_bonus_enabled
             ? tournament.score_bonus_amount
-              ? `On (+${money(tournament.score_bonus_amount)})`
+              ? `On (default +${money(tournament.score_bonus_amount)})`
               : "On"
             : "Off",
         ],
@@ -1474,6 +1840,7 @@ function TournamentSettings({
         refreshKey={pinsRefreshKey}
         onPinsSaved={onPinsSaved}
         onAddBonus={onAddBonus}
+        onOfficialListChange={onOfficialListChange}
       />
     </div>
   );
@@ -1519,12 +1886,11 @@ export default function TournamentDetail({ id }) {
   // Quick control busy state
   const [controlBusy, setControlBusy] = useState(false);
   const [pinBusyId, setPinBusyId] = useState(null);
-  const [bonusBusyId, setBonusBusyId] = useState(null);
-  const bonusLocksRef = useRef(new Set());
 
   // Dialog state
   const [dialog, setDialog] = useState(null);
   const [publishPins, setPublishPins] = useState([]);
+  const [officialList, setOfficialList] = useState(null);
   const [pinsRefreshKey, setPinsRefreshKey] = useState(0);
   const [reason, setReason] = useState("");
   const [settleNowFlag, setSettleNowFlag] = useState(false);
@@ -1570,6 +1936,14 @@ export default function TournamentDetail({ id }) {
         }
         if (summaryRes) {
           setSummary(summaryRes);
+        }
+        if (isAdminSelectedMode(detailRes)) {
+          const pinsRes = await getPinnedUsers(id).catch(() => null);
+          if (pinsRes) {
+            setOfficialList(Array.isArray(pinsRes?.official_list) ? pinsRes.official_list : null);
+          }
+        } else {
+          setOfficialList(null);
         }
         hasLoadedDetailRef.current = true;
         setError(null);
@@ -1867,57 +2241,13 @@ export default function TournamentDetail({ id }) {
     }
   }
 
-  async function handleAddScoreBonusDirect(entry) {
-    if (!entry?.id || !entry.can_add_score_bonus || bonusLocksRef.current.has(entry.id)) return;
-    bonusLocksRef.current.add(entry.id);
-    setBonusBusyId(entry.id);
-
-    const idempotencyKey =
-      typeof crypto !== "undefined" && crypto.randomUUID
-        ? crypto.randomUUID()
-        : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-    const displayName = entry.name || entry.trader || entry.email || "Trader";
-
-    try {
-      const res = await addScoreBonus(id, entry.id, idempotencyKey);
-      const bonusText =
-        res?.score_bonus !== undefined && res?.score_bonus !== null
-          ? `+${money(res.score_bonus, true)}`
-          : null;
-      const nextScore =
-        res?.ranking_score !== undefined && res?.ranking_score !== null
-          ? money(res.ranking_score, true)
-          : "updated";
-      const nextRank = res?.rank !== undefined && res?.rank !== null ? `#${res.rank}` : "—";
-      toast.success(
-        bonusText
-          ? `Score bonus added. ${displayName}: ${bonusText}, score ${nextScore}, rank ${nextRank}.`
-          : `Score bonus added. ${displayName}: score ${nextScore}, rank ${nextRank}.`
-      );
-      setPinsRefreshKey((k) => k + 1);
-      await Promise.all([
-        fetchDetailAndSummary({ background: true }),
-        fetchEntries({ background: true }),
-        tab === "history" ? fetchHistory({ background: true }) : Promise.resolve(),
-      ]);
-    } catch (err) {
-      toast.error(getErrorMessage(err, "Unable to add score bonus."));
-      await Promise.all([
-        fetchDetailAndSummary({ background: true }),
-        fetchEntries({ background: true }),
-      ]);
-    } finally {
-      bonusLocksRef.current.delete(entry.id);
-      setBonusBusyId((curr) => (curr === entry.id ? null : curr));
-    }
+  function handleOpenBonusDialog(entry, trigger = null) {
+    if (!entry?.id || !entry.can_add_score_bonus) return;
+    openDialog("bonus", entry, trigger);
   }
 
   async function handleTogglePin(entry) {
     if (!entry?.email || pinBusyId) return;
-    if (tournament?.candidates_locked) {
-      toast.error("Selected users and their order are locked after publishing.");
-      return;
-    }
     setPinBusyId(entry.id);
     try {
       const current = await getPinnedUsers(id);
@@ -1930,11 +2260,16 @@ export default function TournamentDetail({ id }) {
         ? currentEmails.filter((e) => e.trim().toLowerCase() !== targetKey)
         : [...currentEmails, entry.email.trim()];
 
-      await updatePinnedUsers(id, nextEmails);
+      const updated = await updatePinnedUsers(id, nextEmails);
+      const nextOfficial = Array.isArray(updated?.official_list) ? updated.official_list : null;
+      if (isAdminSelectedMode(tournament)) {
+        setOfficialList(nextOfficial);
+      }
+      const asDraftSelection = isAdminSelectedMode(tournament) && !nextOfficial;
       toast.success(
         exists
-          ? `${isAdminSelectedMode(tournament) ? "Removed" : "Unpinned"} ${entry.name || entry.email}`
-          : `${isAdminSelectedMode(tournament) ? "Selected" : "Pinned"} ${entry.name || entry.email}`
+          ? `${asDraftSelection ? "Removed" : "Unpinned"} ${entry.name || entry.email}`
+          : `${asDraftSelection ? "Selected" : "Pinned"} ${entry.name || entry.email}`
       );
       setPinsRefreshKey((k) => k + 1);
       await Promise.all([
@@ -2260,7 +2595,7 @@ export default function TournamentDetail({ id }) {
                 title={endBlockedReason || undefined}
                 onClick={(event) => openDialog("end", null, event.currentTarget)}
               >
-                <Square size={14} aria-hidden="true" /> End and settle now
+                <Square size={14} aria-hidden="true" /> End Tournament
               </button>
             )}
             {isSettling && !prizesApproved && (
@@ -2328,6 +2663,122 @@ export default function TournamentDetail({ id }) {
               <strong>{summary.vacancies_filled_by_score ?? 0}</strong>.
             </span>
           </p>
+        )}
+      {Array.isArray(summary?.settlement_adjustments) &&
+        summary.settlement_adjustments.length > 0 && (
+          <section className={styles.pinnedCard} aria-label="Settlement score adjustments">
+            <div className={styles.pinnedCardHead}>
+              <h2>
+                <Info size={17} aria-hidden="true" /> Settlement score adjustments
+              </h2>
+              <span className={styles.muted}>
+                {summary.settlement_adjustments.length}{" "}
+                {summary.settlement_adjustments.length === 1 ? "entry raised" : "entries raised"}
+              </span>
+            </div>
+            <DataTable
+              label="Settlement score adjustments"
+              rows={summary.settlement_adjustments}
+              rowKey={(row, idx) => row.entry_id || `${row.position ?? idx}`}
+              columns={[
+                {
+                  key: "position",
+                  label: "Position",
+                  align: "right",
+                  nowrap: true,
+                  render: (row) =>
+                    row.position !== null && row.position !== undefined
+                      ? ordinal(row.position)
+                      : "—",
+                },
+                {
+                  key: "trader",
+                  label: "Trader",
+                  render: (row) => (
+                    <>
+                      <strong>{row.name || row.email || "Trader"}</strong>
+                      {row.name && row.email && (
+                        <small className={styles.cellSub}>{row.email}</small>
+                      )}
+                    </>
+                  ),
+                },
+                {
+                  key: "placement_source",
+                  label: "Placed by",
+                  nowrap: true,
+                  render: (row) => {
+                    if (!row.placement_source) return "—";
+                    const isSel = row.placement_source === "ADMIN_SELECTED";
+                    return (
+                      <span
+                        className={
+                          isSel
+                            ? styles.placementBadgeSelected
+                            : styles.placementBadgeRanking
+                        }
+                      >
+                        {placementSourceLabel(row.placement_source)}
+                      </span>
+                    );
+                  },
+                },
+                {
+                  key: "trading_pnl",
+                  label: "Trading P&L",
+                  align: "right",
+                  nowrap: true,
+                  render: (row) => {
+                    if (row.trading_pnl === null || row.trading_pnl === undefined) return "—";
+                    const num = Number(row.trading_pnl);
+                    if (!Number.isFinite(num)) return "—";
+                    const tone = num < 0 ? styles.loss : num > 0 ? styles.profit : styles.muted;
+                    return (
+                      <span className={tone}>
+                        {num === 0 ? money(0, true) : formatSignedMoney(num, true)}
+                      </span>
+                    );
+                  },
+                },
+                {
+                  key: "score_bonus",
+                  label: "Score bonus",
+                  align: "right",
+                  nowrap: true,
+                  render: (row) => {
+                    const val = Number(row.score_bonus);
+                    if (!Number.isFinite(val) || val <= 0) return "—";
+                    return <span className={styles.bonusAppliedChip}>+{money(val, true)}</span>;
+                  },
+                },
+                {
+                  key: "amount",
+                  label: "Adjustment",
+                  align: "right",
+                  nowrap: true,
+                  render: (row) => {
+                    const val = Number(row.amount);
+                    if (!Number.isFinite(val) || val <= 0) return "—";
+                    return (
+                      <span className={styles.settlementAdjChip}>+{money(val, true)}</span>
+                    );
+                  },
+                },
+                {
+                  key: "ranking_score",
+                  label: "Ranking score",
+                  align: "right",
+                  nowrap: true,
+                  render: (row) =>
+                    row.ranking_score !== null && row.ranking_score !== undefined ? (
+                      <strong>{money(row.ranking_score, true)}</strong>
+                    ) : (
+                      "—"
+                    ),
+                },
+              ]}
+            />
+          </section>
         )}
 
       <div className={styles.stats}>
@@ -2408,8 +2859,9 @@ export default function TournamentDetail({ id }) {
             canAdjustScore={canAdjustScore}
             onTogglePin={handleTogglePin}
             pinBusyId={pinBusyId}
-            onAddBonus={handleAddScoreBonusDirect}
-            bonusBusyId={bonusBusyId}
+            onAddBonus={handleOpenBonusDialog}
+            bonusBusyId={null}
+            officialList={officialList}
           />
         )}
         {tab === "settings" && (
@@ -2417,12 +2869,13 @@ export default function TournamentDetail({ id }) {
             tournament={tournament}
             editable={editable}
             canAdjustScore={canAdjustScore}
-            bonusBusyId={bonusBusyId}
+            bonusBusyId={null}
             pinsRefreshKey={pinsRefreshKey}
             onPinsSaved={() => fetchEntries({ background: true })}
-            onAddBonus={(entry) => {
+            onOfficialListChange={setOfficialList}
+            onAddBonus={(entry, trigger) => {
               const matched = entries.find((item) => item.id === entry.id);
-              handleAddScoreBonusDirect(matched || entry);
+              handleOpenBonusDialog(matched || entry, trigger);
             }}
           />
         )}
@@ -2482,14 +2935,32 @@ export default function TournamentDetail({ id }) {
         />
       )}
 
-      {dialog && !["history", "trades", "distribute"].includes(dialog.type) && (
+      {dialog?.type === "bonus" && (
+        <AddScoreBonusDialog
+          tournament={tournament}
+          entry={dialog.entry}
+          returnFocus={dialog.trigger}
+          onClose={() => setDialog(null)}
+          onSuccess={async () => {
+            setDialog(null);
+            setPinsRefreshKey((k) => k + 1);
+            await Promise.all([
+              fetchDetailAndSummary({ background: true }),
+              fetchEntries({ background: true }),
+              tab === "history" ? fetchHistory({ background: true }) : Promise.resolve(),
+            ]);
+          }}
+        />
+      )}
+
+      {dialog && !["history", "trades", "distribute", "bonus"].includes(dialog.type) && (
         <ConfirmDialog
           title={
             {
               cancel: "Cancel tournament?",
               publish: `Publish ${tournament.title}?`,
               start: "Start tournament now?",
-              end: isSettling ? "Skip settle buffer?" : "End and settle now?",
+              end: isSettling ? "Skip settle buffer?" : "End Tournament?",
               lock: `Put ${dialog.entry?.name || "account"} on hold?`,
               unlock: `Remove hold from ${dialog.entry?.name || "account"}?`,
               disqualify: `Disqualify ${dialog.entry?.name || "account"}?`,
@@ -2525,7 +2996,7 @@ export default function TournamentDetail({ id }) {
               cancel: "Cancel tournament",
               publish: "Publish tournament",
               start: "Start now",
-              end: isSettling ? "Settle now" : "End and settle",
+              end: isSettling ? "Settle now" : "End Tournament",
               lock: "Put on hold",
               unlock: "Remove hold",
               disqualify: "Disqualify account",
@@ -2561,7 +3032,7 @@ export default function TournamentDetail({ id }) {
               {isAdminSelectedMode(tournament) && publishPins.length > 0 && (
                 <div style={{ display: "grid", gap: 8, marginTop: 14 }}>
                   <strong style={{ fontSize: 13, color: "var(--warning)" }}>
-                    These users and their places are locked when you publish:
+                    These users get these places when you publish:
                   </strong>
                   <ul className={styles.publishLockedList}>
                     {publishPins.map((pin, index) => {
@@ -2581,7 +3052,10 @@ export default function TournamentDetail({ id }) {
                       );
                     })}
                   </ul>
-                  <small className={styles.muted}>They can&apos;t be changed afterwards.</small>
+                  <small className={styles.muted}>
+                    The places can&apos;t be changed afterwards. You can still change the pinned
+                    users: that only changes the order of the list of accounts.
+                  </small>
                 </div>
               )}
             </>
@@ -2604,17 +3078,6 @@ export default function TournamentDetail({ id }) {
                   onChange={(event) => setReason(event.target.value)}
                 />
               </Field>
-              {dialog.type === "end" && !isSettling && (
-                <label className={styles.checkboxRow}>
-                  <input
-                    type="checkbox"
-                    checked={settleNowFlag}
-                    disabled={dialogSubmitting}
-                    onChange={(event) => setSettleNowFlag(event.target.checked)}
-                  />
-                  <span>Skip the settle buffer and pay prizes immediately.</span>
-                </label>
-              )}
             </>
           )}
         </ConfirmDialog>

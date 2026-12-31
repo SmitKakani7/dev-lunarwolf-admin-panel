@@ -49,7 +49,6 @@ export const ERROR_MESSAGES = {
   SCORE_BONUS_NOT_ELIGIBLE: "Only an active account with a known equity can get a score bonus.",
   IDEMPOTENCY_KEY_REUSED: "This Idempotency-Key was already used for a different request.",
   PLACEMENT_POLICY_LOCKED: "The selected users mode can only be changed while the tournament is a draft.",
-  PLACEMENT_CANDIDATES_LOCKED: "Selected users and their order are locked after publishing.",
 };
 
 export function getErrorMessage(error, fallback = "Something went wrong. Please try again.") {
@@ -711,6 +710,34 @@ export function formatPnlPercent(value) {
   return `${sign}${Math.abs(num).toFixed(2)}%`;
 }
 
+export const MAX_SCORE_BONUS_AMOUNT = 10000000;
+
+export function validateBonusAmount(raw) {
+  const trimmed = String(raw ?? "").trim();
+  if (!trimmed) {
+    return { valid: false, amount: null, error: "Enter a bonus amount." };
+  }
+  if (!/^\d+(\.\d{1,2})?$/.test(trimmed)) {
+    return {
+      valid: false,
+      amount: null,
+      error: "Enter a positive amount with up to two decimals.",
+    };
+  }
+  const amount = Number(trimmed);
+  if (!Number.isFinite(amount) || amount <= 0) {
+    return { valid: false, amount: null, error: "Amount must be greater than 0." };
+  }
+  if (amount > MAX_SCORE_BONUS_AMOUNT) {
+    return {
+      valid: false,
+      amount: null,
+      error: `Amount must be ${money(MAX_SCORE_BONUS_AMOUNT)} or less.`,
+    };
+  }
+  return { valid: true, amount, error: null };
+}
+
 export function formatBonusTotal(totalBonus, _bonusAmount = null, precise = false) {
   const total = Number(totalBonus ?? 0);
   if (!Number.isFinite(total) || total <= 0) return null;
@@ -800,6 +827,35 @@ export function formatAuditDetails(details, action) {
   if (!details) return "—";
   if (typeof details === "string") return details;
   if (typeof details === "object") {
+    if (action === "settlement_score_adjusted") {
+      const fmtSigned = (val) => {
+        if (val === null || val === undefined || val === "") return null;
+        const num = Number(val);
+        if (!Number.isFinite(num)) return null;
+        return num === 0 ? money(0, true) : formatSignedMoney(num, true);
+      };
+      const parts = [];
+      if (details.position !== undefined && details.position !== null) {
+        parts.push(`Position: #${details.position}`);
+      }
+      const adjText = fmtSigned(details.amount);
+      if (adjText !== null) parts.push(`Adjustment: ${adjText}`);
+      const pnlText = fmtSigned(details.trading_pnl);
+      if (pnlText !== null) parts.push(`Trading P/L: ${pnlText}`);
+      if (
+        details.score_bonus !== undefined &&
+        details.score_bonus !== null &&
+        Number.isFinite(Number(details.score_bonus)) &&
+        Number(details.score_bonus) > 0
+      ) {
+        parts.push(`Score bonus: +${money(details.score_bonus, true)}`);
+      }
+      const nextScoreText = fmtSigned(details.next_score);
+      if (nextScoreText !== null) parts.push(`Score below: ${nextScoreText}`);
+      const finalText = fmtSigned(details.final_score);
+      if (finalText !== null) parts.push(`Ranking score: ${finalText}`);
+      return parts.length ? parts.join(" · ") : "—";
+    }
     if (action === "score_bonus_added") {
       const amountText =
         details.amount !== undefined && details.amount !== null
@@ -832,6 +888,17 @@ export function formatAuditDetails(details, action) {
 
 export function formatAuditAction(action, details) {
   if (!action) return "—";
+  if (action === "settlement_score_adjusted") {
+    const pos = details?.position;
+    const amount = Number(details?.amount);
+    const meta = [
+      pos !== undefined && pos !== null ? `#${pos}` : null,
+      Number.isFinite(amount) && amount > 0 ? `+${money(amount, true)}` : null,
+    ].filter(Boolean);
+    return meta.length
+      ? `Score adjusted to keep position (${meta.join(", ")})`
+      : "Score adjusted to keep position";
+  }
   if (action === "score_bonus_added") {
     const amountText =
       details?.amount !== undefined && details?.amount !== null

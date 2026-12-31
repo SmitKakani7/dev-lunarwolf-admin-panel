@@ -291,11 +291,12 @@ export function updatePinnedUsers(id, emails) {
   );
 }
 
-export function addScoreBonus(id, entryId, idempotencyKey) {
+export function addScoreBonus(id, entryId, idempotencyKey, amount) {
+  const hasAmount = amount !== undefined && amount !== null;
   return request(
     axiosInstance.post(
       apiPath(`/admin/tournament/${encodeURIComponent(id)}/entries/${encodeURIComponent(entryId)}/score-adjustments`),
-      undefined,
+      hasAmount ? { amount: Number(amount) } : undefined,
       {
         headers: {
           "Idempotency-Key": idempotencyKey,

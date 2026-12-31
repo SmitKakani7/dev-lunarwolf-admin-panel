@@ -12,7 +12,7 @@ import UsersIcon from "@/icons/usersIcon";
 import UtilityIcon from "@/icons/utilityIcon";
 import CourseCategoriesIcon from "@/icons/courseCategoriesIcon";
 import LogoutIcon from "@/icons/logoutIcon";
-import { Settings, CreditCard, FolderOpen, Radio, Tag, ShieldCheck, Briefcase, Clock, Calendar, DollarSign, List, ListFilter, KeyRound, Link2, Share2, Receipt, Mail, Globe, Building2, MessageSquareText, Coins, Send, LayoutTemplate, WalletCards, Users, Layers, Activity, Megaphone, Gift, Trophy, Headphones, GraduationCap, Video, Store, Inbox, Bot } from "lucide-react";
+import { Settings, CreditCard, FolderOpen, Radio, Tag, ShieldCheck, Briefcase, Clock, Calendar, DollarSign, List, ListFilter, KeyRound, Link2, Share2, Receipt, Mail, Globe, Building2, MessageSquareText, Coins, Send, LayoutTemplate, WalletCards, Users, UserCog, Layers, Activity, Megaphone, Gift, Trophy, Headphones, GraduationCap, Video, Store, Inbox, Bot } from "lucide-react";
 import { useSelector, useDispatch } from "react-redux";
 import { logoutUser } from "@/store/slices/authSlice";
 import { SYSTEM_PERMISSIONS } from "@/config/permissions";
@@ -78,6 +78,7 @@ const HRMS_SUBMENUS = [
 const NAV_ITEMS = [
   { path: "/dashboard", label: "Dashboard", icon: DashboardIcon },
   { path: "/user", label: "User", icon: UsersIcon },
+  { path: "/system-users", label: "System Users", icon: UserCog },
   { path: "/subscription-plans", label: "Subscription Plans", icon: CreditCard },
   { path: "/deposits", label: "Crypto Deposits", icon: Coins },
   { path: "/indicators", label: "Bot Indicators", icon: Activity },
@@ -110,6 +111,7 @@ const SUPPORT_PERMISSIONS = [
 
 const ROUTE_PERMISSIONS = {
   "/broker-credits": "brokers",
+  "/system-users": "user",
 };
 SYSTEM_PERMISSIONS.forEach((parent) => {
   if (parent.path) {

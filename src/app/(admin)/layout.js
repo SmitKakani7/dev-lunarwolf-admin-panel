@@ -15,7 +15,9 @@ import { SYSTEM_PERMISSIONS } from "@/config/permissions";
 import { supabase } from "@/lib/supabaseClient";
 
 // Derive route permission rules from the centralized config
-const ROUTE_PERMISSIONS = {};
+const ROUTE_PERMISSIONS = {
+  "/system-users": "user",
+};
 SYSTEM_PERMISSIONS.forEach((parent) => {
   if (parent.path) {
     ROUTE_PERMISSIONS[parent.path.toLowerCase().trim()] = parent.name.toLowerCase().trim();
@@ -444,6 +446,7 @@ export default function AdminLayout({ children }) {
     const DEFAULT_MENU_ORDER = [
       "/dashboard",
       "/user",
+      "/system-users",
       "/subscription-plans",
       "/deposits",
       "/indicators",

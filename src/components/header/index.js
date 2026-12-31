@@ -7,6 +7,7 @@ import { useHeader } from "./HeaderContext";
 const ROUTE_TITLES = {
   "/dashboard": "Dashboard",
   "/user": "Users",
+  "/system-users": "System Users",
   "/subscription-plans": "Subscription Plans",
   "/deposits": "Crypto Deposits",
   "/payments": "Payments",

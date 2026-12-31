@@ -132,3 +132,171 @@ export const getRoleNameById = (roleId, authState) => {
     if (!roleId || !authState?.allRoles) return null;
     return authState.allRoles[roleId] || null;
 };
+
+/**
+ * Normalize role string for safe, tolerant comparisons
+ */
+export const normalizeRoleString = (str) =>
+    String(str || "")
+        .toLowerCase()
+        .trim()
+        .replace(/[^a-z0-9]/g, "");
+
+/**
+ * Detect if a role is a "Head Of..." role and return the normalized department key
+ * @param {string} roleName
+ * @returns {'sales'|'marketing'|'operations'|'customer_support'|null}
+ */
+export const getHeadDepartment = (roleName) => {
+    if (!roleName) return null;
+    const n = normalizeRoleString(roleName);
+    if (!n) return null;
+
+    if (
+        n === "headofsales" ||
+        n === "headofsale" ||
+        n === "saleshead" ||
+        n === "headsales"
+    ) {
+        return "sales";
+    }
+    if (
+        n === "headofmarketing" ||
+        n === "marketinghead" ||
+        n === "headmarketing"
+    ) {
+        return "marketing";
+    }
+    if (
+        n === "headofoperations" ||
+        n === "headofoperation" ||
+        n === "operationshead" ||
+        n === "operationhead"
+    ) {
+        return "operations";
+    }
+    if (
+        n === "headofcustomersupport" ||
+        n === "customersupporthead" ||
+        n === "headcustomersupport" ||
+        (n === "customersupport" && roleName.toLowerCase().includes("head"))
+    ) {
+        return "customer_support";
+    }
+
+    if (n.startsWith("head") || n.endsWith("head") || n.includes("headof")) {
+        if (n.includes("market")) return "marketing";
+        if (n.includes("operat")) return "operations";
+        if (n.includes("support") || n.includes("custom")) return "customer_support";
+        if (n.includes("sale")) return "sales";
+    }
+
+    return null;
+};
+
+/**
+ * Check whether a role name is any Head role
+ * @param {string} roleName
+ * @returns {boolean}
+ */
+export const isHeadRole = (roleName) => Boolean(getHeadDepartment(roleName));
+
+/**
+ * Check if a given role is the subordinate role for a head department
+ * @param {'sales'|'marketing'|'operations'|'customer_support'} headDept
+ * @param {string} roleName
+ * @returns {boolean}
+ */
+export const isMatchingSubRole = (headDept, roleName) => {
+    if (!headDept || !roleName) return false;
+    const n = normalizeRoleString(roleName);
+    if (!n) return false;
+    if (n.includes("head")) return false;
+    if (n === "user") return false;
+
+    switch (headDept) {
+        case "sales":
+            return (
+                n === "sales" ||
+                n === "sale" ||
+                n === "salesman" ||
+                n === "salesagent" ||
+                n === "agent" ||
+                n === "salesrep" ||
+                n === "salesrepresentative" ||
+                n === "salesexecutive" ||
+                n.includes("sale")
+            );
+        case "marketing":
+            return n.includes("market");
+        case "operations":
+            return n.includes("operat");
+        case "customer_support":
+            return n.includes("support") || n.includes("custom");
+        default:
+            return false;
+    }
+};
+
+/**
+ * Filter a list of roles based on current user's role:
+ * If user is a Head Of department, returns ONLY the matching subordinate role.
+ * Otherwise, returns all non-"user" roles.
+ * @param {string} currentUserRoleName
+ * @param {Array} rolesList
+ * @returns {Array}
+ */
+export const filterRolesForUser = (currentUserRoleName, rolesList = []) => {
+    if (!Array.isArray(rolesList)) return [];
+    const headDept = getHeadDepartment(currentUserRoleName);
+    if (headDept) {
+        return rolesList.filter((r) => isMatchingSubRole(headDept, r?.name || r?.label));
+    }
+    return rolesList.filter((r) => normalizeRoleString(r?.name || r?.label) !== "user");
+};
+
+/**
+ * Find the matching subordinate role object from a list
+ * @param {'sales'|'marketing'|'operations'|'customer_support'} headDept
+ * @param {Array} rolesList
+ * @returns {Object|null}
+ */
+export const findMatchingSubRole = (headDept, rolesList = []) => {
+    if (!headDept || !Array.isArray(rolesList)) return null;
+    return rolesList.find((r) => isMatchingSubRole(headDept, r?.name || r?.label)) || null;
+};
+
+/**
+ * Returns true if the user's role is exempt from phone number masking
+ * @param {Object|null} user
+ * @param {Object} [allRoles={}]
+ * @returns {boolean}
+ */
+export const canViewUnmaskedPhone = (user, allRoles = {}) => {
+    if (!user) return false;
+    const candidates = [
+        user?.trader_master_role,
+        user?.role,
+        user?.roles?.name,
+        allRoles?.[user?.role_id],
+    ]
+        .map((r) => String(r || "").toLowerCase().trim())
+        .filter(Boolean);
+
+    return candidates.some((r) => {
+        const normalizedSpace = r.replace(/\s+/g, " ");
+        return (
+            r === "admin" ||
+            r === "backend admin" ||
+            r === "superadmin" ||
+            r === "super admin" ||
+            r === "super-admin" ||
+            r.includes("superadmin") ||
+            r.includes("super admin") ||
+            r === "hr" ||
+            r === "human resource" ||
+            r === "human resources" ||
+            /^head\s+of\b/.test(normalizedSpace)
+        );
+    });
+};

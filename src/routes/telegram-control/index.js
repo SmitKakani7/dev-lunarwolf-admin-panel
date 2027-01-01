@@ -9,12 +9,14 @@ import {
   Users,
   MessageSquare,
   ShieldAlert,
+  Send,
 } from "lucide-react";
 import { getOverview } from "@/services/telegramAdminApi";
 import OverviewTab from "./components/OverviewTab";
 import BotSettingsTab from "./components/BotSettingsTab";
 import UsersTab from "./components/UsersTab";
 import EscalationsTab from "./components/EscalationsTab";
+import ChannelPostsTab from "./components/ChannelPostsTab";
 import styles from "./telegramControl.module.scss";
 
 const TABS = [
@@ -22,6 +24,7 @@ const TABS = [
   { key: "settings", label: "Settings", icon: Settings },
   { key: "users", label: "Users", icon: Users },
   { key: "escalations", label: "Support Queue", icon: MessageSquare },
+  { key: "channel-posts", label: "Channel Direct Message", icon: Send },
 ];
 
 const VALID_TABS = new Set(TABS.map((t) => t.key));
@@ -96,7 +99,7 @@ function TelegramControlInner() {
 
   const openEscalations = Number(overview?.stats?.open_escalations) || 0;
 
-  if (forbiddenMessage) {
+  if (forbiddenMessage && activeTab !== "channel-posts") {
     return (
       <div className={styles.container}>
         <div className={styles.accessDenied}>
@@ -185,6 +188,8 @@ function TelegramControlInner() {
           onForbidden={handleForbidden}
         />
       )}
+
+      {activeTab === "channel-posts" && <ChannelPostsTab />}
     </div>
   );
 }

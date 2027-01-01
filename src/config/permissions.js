@@ -150,7 +150,14 @@ export const SYSTEM_PERMISSIONS = [
     name: "telegram",
     label: "Telegram Assistant Module",
     description: "Access to Telegram Assistant bot settings, linked users, and escalations",
-    path: "/admin/telegram-assistant"
+    path: "/admin/telegram-assistant",
+    children: [
+      {
+        name: "telegram_channel_post",
+        label: "Post to Telegram Channels",
+        description: "Ability to compose and post messages to configured Telegram community channels",
+      },
+    ],
   },
   {
     name: "setting",

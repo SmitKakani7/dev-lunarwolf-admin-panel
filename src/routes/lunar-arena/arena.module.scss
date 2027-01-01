@@ -1841,6 +1841,378 @@
   }
 }
 
+/* ── Tournament List KPI Cards & Polished Rows ─────────────────────────────── */
+.listStats {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
+
+  @media (max-width: 1240px) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  @media (max-width: 720px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @media (max-width: 480px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.listStatCard {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-width: 0;
+  padding: 18px 20px;
+  border-radius: 12px;
+  border: 1px solid var(--border-light);
+  background: var(--panel-background);
+  box-shadow: var(--panel-shadow);
+  overflow: hidden;
+  transition: transform 160ms ease, border-color 160ms ease;
+
+  &:hover {
+    transform: translateY(-1px);
+  }
+
+  &[data-tone="blue"] {
+    border-color: rgba(56, 189, 248, 0.3);
+    background: linear-gradient(135deg, rgba(14, 165, 233, 0.1), var(--bg-surface) 62%);
+    .listStatIcon {
+      color: #38bdf8;
+      background: rgba(14, 165, 233, 0.14);
+      border-color: rgba(56, 189, 248, 0.32);
+    }
+  }
+
+  &[data-tone="emerald"] {
+    border-color: rgba(16, 185, 129, 0.3);
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.1), var(--bg-surface) 62%);
+    .listStatIcon {
+      color: #34d399;
+      background: rgba(16, 185, 129, 0.14);
+      border-color: rgba(52, 211, 153, 0.32);
+    }
+  }
+
+  &[data-tone="amber"] {
+    border-color: rgba(245, 158, 11, 0.34);
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.11), var(--bg-surface) 62%);
+    .listStatIcon {
+      color: #fbbf24;
+      background: rgba(245, 158, 11, 0.15);
+      border-color: rgba(251, 191, 36, 0.35);
+    }
+  }
+
+  &[data-tone="violet"] {
+    border-color: rgba(168, 85, 247, 0.3);
+    background: linear-gradient(135deg, rgba(168, 85, 247, 0.1), var(--bg-surface) 62%);
+    .listStatIcon {
+      color: #c084fc;
+      background: rgba(168, 85, 247, 0.14);
+      border-color: rgba(192, 132, 252, 0.32);
+    }
+  }
+
+  &[data-tone="teal"] {
+    border-color: rgba(20, 184, 166, 0.3);
+    background: linear-gradient(135deg, rgba(20, 184, 166, 0.1), var(--bg-surface) 62%);
+    .listStatIcon {
+      color: #2dd4bf;
+      background: rgba(20, 184, 166, 0.14);
+      border-color: rgba(45, 212, 191, 0.32);
+    }
+  }
+}
+
+.listStatBody {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.listStatLabel {
+  color: var(--text-muted);
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.listStatValue {
+  color: var(--text-main);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.listStatMeta {
+  color: var(--text-muted);
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.listStatIcon {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  border: 1px solid var(--border-light);
+}
+
+.tournamentTitleCol {
+  min-width: 240px;
+  white-space: normal;
+}
+
+.tournamentIdentity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.tournamentRowIcon {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 9px;
+  border: 1px solid var(--border-light);
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+
+  &[data-tone="emerald"] {
+    color: #34d399;
+    background: rgba(16, 185, 129, 0.1);
+    border-color: rgba(52, 211, 153, 0.25);
+  }
+  &[data-tone="amber"] {
+    color: #fbbf24;
+    background: rgba(245, 158, 11, 0.12);
+    border-color: rgba(251, 191, 36, 0.28);
+  }
+  &[data-tone="violet"] {
+    color: #c084fc;
+    background: rgba(168, 85, 247, 0.1);
+    border-color: rgba(192, 132, 252, 0.25);
+  }
+  &[data-tone="danger"] {
+    color: var(--danger);
+    background: rgba(var(--danger-rgb), 0.1);
+    border-color: rgba(var(--danger-rgb), 0.25);
+  }
+  &[data-tone="blue"] {
+    color: #38bdf8;
+    background: rgba(14, 165, 233, 0.1);
+    border-color: rgba(56, 189, 248, 0.25);
+  }
+}
+
+.tournamentIdentityText {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.tournamentDesc {
+  max-width: 280px;
+  color: var(--text-muted);
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stackedDate {
+  display: grid;
+  gap: 2px;
+  line-height: 1.25;
+
+  span {
+    color: var(--text-main);
+    font-size: 13px;
+  }
+
+  small {
+    color: var(--text-muted);
+    font-size: 11.5px;
+  }
+}
+
+.joinedCount {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.prizeAmountCell {
+  color: #34d399;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Tournament List Toolbar (Segmented Pills) ─────────────────────────────── */
+.listTablePanel {
+  overflow: hidden;
+
+  &::before {
+    display: none;
+  }
+}
+
+.listToolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: rgba(11, 15, 18, 0.55);
+
+  .filters {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    padding: 4px;
+    border: 1px solid var(--border-light);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.025);
+  }
+
+  .filters button {
+    min-height: 34px;
+    padding: 0 12px;
+    margin-bottom: 0;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 13px;
+    font-weight: 500;
+    gap: 7px;
+    transition: color 140ms ease, background 140ms ease, border-color 140ms ease;
+
+    &:hover:not([aria-pressed="true"]) {
+      color: #f8fafc;
+      background: rgba(255, 255, 255, 0.055);
+    }
+
+    &[aria-pressed="true"] {
+      color: #f8fafc;
+      font-weight: 600;
+      border-color: rgba(var(--primary-rgb), 0.45);
+      background: rgba(var(--primary-rgb), 0.16);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+  }
+
+  .filterDot {
+    width: 7px;
+    height: 7px;
+    flex: 0 0 7px;
+  }
+
+  .filters button[data-dot="neutral"] .filterDot {
+    background: #94a3b8;
+  }
+  .filters button[data-dot="violet"] .filterDot {
+    background: #c084fc;
+  }
+  .filters button[data-dot="amber"] .filterDot {
+    background: #fbbf24;
+    box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.16);
+    animation: arenaPulse 1.8s ease-in-out infinite;
+  }
+  .filters button[data-dot="warning"] .filterDot {
+    background: #fb923c;
+  }
+  .filters button[data-dot="emerald"] .filterDot {
+    background: #34d399;
+  }
+  .filters button[data-dot="danger"] .filterDot {
+    background: #f87171;
+  }
+
+  .count {
+    min-width: 20px;
+    height: 19px;
+    padding-inline: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-secondary);
+    background: rgba(255, 255, 255, 0.08);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .filters button[aria-pressed="true"] .count {
+    background: rgba(var(--primary-rgb), 0.3);
+    color: #e0f2fe;
+  }
+
+  .toolbarSearch {
+    margin-block: 0;
+    width: min(100%, 280px);
+
+    > svg {
+      color: var(--text-muted);
+    }
+
+    input {
+      min-height: 40px !important;
+      border-radius: 10px !important;
+      border: 1px solid var(--border-light) !important;
+      background: #0d1318 !important;
+      color: var(--text-main) !important;
+
+      &::placeholder {
+        color: var(--text-muted);
+      }
+
+      &:focus {
+        border-color: rgba(var(--primary-rgb), 0.55) !important;
+      }
+    }
+  }
+}
+
+.viewBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 68px;
+  min-height: 32px;
+  padding: 0 14px;
+  border: 1px solid var(--border-light);
+  border-radius: 7px;
+  background: var(--bg-elevated);
+  color: var(--text-main);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 150ms ease, border-color 150ms ease, color 150ms ease;
+
+  &:hover {
+    border-color: var(--primary-border);
+    background: var(--primary-light);
+    color: var(--chart-accent);
+  }
+}
+
 .pinnedCard {
   display: grid;
   gap: 14px;

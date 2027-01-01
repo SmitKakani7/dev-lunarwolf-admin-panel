@@ -3,8 +3,30 @@ import axiosInstance from "@/lib/axiosInstance";
 // Base path relative to NEXT_PUBLIC_BACKEND_URL (which already ends with /api/v1).
 const BASE = "/telegram/assistant";
 
+function extractErrorCode(body) {
+  if (!body || typeof body !== "object") return undefined;
+  if (typeof body.code === "string" && body.code.trim()) return body.code.trim();
+  if (typeof body.error_code === "string" && body.error_code.trim()) return body.error_code.trim();
+  if (typeof body.details?.code === "string" && body.details.code.trim()) {
+    return body.details.code.trim();
+  }
+  if (typeof body.error === "string" && /^[A-Z][A-Z0-9_]+$/.test(body.error.trim())) {
+    return body.error.trim();
+  }
+  return undefined;
+}
+
+function readHeader(headers, name) {
+  if (!headers) return null;
+  if (typeof headers.get === "function") return headers.get(name) ?? null;
+  const lower = name.toLowerCase();
+  const key = Object.keys(headers).find((k) => k.toLowerCase() === lower);
+  return key ? headers[key] : null;
+}
+
 async function formatApiError(err, fallback = "Something went wrong") {
   const status = err?.response?.status;
+  const headers = err?.response?.headers ?? null;
   let body = err?.response?.data;
 
   // CSV export uses responseType: "blob", so error JSON comes back as a Blob.
@@ -25,13 +47,20 @@ async function formatApiError(err, fallback = "Something went wrong") {
     message = body.detail.map((d) => d?.msg || d?.message).filter(Boolean).join(", ");
   } else if (body?.detail) {
     message = String(body.detail);
-  } else if (body?.error) {
-    message = String(body.error);
+  } else if (typeof body?.error === "string") {
+    message = body.error;
+  } else if (body?.error?.message) {
+    message = String(body.error.message);
   }
 
   const error = new Error(message || err?.message || fallback);
   error.status = status;
   error.data = body;
+  error.code = extractErrorCode(body);
+  error.details = body?.details ?? null;
+  error.headers = headers;
+  error.retryAfter = readHeader(headers, "retry-after");
+  error.isNetworkError = !err?.response;
   return error;
 }
 
@@ -119,3 +148,39 @@ export const replyEscalation = (pendingId, replyText) =>
       }),
     "Failed to send reply"
   );
+
+// 9. GET /channel-post-options
+export const getChannelPostOptions = () =>
+  request(
+    () => axiosInstance.get(`${BASE}/channel-post-options`),
+    "Failed to load channel post options"
+  );
+
+// 10. POST /channel-posts (preserves HTTP status so 200 sent vs 202 pending can be distinguished)
+export async function createChannelPost(payload, idempotencyKey) {
+  try {
+    const res = await axiosInstance.post(`${BASE}/channel-posts`, payload, {
+      headers: {
+        "Content-Type": "application/json",
+        "Idempotency-Key": idempotencyKey,
+      },
+    });
+    return {
+      status: res.status,
+      data: unwrapData(res),
+      body: res.data,
+      headers: res.headers,
+    };
+  } catch (err) {
+    throw await formatApiError(err, "Failed to post to Telegram channel");
+  }
+}
+
+// 11. GET /channel-posts?limit=25&offset=0
+export const listChannelPosts = async ({ limit = 25, offset = 0 } = {}) => {
+  const data = await request(
+    () => axiosInstance.get(`${BASE}/channel-posts`, { params: { limit, offset } }),
+    "Failed to load channel post history"
+  );
+  return Array.isArray(data) ? data : [];
+};

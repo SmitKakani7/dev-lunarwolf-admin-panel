@@ -554,6 +554,7 @@ export function extractListData(data) {
     page: typeof data?.page === "number" ? data.page : undefined,
     limit: typeof data?.limit === "number" ? data.limit : undefined,
     summary: data?.summary && typeof data.summary === "object" ? data.summary : null,
+    stats: data?.stats && typeof data.stats === "object" ? data.stats : null,
     counts: data?.counts || data?.status_counts || null,
     serverTime: data?.server_time || data?.updated_at || null,
     raw: data,

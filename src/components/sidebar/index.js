@@ -12,7 +12,7 @@ import UsersIcon from "@/icons/usersIcon";
 import UtilityIcon from "@/icons/utilityIcon";
 import CourseCategoriesIcon from "@/icons/courseCategoriesIcon";
 import LogoutIcon from "@/icons/logoutIcon";
-import { Settings, CreditCard, FolderOpen, Radio, Tag, ShieldCheck, Briefcase, Clock, Calendar, DollarSign, List, ListFilter, KeyRound, Link2, Share2, Receipt, Mail, Globe, Building2, MessageSquareText, Coins, Send, LayoutTemplate, WalletCards, Users, UserCog, Layers, Activity, Megaphone, Gift, Trophy, Headphones, GraduationCap, Video, Store, Inbox, Bot } from "lucide-react";
+import { Settings, CreditCard, FolderOpen, Radio, Tag, ShieldCheck, Briefcase, Clock, Calendar, DollarSign, List, ListFilter, KeyRound, Link2, Share2, Receipt, Mail, Globe, Building2, MessageSquareText, Coins, Send, LayoutTemplate, WalletCards, Users, UserCog, Layers, Activity, Megaphone, Gift, Trophy, Headphones, GraduationCap, Video, Store, Inbox, Bot, ChevronDown } from "lucide-react";
 import { useSelector, useDispatch } from "react-redux";
 import { logoutUser } from "@/store/slices/authSlice";
 import { SYSTEM_PERMISSIONS } from "@/config/permissions";
@@ -54,6 +54,11 @@ const SETTINGS_SUBMENUS = [
   { key: "website-updates", label: "Website Updates", icon: Megaphone, permission: "credits_management" },
 ];
 
+const TELEGRAM_SUBMENUS = [
+  { key: "community", label: "Telegram Community", icon: Send, path: "/telegram-community" },
+  { key: "assistant", label: "Telegram Assistant", icon: Bot, path: "/admin/telegram-assistant", permission: "telegram" },
+];
+
 const EDUCATION_SUBMENUS = [
   { key: "classes", label: "Recorded Classes", icon: Video, path: "/recorded-classes" },
   { key: "categories", label: "Categories", icon: FolderOpen, path: "/recorded-classes/categories" },
@@ -88,8 +93,7 @@ const NAV_ITEMS = [
   { path: "/admin/referral-plan-addons", label: "Referral Plan Addons", icon: Gift },
   { path: "/brokers", label: "Brokers", icon: Building2 },
   { path: "/broker-credits", label: "Broker Credits Request", icon: ShieldCheck },
-  { path: "/telegram-community", label: "Telegram Community", icon: Send },
-  { path: "/admin/telegram-assistant", label: "Telegram Assistant", icon: Bot },
+  { path: "/telegram-community", label: "Telegram", icon: Send },
   { path: "/recorded-classes", label: "Education", icon: GraduationCap },
   { path: "/history", label: "History", icon: CourseCategoriesIcon },
   // { path: "/crm", label: "CRM", icon: UtilityIcon },
@@ -194,6 +198,20 @@ function SidebarInner() {
   const lunarArenaActiveKey = pathname.startsWith("/lunar-arena/withdrawals") ? "withdrawals" : "tournaments";
   const isMarketplaceActive = pathname.startsWith("/marketplace");
   const marketplaceActiveKey = searchParams.get("tab") || "strategies";
+  const isTelegramActive =
+    pathname.startsWith("/telegram-community") || pathname.startsWith("/admin/telegram-assistant");
+  const telegramActiveKey = pathname.startsWith("/admin/telegram-assistant") ? "assistant" : "community";
+  const dropdownOpenMap = {
+    "/marketplace": isMarketplaceActive,
+    "/lunar-arena": isLunarArenaActive,
+    "/referrals": isReferralsActive,
+    "/telegram-community": isTelegramActive,
+    "/recorded-classes": isEducationActive,
+    "/crm": isCrmActive,
+    "/emails": isEmailActive,
+    "/settings": isSettingsActive,
+    "/hrms": isHrmsActive,
+  };
   const [pendingWithdrawals, setPendingWithdrawals] = useState(0);
 
   // Sync pending withdrawal badge for the Lunar Arena sidebar group (SETTINGS permission)
@@ -285,8 +303,11 @@ function SidebarInner() {
     } catch { }
   }, []);
 
-  const isActive = (path) =>
-    path === "/" ? pathname === path : pathname.startsWith(path);
+  const isActive = (path) => {
+    if (path === "/") return pathname === path;
+    if (path === "/telegram-community") return isTelegramActive;
+    return pathname.startsWith(path);
+  };
 
   const handleSignOut = () => {
     setShowLogoutModal(false);
@@ -318,18 +339,31 @@ function SidebarInner() {
         {/* Nav */}
         <div className={styles.aside}>
           <div className={styles.asideBody}>
-            {!permissionsReady ? null : visibleNavItems.map(({ path, label, icon: Icon }) => (
+            {!permissionsReady ? null : visibleNavItems.map(({ path, label, icon: Icon }) => {
+              const hasDropdown = path in dropdownOpenMap;
+              const isDropdownExpanded = Boolean(dropdownOpenMap[path]);
+              return (
               <div key={path}>
                 <div
                   className={classNames(styles.menu, { [styles.active]: isActive(path) })}
                   data-active={isActive(path) ? "true" : undefined}
                   aria-current={isActive(path) ? "page" : undefined}
+                  aria-expanded={hasDropdown ? isDropdownExpanded : undefined}
                   onClick={() => router.push(path === "/settings" ? `/settings?tab=credits` : path === "/hrms" ? `/hrms?tab=dashboard` : path === "/crm" ? `/crm?tab=dashboard` : path === "/emails" ? `/emails?tab=templates` : path === "/referrals" ? `/referrals?tab=referrals` : path === "/marketplace" ? `/marketplace?tab=strategies` : path)}
                 >
                   <div className={styles.iconWrap}>
                     <Icon size={18} />
                   </div>
                   <span className={styles.menuLabel}>{label}</span>
+                  {hasDropdown && (
+                    <ChevronDown
+                      size={15}
+                      className={classNames(styles.menuChevron, {
+                        [styles.menuChevronOpen]: isDropdownExpanded,
+                      })}
+                      aria-hidden="true"
+                    />
+                  )}
                 </div>
 
                 {/* Marketplace submenus */}
@@ -417,6 +451,33 @@ function SidebarInner() {
                     {EMAIL_SUBMENUS.map((sub) => {
                       const SubIcon = sub.icon;
                       const isSubActive = emailActiveKey === sub.key;
+                      return (
+                        <div
+                          key={sub.key}
+                          className={classNames(styles.subMenuItem, {
+                            [styles.subMenuItemActive]: isSubActive,
+                          })}
+                          data-active={isSubActive ? "true" : undefined}
+                          onClick={() => router.push(sub.path)}
+                        >
+                          <div className={styles.iconWrap}><SubIcon size={18} /></div>
+                          <span>{sub.label}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {/* Telegram submenus */}
+                {path === "/telegram-community" && isTelegramActive && (
+                  <div className={styles.subMenu}>
+                    {TELEGRAM_SUBMENUS.filter((sub) => {
+                      if (hasNoRestrictions) return true;
+                      if (!sub.permission) return true;
+                      return permissions && permissions.includes(sub.permission);
+                    }).map((sub) => {
+                      const SubIcon = sub.icon;
+                      const isSubActive = telegramActiveKey === sub.key;
                       return (
                         <div
                           key={sub.key}
@@ -542,7 +603,8 @@ function SidebarInner() {
                   </div>
                 )}
               </div>
-            ))}
+              );
+            })}
           </div>
 
           {/* Footer — profile */}
